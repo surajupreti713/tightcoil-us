@@ -16,6 +16,10 @@ on:
         description: "Run the scan even outside US market hours"
         type: boolean
         default: false
+      test_alert:
+        description: "Only send a Telegram test message (no scan)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -50,7 +54,22 @@ jobs:
           restore-keys: |
             tightcoil-us-ohlcv-v1-
 
+      - name: Send Telegram test message
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_alert }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          python -c "
+          import os, sys
+          from screener import send_telegram_alert
+          ok = send_telegram_alert('✅ US Tight-Coil alerts are connected. Breakout alerts will arrive here. ' + os.environ.get('SITE_URL', ''))
+          sys.exit(0 if ok else 'Telegram test failed: check TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID secrets')
+          "
+
       - name: Run Tight-Coil static site exporter
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test_alert) }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -59,14 +78,17 @@ jobs:
           ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
           ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
           SITE_URL: ${{ vars.SITE_URL }}
+        # --closed-only: runs fire just after each 1h bar closes, so evaluate that completed bar rather than
+        # the next bar that has only been forming for a few minutes (1d/1w use the last completed bar too).
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" = "true" ]; then
-            python export_site.py --output-dir docs/data
+            python export_site.py --output-dir docs/data --closed-only
           else
-            python export_site.py --output-dir docs/data --market-hours-only
+            python export_site.py --output-dir docs/data --closed-only --market-hours-only
           fi
 
       - name: Commit updated site data
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test_alert) }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
