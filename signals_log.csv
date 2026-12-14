@@ -1,2 +1,3 @@
 timestamp,timeframe,symbol,close,confirmed
 2026-12-11 15:45:00-0500,15m,META,687.48,True
+2026-12-11 15:30:00-0500,1h,SHOP,161.45,True
