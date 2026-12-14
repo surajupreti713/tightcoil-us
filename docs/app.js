@@ -2352,19 +2352,56 @@
     announce(`Downloaded ${state.selectedSymbol} share card PNG`);
   }
 
+  function summaryVersion(summary) {
+    return summary ? String(summary.generated_at_utc || summary.generated_iso || summary.generated_at_et || "") : "";
+  }
+
+  // After a poll brings data from a newer scan, re-fetch the open chart in place (no skeleton flash).
+  // If the new scan has no chart file for this symbol, keep showing the previous chart.
+  async function refreshSelectedChart() {
+    const symbol = state.selectedSymbol;
+    if (!symbol) return;
+    try {
+      const resp = await fetch(`data/charts/${safeFilename(symbol)}.json`, { cache: "no-store" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const payload = await resp.json();
+      state.chartDataCache.set(symbol, payload);
+      if (state.selectedSymbol !== symbol) return;
+      if (!payload.timeframes[state.chartTf]) {
+        const available = Object.keys(payload.timeframes || {});
+        if (available.length) state.chartTf = available[0];
+      }
+      updateChartTfButtons(payload);
+      renderChart(payload);
+    } catch (err) {
+      // Keep the chart already on screen.
+    }
+  }
+
   async function loadSummary(isPoll) {
     const errEl = document.getElementById("loadErrorBanner");
     try {
       const resp = await fetch("data/summary.json", { cache: "no-store" });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const prevVersion = summaryVersion(state.summary);
       state.summary = await resp.json();
+      const newScan = Boolean(prevVersion) && summaryVersion(state.summary) !== prevVersion;
+      let keptChart = null;
+      if (newScan) {
+        // Charts cached from the previous scan are stale; keep the open one until its refresh lands.
+        keptChart = state.selectedSymbol ? state.chartDataCache.get(state.selectedSymbol) : null;
+        state.chartDataCache.clear();
+        if (keptChart) state.chartDataCache.set(state.selectedSymbol, keptChart);
+      }
       try {
         if (state.summary.generated_at_et) localStorage.setItem(LAST_GOOD_KEY, state.summary.generated_at_et);
       } catch (e) {}
       errEl?.classList.add("hidden");
       renderTopAndHero();
       renderTables();
-      if (state.selectedSymbol && !state.chartDataCache.has(state.selectedSymbol)) {
+      if (newScan && keptChart) {
+        refreshSelectedChart();
+      } else if (state.selectedSymbol && !state.chartDataCache.has(state.selectedSymbol)) {
         selectSymbol(state.selectedSymbol, state.chartTf, false);
       }
       renderSignalsLog();
