@@ -1,7 +1,7 @@
 {
-  "generated_at_et": "2026-12-14 03:15 ET",
-  "generated_at_utc": "2026-12-14T08:15:14Z",
-  "generated_iso": "2026-12-14T03:15:14.486541-05:00",
+  "generated_at_et": "2026-12-14 03:19 ET",
+  "generated_at_utc": "2026-12-14T08:19:45Z",
+  "generated_iso": "2026-12-14T03:19:45.443060-05:00",
   "daily_summary_date": "",
   "market_open": false,
   "is_holiday": false,
@@ -30,7 +30,7 @@
   ],
   "chart_symbols": 115,
   "error_count": 3,
-  "scan_elapsed_s": 193.57,
+  "scan_elapsed_s": 139.57,
   "sector_counts": [
     {
       "sector": "Communication",
