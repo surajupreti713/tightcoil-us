@@ -2,14 +2,15 @@ name: Update US Tight-Coil Screener Site
 
 on:
   schedule:
-    # Hourly, just after each 1h bar closes (1h bars end at 10:30, 11:30 ... 15:30 and 16:00 ET).
-    # GitHub cron is UTC and ignores US daylight saving, so both EDT (UTC-4) and EST (UTC-5) are covered:
-    #   :35 past 14-20 UTC -> 10:35 .. 15:35 ET in either season (out-of-session runs exit immediately)
-    #   :05 past 20-21 UTC -> 16:05 ET final run after the close (EDT 20:05, EST 21:05)
+    # Hourly on the hour, 10:00 .. 16:00 ET (the 16:00 run is at the close).
+    # GitHub cron is UTC and ignores US daylight saving, so 14-21 UTC covers both seasons:
+    #   EDT (UTC-4): 14..20 UTC -> 10:00 .. 16:00 ET (21 UTC = 17:00 ET is skipped)
+    #   EST (UTC-5): 15..21 UTC -> 10:00 .. 16:00 ET (14 UTC = 09:00 ET is skipped)
     # `--market-hours-only` makes off-hours and NYSE-holiday runs exit immediately
     # (09:40 ET .. close + 25 min, early closes respected).
-    - cron: "35 14-20 * * 1-5"
-    - cron: "5 20-21 * * 1-5"
+    # Note: 1h bars are 09:30-aligned (end 10:30, 11:30 ... 15:30, 16:00), and `--closed-only` evaluates
+    # only finished bars, so each intraday run uses the 1h bar that closed ~30 min earlier.
+    - cron: "0 14-21 * * 1-5"
   workflow_dispatch:
     inputs:
       force:
