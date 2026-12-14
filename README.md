@@ -130,10 +130,9 @@ stocks with a last close of at least $10 (`--min-price 10`) and the usual $10M a
 outside the two indexes are pre-filtered on daily bars first, so hourly and weekly data is only downloaded for names that
 qualify. They appear under **Other NYSE ($10+)** on the site.
 
-The workflow runs hourly Mon–Fri on the hour, 10:00 … 16:00 ET (the last run is at the close). Because 1h bars are
-09:30-aligned and `--closed-only` evaluates finished bars only, each intraday run uses the 1h bar that closed about
-30 minutes earlier. GitHub cron is UTC, so the schedule covers both EDT and EST, and
-`--market-hours-only` skips runs outside 09:40 ET to 25 minutes after the close, as well as NYSE holidays.
+The workflow runs hourly Mon–Fri at :30, 10:30 … 16:30 ET, right after each 1h bar closes (1h bars are 09:30-aligned);
+the 16:30 run picks up the final 15:30–16:00 bar and the full daily bar. GitHub cron is UTC, so the schedule covers both EDT and EST, and
+`--market-hours-only` skips runs outside 09:40 ET to 55 minutes after the close, as well as NYSE holidays.
 
 Preview locally:
 ```bash

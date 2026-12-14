@@ -9,9 +9,9 @@
   const STARRED_STORAGE_KEY = "tightcoil-us-starred";
 
   const HEADER_TERMS = new Set(["CoilW%", "DryVol", "RVol", "Conf", "Dist%", "Ready", "Risk%", "RSI(14)", "RS SPY", "2R Target", "Sector", "52W High%"]);
-  // GitHub Actions scan slots in US/Eastern (see .github/workflows/update-site.yml): hourly on the hour,
-  // 10:00 .. 16:00 (the 16:00 run is at the close).
-  const CI_SCAN_SLOTS_ET = [[10, 0], [11, 0], [12, 0], [13, 0], [14, 0], [15, 0], [16, 0]];
+  // GitHub Actions scan slots in US/Eastern (see .github/workflows/update-site.yml): hourly at :30,
+  // 10:30 .. 16:30, right after each 1h bar closes (the 16:30 run covers the close).
+  const CI_SCAN_SLOTS_ET = [[10, 30], [11, 30], [12, 30], [13, 30], [14, 30], [15, 30], [16, 30]];
 
   const state = {
     summary: null,
@@ -171,13 +171,13 @@
 
   function nextScanHint() {
     const clk = getEtClock();
-    if (!clk.isWeekday || clk.isHoliday) return "next session 10:00 ET";
+    if (!clk.isWeekday || clk.isHoliday) return "next session 10:30 ET";
     for (const [h, m] of CI_SCAN_SLOTS_ET) {
       if (h * 60 + m > clk.totalMin) {
         return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")} ET`;
       }
     }
-    return "next session 10:00 ET";
+    return "next session 10:30 ET";
   }
 
   function getFreshnessInfo() {
@@ -194,9 +194,9 @@
     }
     let cls = "pill-muted";
     let note = "";
-    // Scans run hourly (first one ~10:00 ET), so only flag staleness after the first scan of the day
+    // Scans run hourly (first one ~10:30 ET), so only flag staleness after the first scan of the day
     // and allow for GitHub's scheduling delays.
-    if (ageMin != null && clk.marketOpen && clk.totalMin >= 10 * 60 + 30) {
+    if (ageMin != null && clk.marketOpen && clk.totalMin >= 11 * 60) {
       if (ageMin > 180) {
         cls = "pill-stale-danger";
         note = ` (${Math.floor(ageMin / 60)}h+ old)`;

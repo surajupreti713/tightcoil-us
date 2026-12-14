@@ -1498,12 +1498,12 @@ def run_export(
 
 
 def within_scan_window(now: dt.datetime) -> bool:
-    """True on NYSE trading days from 09:40 ET until 25 minutes after the (possibly early) close."""
+    """True on NYSE trading days from 09:40 ET until 55 minutes after the (possibly early) close."""
     now = now.astimezone(ET)
     if not is_trading_day(now.date()):
         return False
     open_dt, close_dt = session_bounds(now.date())
-    return open_dt + dt.timedelta(minutes=10) <= now <= close_dt + dt.timedelta(minutes=25)
+    return open_dt + dt.timedelta(minutes=10) <= now <= close_dt + dt.timedelta(minutes=55)
 
 
 def main() -> int:
@@ -1523,7 +1523,7 @@ def main() -> int:
     parser.add_argument(
         "--market-hours-only",
         action="store_true",
-        help="Exit without scanning unless it is a US trading day between 09:40 ET and 25 minutes after the close "
+        help="Exit without scanning unless it is a US trading day between 09:40 ET and 55 minutes after the close "
         "(lets a DST-agnostic UTC cron skip off-hours runs)",
     )
     args = parser.parse_args()

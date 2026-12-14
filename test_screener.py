@@ -1811,8 +1811,9 @@ def test_export_scan_window_and_universe_tags(tmp_path: Path, monkeypatch: pytes
 
     assert export_site.within_scan_window(dt.datetime(2026, 12, 8, 9, 45, tzinfo=ET))
     assert export_site.within_scan_window(dt.datetime(2026, 12, 8, 16, 20, tzinfo=ET))
+    assert export_site.within_scan_window(dt.datetime(2026, 12, 8, 16, 30, tzinfo=ET))
     assert not export_site.within_scan_window(dt.datetime(2026, 12, 8, 9, 35, tzinfo=ET))
-    assert not export_site.within_scan_window(dt.datetime(2026, 12, 8, 16, 30, tzinfo=ET))
+    assert not export_site.within_scan_window(dt.datetime(2026, 12, 8, 17, 0, tzinfo=ET))
     assert not export_site.within_scan_window(dt.datetime(2026, 12, 25, 11, 0, tzinfo=ET))
     assert not export_site.within_scan_window(dt.datetime(2026, 12, 24, 14, 0, tzinfo=ET))  # early close
     # DST-agnostic UTC cron: 13:45 UTC is 09:45 EDT (in window) but 08:45 EST (outside)
