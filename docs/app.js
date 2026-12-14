@@ -9,14 +9,9 @@
   const STARRED_STORAGE_KEY = "tightcoil-us-starred";
 
   const HEADER_TERMS = new Set(["CoilW%", "DryVol", "RVol", "Conf", "Dist%", "Ready", "Risk%", "RSI(14)", "RS SPY", "2R Target", "Sector", "52W High%"]);
-  // GitHub Actions scan slots in US/Eastern (see .github/workflows/update-site.yml): every 15m 09:45-16:00 + 16:15 wrap.
-  const CI_SCAN_SLOTS_ET = (() => {
-    const slots = [];
-    for (let t = 9 * 60 + 45; t <= 16 * 60 + 15; t += 15) {
-      slots.push([Math.floor(t / 60), t % 60]);
-    }
-    return slots;
-  })();
+  // GitHub Actions scan slots in US/Eastern (see .github/workflows/update-site.yml): hourly after each 1h bar
+  // closes (10:35 .. 15:35) plus a 16:05 run after the close.
+  const CI_SCAN_SLOTS_ET = [[10, 35], [11, 35], [12, 35], [13, 35], [14, 35], [15, 35], [16, 5]];
 
   const state = {
     summary: null,
@@ -176,13 +171,13 @@
 
   function nextScanHint() {
     const clk = getEtClock();
-    if (!clk.isWeekday || clk.isHoliday) return "next session 09:45 ET";
+    if (!clk.isWeekday || clk.isHoliday) return "next session 10:35 ET";
     for (const [h, m] of CI_SCAN_SLOTS_ET) {
       if (h * 60 + m > clk.totalMin) {
         return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")} ET`;
       }
     }
-    return "next session 09:45 ET";
+    return "next session 10:35 ET";
   }
 
   function getFreshnessInfo() {
@@ -199,11 +194,13 @@
     }
     let cls = "pill-muted";
     let note = "";
-    if (ageMin != null && clk.marketOpen) {
-      if (ageMin > 120) {
+    // Scans run hourly (first one ~10:35 ET), so only flag staleness after the first scan of the day
+    // and allow for GitHub's scheduling delays.
+    if (ageMin != null && clk.marketOpen && clk.totalMin >= 10 * 60 + 50) {
+      if (ageMin > 180) {
         cls = "pill-stale-danger";
         note = ` (${Math.floor(ageMin / 60)}h+ old)`;
-      } else if (ageMin > 30) {
+      } else if (ageMin > 90) {
         cls = "pill-stale-warn";
         note = ` (${ageMin}m old)`;
       }
@@ -577,7 +574,7 @@
       "CoilW%": "Consolidation box height as % of close.",
       DryVol: "Average volume inside the coil is lower than prior baseline volume.",
       RVol: "Time-of-day Relative Volume comparing cumulative 15m volume vs past 20 sessions.",
-      Conf: "Confluence across other timeframes (1D / 1H / 15M).",
+      Conf: "Confluence across other timeframes (1W / 1D / 1H).",
       "Dist%": "Percent distance below the breakout trigger price.",
       Ready: "Pre-breakout tightness score (0-4): contraction, compact box, DryVol, EMA9 hug.",
       "Risk%": "Stop distance from entry/trigger to coil low.",
@@ -914,7 +911,7 @@
         return `<button type="button" class="press early-pill" data-early-sym="${esc(item.symbol)}" data-early-tf="${esc(item.trigger_tf)}"><strong>${esc(item.symbol)}</strong>${tightTag}<span class="early-trig">${esc(tfsLabel)} Trigger @ ${fmtNum(item.close)}</span></button>`;
       })
       .join("");
-    host.innerHTML = `<div class="early-head"><span class="idx-chip bg-mint">EARLY ENTRY</span><span class="label-mono">1D Coils breaking out early on 15M / 1H</span></div><div class="early-pills">${pills}</div>`;
+    host.innerHTML = `<div class="early-head"><span class="idx-chip bg-mint">EARLY ENTRY</span><span class="label-mono">1D Coils breaking out early on 1H</span></div><div class="early-pills">${pills}</div>`;
     host.querySelectorAll(".early-pill").forEach((btn) => {
       btn.addEventListener("click", () => {
         const sym = btn.getAttribute("data-early-sym");
