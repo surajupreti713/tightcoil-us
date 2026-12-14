@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" role="img" aria-label="Tight-Coil logo">
+  <rect x="1.5" y="1.5" width="25" height="25" rx="5.5" fill="#111111" stroke="#ffd84d" stroke-width="1.8"/>
+  <!-- Contracting coil compression bars -->
+  <line x1="6.8" y1="10.8" x2="6.8" y2="18.6" stroke="#f4f0e8" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>
+  <line x1="10.4" y1="12.1" x2="10.4" y2="17.3" stroke="#7fd8ff" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="14" y1="13.2" x2="14" y2="16.2" stroke="#ffd84d" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Tightening coil trendlines -->
+  <path d="M5.5 8.8 L15.5 12.2" stroke="#ffd84d" stroke-width="2" stroke-linecap="round"/>
+  <path d="M5.5 20.6 L15.5 17.2" stroke="#ffd84d" stroke-width="2" stroke-linecap="round"/>
+  <!-- Breakout candle + upward arrow -->
+  <rect x="17.4" y="10.2" width="3.8" height="7.6" rx="1" fill="#b8f34a"/>
+  <path d="M19.3 10.6 L19.3 5.8 M16.9 8.1 L19.3 5.6 L21.7 8.1" fill="none" stroke="#b8f34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

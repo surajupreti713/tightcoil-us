@@ -1,0 +1,18 @@
+{
+  "name": "Tight-Coil US: Momentum & Coil Breakout Screener",
+  "short_name": "Tight-Coil US",
+  "description": "Educational US tight-coil breakout screener across S&P 500 and Nasdaq-100 stocks on 1W, 1D, 1H, and 15M timeframes.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101010",
+  "theme_color": "#101010",
+  "icons": [
+    {
+      "src": "logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

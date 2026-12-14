@@ -1,0 +1,148 @@
+# US Tight-Coil Momentum-Breakout Screener
+
+A multi-timeframe (`1h`, `1d`, `1w` by default; `15m` optional via `--tf`) **volatility-contraction ("tight coil") breakout screener for US stocks**
+(S&P 500, Nasdaq-100, optionally S&P 400/600, or your own watchlist). It's a port of the NSE (India) Tight-Coil project,
+rebuilt around US market structure:
+
+- **NYSE calendar**: holidays (incl. Good Friday, Juneteenth, observed-date rules, special closures like 2025-01-09) and
+  13:00 ET early closes (Jul 3, day after Thanksgiving, Christmas Eve).
+- **US/Eastern, DST-aware** timestamps everywhere. Bars are anchored to the 09:30 open: 15m = 26 bars/day, 1h bars start
+  at 09:30 … 15:30 (the last hourly bar is 30 minutes, like TradingView's session hours).
+- **Extended-hours data is filtered out**: only regular-session bars are evaluated.
+- **Liquidity gate**: price ≥ $5 and 20-day average dollar volume ≥ $10M by default.
+- **SPY benchmark** for relative strength (`RS SPY`) and backtest excess returns.
+- **US cost model**: 5 bps round trip by default (raise it for small caps).
+
+> Educational tool only. Nothing here is financial advice. Backtest and paper-trade before risking money.
+
+## The rules (all required unless noted)
+
+| Rule | 15m / 1h | 1d / 1w |
+|---|---|---|
+| Trend | EMA9 > EMA21 > EMA50 > EMA200 | Close > EMA50 > EMA200 (recent IPOs: EMA50/EMA21) |
+| EMAs rising | EMA21 & EMA50 up over 10 bars | over 5 (1d) / 4 (1w) bars |
+| Breakout | Close > 40-bar (15m) / 20-bar (1h) high, or a descending-wedge trendline break | 60-bar (1d) / 26-bar (1w) high, or wedge |
+| Fresh | No breakout in the prior 5 bars | same |
+| Not extended | ≤ 3% (15m) / 6% (1h) above EMA21 | ≤ 13% (1d) / 25% (1w) |
+| Strong close | Close in the top 30% of the bar | same |
+| Coil width | 3..12-bar box ≤ 1.5% (15m) / 3.5% (1h) | bonus on 1d/1w (6% / 12%) |
+| Contraction | Coil range < 1.05x the 30-bar baseline | bonus on 1d/1w |
+| Volume (optional `--volume`) | > 1.5x avg, or time-of-day RVol on forming bars | same |
+
+Bonuses (EMA hug, flat top, range expansion), Readiness score, DryVol, stop (coil low), Risk %, and 2R/3R targets are
+reported for every setup. All thresholds live in `CONFIG` at the top of `screener.py`.
+
+> **Tuning note:** thresholds were originally tuned on Indian equities. US large caps are generally less volatile, so
+> run `python screener.py --sweep --sp500` (first-half / second-half split) and `--backtest` before trusting the
+> defaults.
+
+## Setup
+
+```bash
+pip install -r requirements.txt
+```
+
+## Data providers
+
+| Provider | Cost | Keys | Notes |
+|---|---|---|---|
+| `yfinance` (default) | Free | None | 15m history ≈ 60 days, 1h ≈ 730 days, daily/weekly unlimited |
+| `alpaca` | Free Basic plan works | `ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY` | History back to 2016 on every timeframe, 200 req/min. See below. |
+
+**Alpaca feeds** (`--feed` or `ALPACA_FEED`):
+- `sip` (default): full consolidated market volume. On the **free** plan the most recent 15 minutes can't be queried,
+  so scans run ~15 minutes behind, and any bar that "looks closed" but is missing its last minutes is trimmed.
+  With a paid SIP subscription set `ALPACA_REALTIME=1`.
+- `iex`: real-time on the free plan, but IEX is only a small slice of US volume, so absolute volumes are low.
+
+If your account isn't permitted SIP data, the provider switches to IEX automatically and logs a warning.
+
+```bash
+# macOS / Linux
+export ALPACA_API_KEY_ID="your_key_id"
+export ALPACA_API_SECRET_KEY="your_secret"
+# Windows PowerShell
+$env:ALPACA_API_KEY_ID="your_key_id"; $env:ALPACA_API_SECRET_KEY="your_secret"
+```
+
+Get free keys at <https://app.alpaca.markets> → API Keys (a paper-trading account is enough).
+Never commit keys; they're also redacted from logs automatically.
+
+## Usage
+
+```bash
+# One scan of the default liquid-50 list, all timeframes, with near misses
+python screener.py --once --near
+
+# S&P 500 / Nasdaq-100 / both / mid+small caps (lists refresh daily from Wikipedia, bundled fallback offline)
+python screener.py --once --sp500
+python screener.py --once --core --tf "1d,1w"
+python screener.py --once --midsmall --tf 1d
+
+# Your own watchlist (one per line or comma-separated; BRK.B, BRK-B, NASDAQ:NVDA, AAPL.US all accepted)
+python screener.py --once --symbols my_list.txt
+
+# Run continuously during regular hours (every 180 s), using Alpaca
+python screener.py --core --provider alpaca --interval 300
+```
+
+Useful flags:
+- `--closed-only` evaluates only completed bars (forming bars are otherwise labelled `(forming)`)
+- `--volume` makes the volume rule required
+- `--no-liquidity` disables the price/dollar-volume gate
+- `--asof "2026-12-02 13:30"` replays a scan at a past **ET** time
+- `--backtest [--backtest-days 120] [--entry close] [--cost-bps 10] [--historical-symbols past.txt]` runs a zero
+  look-ahead backtest with 1/3/5/10-bar forward returns, CI95, dedup, overnight-gap split, and vsSPY
+- `--sweep` runs a parameter grid with an H1/H2 split
+- `--telegram` / `--telegram-confirm` send alerts (set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`)
+- `--always` scans outside market hours
+
+## Dashboard
+
+```bash
+streamlit run dashboard.py
+```
+
+The dashboard has universe pickers (S&P 500, Nasdaq-100, combined, mid/small, custom), a provider selector,
+a liquidity toggle, rule-threshold sliders, TradingView-style charts with the coil box, EMAs and pivots, a rule
+checklist, the signals log, and a backtest runner. Times are shown in ET.
+
+`python app_launcher.py` opens the same dashboard in a native desktop window (needs `pywebview`). If you package it with
+PyInstaller, include the `universe/` folder as data.
+
+## Static website on GitHub Pages
+
+1. Push this folder to a new GitHub repo (branch `main`), including `.github/workflows/update-site.yml`,
+   `export_site.py`, `requirements-ci.txt`, `universe/`, and `docs/`.
+2. **Settings → Pages**: Deploy from a branch → `main` / `/docs`.
+3. **Settings → Actions → General → Workflow permissions**: Read and write.
+4. Optional **Settings → Secrets and variables → Actions**:
+   - Secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (alerts); `ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY`
+   - Variables: `TIGHTCOIL_PROVIDER=alpaca` (default is yfinance); `SITE_URL=https://<you>.github.io/<repo>/`
+     (adds the link to Telegram alerts)
+5. **Actions → Update US Tight-Coil Screener Site → Run workflow** (tick *force* to run outside market hours).
+
+The workflow runs hourly Mon–Fri, just after each 1h bar closes (10:35 … 15:35 ET, plus 16:05 ET after the close). GitHub cron is UTC, so the schedule covers both EDT and EST, and
+`--market-hours-only` skips runs outside 09:40 ET to 25 minutes after the close, as well as NYSE holidays.
+
+Preview locally:
+```bash
+python export_site.py --output-dir docs/data          # add --include-midsmall or --provider alpaca
+python -m http.server 8765 -d docs                    # open http://localhost:8765
+```
+
+## Tests
+
+```bash
+python -m pytest -v
+```
+
+The suite covers the NYSE calendar and DST, session alignment, extended-hours filtering, the Alpaca provider
+(pagination, 429 backoff, SIP→IEX fallback, delayed-feed trimming, 30m→1h resampling), yfinance batching, the
+liquidity gate, universe parsing and fallbacks, the rule engine, backtests, and the site exporter.
+
+## Universe files
+
+`universe/sp500.txt` and `universe/nasdaq100.txt` are bundled snapshots (Dec 2026), used only when the live Wikipedia
+refresh fails. Index membership changes regularly. For honest backtests use `--historical-symbols` with past
+constituents.

@@ -1,0 +1,1828 @@
+"""Synthetic unit tests for the US tight-coil screener: rules, NYSE session logic, providers, caching, and exports."""
+
+from __future__ import annotations
+
+import datetime as dt
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from providers import (
+    ET,
+    AlpacaProvider,
+    CandleDiskCache,
+    MarketDataProvider,
+    RateLimiter,
+    YFinanceProvider,
+    is_trading_day,
+    last_session_close,
+    merge_candles,
+    nyse_early_closes,
+    nyse_holidays,
+    resample_to_session_hours,
+    sanitize_candles,
+    session_bar_starts,
+    split_date_ranges,
+    validate_candles,
+)
+from dashboard import (
+    backtest_summary_to_dataframe,
+    build_chart_figure,
+    build_lightweight_chart_payload,
+    coiling_watchlist_to_dataframe,
+    compute_pivot_levels,
+    evals_to_dataframe,
+    near_misses_to_dataframe,
+    resolve_universe,
+)
+from screener import (
+    CONFIG,
+    append_signals_log,
+    bar_close_dt,
+    check_liquidity,
+    is_market_open,
+    load_symbols_file,
+    classify_missing_today_bars,
+    compute_same_tod_rvol,
+    drop_open_bar,
+    evaluate_latest_bar,
+    format_scan_report,
+    make_cli_progress_bar,
+    run_backtest_suite,
+    run_parameter_sweep,
+    run_scan_once,
+)
+
+
+def _make_timestamps(n: int, freq: str = "15min", start: str = "2026-10-01 09:30") -> pd.DatetimeIndex:
+    if freq == "1d":
+        return pd.bdate_range(start="2025-11-03", periods=n, tz=ET)
+    # Build valid US regular-session 15m bars (26 bars/day 09:30..15:45; NYSE holidays/early closes respected)
+    bars: List[pd.Timestamp] = []
+    cur_date = pd.Timestamp(start).date()
+    while len(bars) < n:
+        for t in session_bar_starts(cur_date, "15m"):
+            if len(bars) >= n:
+                break
+            bars.append(pd.Timestamp(t))
+        cur_date += dt.timedelta(days=1)
+    return pd.DatetimeIndex(bars, name="timestamp")
+
+
+def _make_coiled_breakout_df(
+    n_trend: int = 230,
+    coil_bars: int = 12,
+    loose_coil: bool = False,
+) -> pd.DataFrame:
+    """Create a synthetic 15m OHLCV series with established uptrend, coil, and breakout."""
+    total = n_trend + coil_bars + 1
+    idx = _make_timestamps(total, freq="15min")
+
+    opens = np.zeros(total)
+    highs = np.zeros(total)
+    lows = np.zeros(total)
+    closes = np.zeros(total)
+    volumes = np.full(total, 10000.0)
+
+    # Strong steady uptrend with moderate volatility (~1.0% bar range)
+    price = 100.0
+    for i in range(n_trend):
+        step = 0.25 if i < n_trend - 1 else 0.10
+        o = price
+        c = price + step
+        # Larger swings across the baseline 30 bars + ATR warmup so ATR(14) starts high
+        swing = 2.8 if i >= n_trend - 55 else 0.7
+        h = max(o, c) + swing
+        l = min(o, c) - swing
+        opens[i], highs[i], lows[i], closes[i] = o, h, l, c
+        price = c
+
+    # Coil: K bars under resistance
+    res_level = price + 0.40
+    for j in range(coil_bars):
+        i = n_trend + j
+        if not loose_coil:
+            # Very tight coil (< 0.5% width) hugging EMAs with flat top near res_level
+            o = price - 0.05 + (0.04 if j % 2 == 0 else -0.02)
+            c = price + 0.05
+            h = res_level - 0.02 if j % 2 == 0 else res_level - 0.05
+            l = price - 0.15
+            volumes[i] = 6000.0
+        else:
+            # Loose choppy coil (> 3% width and wide volatile bars)
+            swing = 3.5 if j % 2 == 0 else -3.2
+            o = price
+            c = price + swing * 0.4
+            h = price + 4.5
+            l = price - 4.5
+            volumes[i] = 12000.0
+        opens[i], highs[i], lows[i], closes[i] = o, h, l, c
+
+    # Breakout bar: closes above res_level and previous 40-bar highs, near high, within 3% of EMA21
+    i = total - 1
+    prev_40_high = float(np.max(highs[i - 40 : i]))
+    bo_open = price
+    bo_low = price - 0.10
+    bo_close = prev_40_high + 1.20
+    bo_high = bo_close + 0.10
+    opens[i], highs[i], lows[i], closes[i] = bo_open, bo_high, bo_low, bo_close
+    volumes[i] = 25000.0
+
+    return pd.DataFrame(
+        {"open": opens, "high": highs, "low": lows, "close": closes, "volume": volumes},
+        index=idx,
+    )
+
+
+def test_coiled_breakout_passes() -> None:
+    df = _make_coiled_breakout_df(loose_coil=False)
+    ev = evaluate_latest_bar(df, symbol="TEST", timeframe="15m", cfg=CONFIG, closed_only=False)
+    assert ev is not None
+    assert ev.passed_required, f"Expected pass, failed: {ev.failed_rules}, details={ev.rule_details}"
+    assert ev.failed_rules == []
+    assert ev.quality_score >= 2
+    assert ev.bonuses["flat_top"] is True
+    assert ev.bonuses["expansion"] is True
+
+
+def test_loose_choppy_breakout_fails_coil_rules() -> None:
+    df = _make_coiled_breakout_df(loose_coil=True)
+    ev = evaluate_latest_bar(df, symbol="CHOP", timeframe="15m", cfg=CONFIG, closed_only=False)
+    assert ev is not None
+    assert not ev.passed_required
+    assert "coil_range" in ev.failed_rules
+    assert "coil_contraction" in ev.failed_rules
+
+
+def test_downtrend_and_flat_fail() -> None:
+    idx = _make_timestamps(250, freq="15min")
+
+    # Downtrend
+    down_close = np.linspace(300.0, 150.0, 250)
+    df_down = pd.DataFrame(
+        {
+            "open": down_close + 0.5,
+            "high": down_close + 1.0,
+            "low": down_close - 1.0,
+            "close": down_close,
+            "volume": np.full(250, 1000.0),
+        },
+        index=idx,
+    )
+    ev_down = evaluate_latest_bar(df_down, symbol="DOWN", timeframe="15m", cfg=CONFIG)
+    assert ev_down is not None
+    assert not ev_down.passed_required
+    assert "trend" in ev_down.failed_rules
+    assert "emas_rising" in ev_down.failed_rules
+
+    # Flat series
+    flat_close = np.full(250, 100.0)
+    df_flat = pd.DataFrame(
+        {
+            "open": flat_close,
+            "high": flat_close + 0.5,
+            "low": flat_close - 0.5,
+            "close": flat_close,
+            "volume": np.full(250, 1000.0),
+        },
+        index=idx,
+    )
+    ev_flat = evaluate_latest_bar(df_flat, symbol="FLAT", timeframe="15m", cfg=CONFIG)
+    assert ev_flat is not None
+    assert not ev_flat.passed_required
+    assert "trend" in ev_flat.failed_rules
+    assert "breakout" in ev_flat.failed_rules
+
+
+def test_too_little_data_returns_none() -> None:
+    df = _make_coiled_breakout_df(n_trend=100, coil_bars=12)
+    assert len(df) < CONFIG["min_bars"]
+    ev = evaluate_latest_bar(df, symbol="SHORT", timeframe="15m", cfg=CONFIG)
+    assert ev is None
+
+
+def test_drop_open_bar_15m_1h_1530_1d_and_early_close() -> None:
+    # 15m: bar at 13:15 is open at 13:20, closed at 13:30
+    idx_15 = pd.DatetimeIndex([pd.Timestamp("2026-12-02 13:00", tz=ET), pd.Timestamp("2026-12-02 13:15", tz=ET)])
+    df_15 = pd.DataFrame({"open": [1, 2], "high": [2, 3], "low": [1, 2], "close": [2, 3], "volume": [10, 10]}, index=idx_15)
+    assert len(drop_open_bar(df_15, "15m", now=dt.datetime(2026, 12, 2, 13, 20, tzinfo=ET))) == 1
+    assert len(drop_open_bar(df_15, "15m", now=dt.datetime(2026, 12, 2, 13, 30, tzinfo=ET))) == 2
+
+    # 1h: regular 14:30 bar and the short 15:30-16:00 closing bar
+    idx_1h = pd.DatetimeIndex([pd.Timestamp("2026-12-02 14:30", tz=ET), pd.Timestamp("2026-12-02 15:30", tz=ET)])
+    df_1h = pd.DataFrame({"open": [1, 2], "high": [2, 3], "low": [1, 2], "close": [2, 3], "volume": [10, 10]}, index=idx_1h)
+    assert len(drop_open_bar(df_1h, "1h", now=dt.datetime(2026, 12, 2, 15, 45, tzinfo=ET))) == 1
+    assert len(drop_open_bar(df_1h, "1h", now=dt.datetime(2026, 12, 2, 16, 0, tzinfo=ET))) == 2
+
+    # 1d: daily bar before and after the 16:00 close
+    idx_1d = pd.DatetimeIndex([pd.Timestamp("2026-12-01", tz=ET), pd.Timestamp("2026-12-02", tz=ET)])
+    df_1d = pd.DataFrame({"open": [1, 2], "high": [2, 3], "low": [1, 2], "close": [2, 3], "volume": [10, 10]}, index=idx_1d)
+    assert len(drop_open_bar(df_1d, "1d", now=dt.datetime(2026, 12, 2, 15, 59, tzinfo=ET))) == 1
+    assert len(drop_open_bar(df_1d, "1d", now=dt.datetime(2026, 12, 2, 16, 0, tzinfo=ET))) == 2
+
+    # Early close (Christmas Eve 2026 closes 13:00): daily and 12:30 hourly bars close at 13:00
+    assert bar_close_dt(pd.Timestamp("2026-12-24", tz=ET), "1d") == dt.datetime(2026, 12, 24, 13, 0, tzinfo=ET)
+    assert bar_close_dt(pd.Timestamp("2026-12-24 12:30", tz=ET), "1h") == dt.datetime(2026, 12, 24, 13, 0, tzinfo=ET)
+    # Weekly bar closes on the last session of the week (Friday Apr 3 2026 is Good Friday -> Thursday close)
+    assert bar_close_dt(pd.Timestamp("2026-03-30", tz=ET), "1w") == dt.datetime(2026, 4, 2, 16, 0, tzinfo=ET)
+
+
+def test_cache_merging_replaces_forming_and_appends(tmp_path: Path) -> None:
+    cache = CandleDiskCache(tmp_path, fmt="csv")
+    idx1 = pd.DatetimeIndex(
+        [
+            pd.Timestamp("2026-12-02 09:30", tz=ET),
+            pd.Timestamp("2026-12-02 09:45", tz=ET),
+        ]
+    )
+    df1 = pd.DataFrame(
+        {"open": [100.0, 101.0], "high": [102.0, 103.0], "low": [99.0, 100.5], "close": [101.0, 101.5], "volume": [100, 50]},
+        index=idx1,
+    )
+    cache.save("NVDA", "15m", df1)
+
+    idx2 = pd.DatetimeIndex(
+        [
+            pd.Timestamp("2026-12-02 09:45", tz=ET),  # updated forming bar
+            pd.Timestamp("2026-12-02 10:00", tz=ET),  # newly appended bar
+        ]
+    )
+    df2 = pd.DataFrame(
+        {"open": [101.0, 104.0], "high": [104.5, 106.0], "low": [100.5, 103.5], "close": [104.0, 105.5], "volume": [220, 180]},
+        index=idx2,
+    )
+    loaded = cache.load("NVDA", "15m")
+    merged = merge_candles(loaded, df2, "15m")
+    assert len(merged) == 3
+    assert merged.loc[pd.Timestamp("2026-12-02 09:45", tz=ET), "close"] == pytest.approx(104.0)
+    assert merged.loc[pd.Timestamp("2026-12-02 09:45", tz=ET), "volume"] == pytest.approx(220.0)
+    assert merged.loc[pd.Timestamp("2026-12-02 10:00", tz=ET), "close"] == pytest.approx(105.5)
+
+
+def test_split_date_ranges_for_long_history() -> None:
+    start = dt.datetime(2025, 1, 1, 9, 30, tzinfo=ET)
+    end = dt.datetime(2026, 6, 15, 16, 0, tzinfo=ET)
+    chunks = split_date_ranges(start, end, max_days=200)
+    assert len(chunks) == 3
+    assert chunks[0][0] == start
+    assert chunks[-1][1] == end
+    for c_start, c_end in chunks:
+        assert c_start <= c_end
+        assert (c_end - c_start) <= dt.timedelta(days=200)
+    for i in range(len(chunks) - 1):
+        assert chunks[i][1] < chunks[i + 1][0]
+
+
+def test_rate_limiter_throttles_with_fake_clock() -> None:
+
+    sleeps: List[float] = []
+    fake_now = [0.0]
+
+    def fake_clock() -> float:
+        return fake_now[0]
+
+    def fake_sleep(sec: float) -> None:
+        sleeps.append(sec)
+        fake_now[0] += sec
+
+    limiter = RateLimiter(min_interval_sec=0.5, max_per_second=2, max_per_minute=10, clock=fake_clock, sleeper=fake_sleep)
+    limiter.acquire()
+    limiter.acquire()
+    limiter.acquire()
+    assert len(sleeps) >= 2
+    assert sum(sleeps) >= 1.0
+
+
+
+def test_validate_candles_catches_irregular_data() -> None:
+    idx = pd.DatetimeIndex(
+        [
+            pd.Timestamp("2026-12-02 09:30", tz=ET),
+            pd.Timestamp("2026-12-02 11:30", tz=ET),  # skipped 10:30!
+        ]
+    )
+    df = pd.DataFrame(
+        {"open": [100.0, 101.0], "high": [102.0, 103.0], "low": [99.0, 100.0], "close": [101.0, 102.0], "volume": [10, 10]},
+        index=idx,
+    )
+    ok, reason = validate_candles(df, "1h", check_intra_session_gaps=True)
+    assert not ok
+    assert "gap" in reason
+
+
+def test_dashboard_helpers_and_chart_builder() -> None:
+    df_pass = _make_coiled_breakout_df(loose_coil=False)
+    ev_pass = evaluate_latest_bar(df_pass, symbol="TESTPASS", timeframe="15m", cfg=CONFIG)
+    assert ev_pass is not None
+
+    df_fail = _make_coiled_breakout_df(loose_coil=True)
+    ev_fail = evaluate_latest_bar(df_fail, symbol="TESTFAIL", timeframe="15m", cfg=CONFIG)
+    assert ev_fail is not None
+
+    pass_df = evals_to_dataframe([ev_pass, ev_fail])
+    assert list(pass_df["Symbol"]) == ["TESTPASS"]
+
+    near_df = near_misses_to_dataframe([ev_pass, ev_fail])
+    assert isinstance(near_df, pd.DataFrame)
+
+    fig = build_chart_figure(df_pass, symbol="TESTPASS", timeframe="15m", cfg=CONFIG, ev=ev_pass)
+    assert len(fig.data) >= 6  # Candlestick + 4 EMAs + Volume (+ Vol Avg20)
+
+    custom = resolve_universe("Custom List", custom_text="aapl, BRK-B\n# comment\nmsft\nAAPL")
+    assert custom == ["AAPL", "BRK.B", "MSFT"]
+
+
+def test_progress_bar_and_60d_backtest_report() -> None:
+    import io
+    from providers import MarketDataProvider
+
+    # Verify CLI percentage progress bar output
+    buf = io.StringIO()
+    cb = make_cli_progress_bar("Scanning", stream=buf)
+    cb(1, 4, "HAL")
+    cb(2, 4, "TRENT")
+    cb(4, 4, "DIVISLAB")
+    txt = buf.getvalue()
+    assert " 25% (1/4)" in txt
+    assert " 50% (2/4)" in txt
+    assert "100% (4/4)" in txt
+
+    # Mock provider for run_scan_once progress + 60-day backtest suite
+    df_15m = _make_coiled_breakout_df(n_trend=350, coil_bars=12)
+    # Build 400 daily bars up to today so the 60-day window has signals after EMA200 warmup
+    end_d = dt.datetime.now(ET).date()
+    idx_1d = pd.bdate_range(end=pd.Timestamp(end_d, tz=ET), periods=400)
+    closes = np.linspace(100.0, 260.0, 400)
+    df_1d = pd.DataFrame(
+        {
+            "open": closes - 0.5,
+            "high": closes + 0.8,
+            "low": closes - 0.8,
+            "close": closes,
+            "volume": np.full(400, 10000.0),
+        },
+        index=idx_1d,
+    )
+
+    class MockProvider(MarketDataProvider):
+        name = "mock"
+
+        def prepare(self, symbols, refresh_cache=False):
+            return symbols, []
+
+        def fetch_ohlcv(self, symbol, timeframe, lookback_days, refresh_cache=False, asof=None):
+            if timeframe == "1d":
+                return df_1d.copy()
+            return df_15m.copy()
+
+    prov = MockProvider()
+    scan_steps: List[tuple] = []
+    run_scan_once(
+        prov,
+        symbols=["HAL", "TRENT"],
+        timeframes=["15m"],
+        cfg=CONFIG,
+        progress_callback=lambda d, t, s: scan_steps.append((d, t, s)),
+    )
+    assert scan_steps == [(1, 2, "HAL"), (2, 2, "TRENT")]
+
+    bt_steps: List[tuple] = []
+    report_txt, structured = run_backtest_suite(
+        prov,
+        symbols=["HAL"],
+        cfg=CONFIG,
+        include_60d=True,
+        progress_callback=lambda d, t, lbl: bt_steps.append((d, t, lbl)),
+    )
+    assert "Full History" in report_txt
+    assert "Last 60 Days Report" in report_txt
+    assert "full" in structured and "60d" in structured
+    assert bt_steps[-1][0] == bt_steps[-1][1]
+    df_60 = backtest_summary_to_dataframe(structured["60d"])
+    assert not df_60.empty
+    assert "1d" in set(df_60["Timeframe"])
+
+
+def test_fresh_breakout_rejects_already_broken_out_continuation() -> None:
+    df_day1 = _make_coiled_breakout_df(loose_coil=False)
+    ev1 = evaluate_latest_bar(df_day1, symbol="FRESH", timeframe="15m", cfg=CONFIG)
+    assert ev1 is not None and ev1.passed_required
+
+    # Append a follow-through bar making another new high -> should fail fresh_breakout
+    last_ts = df_day1.index[-1]
+    next_ts = last_ts + dt.timedelta(minutes=15)
+    prev_c = float(df_day1["close"].iloc[-1])
+    follow_row = pd.DataFrame(
+        {
+            "open": [prev_c],
+            "high": [prev_c + 1.0],
+            "low": [prev_c - 0.1],
+            "close": [prev_c + 0.9],
+            "volume": [20000.0],
+        },
+        index=pd.DatetimeIndex([next_ts], name="timestamp"),
+    )
+    df_day2 = pd.concat([df_day1, follow_row])
+    ev2 = evaluate_latest_bar(df_day2, symbol="FRESH", timeframe="15m", cfg=CONFIG)
+    assert ev2 is not None
+    assert not ev2.passed_required
+    assert "fresh_breakout" in ev2.failed_rules
+
+
+def test_wedge_coil_breakout_passes() -> None:
+    # Build a synthetic uptrend + 10-bar converging wedge (lower highs, higher lows, contracting range) + breakout
+    n_trend = 225
+    n_wedge = 10
+    total = n_trend + n_wedge + 1
+    idx = _make_timestamps(total, freq="1d")
+
+    opens = np.zeros(total)
+    highs = np.zeros(total)
+    lows = np.zeros(total)
+    closes = np.zeros(total)
+    volumes = np.full(total, 10000.0)
+
+    price = 100.0
+    for i in range(n_trend):
+        c = price + 0.5
+        opens[i], highs[i], lows[i], closes[i] = price, c + 1.0, price - 1.0, c
+        price = c
+
+    # Flagpole peak at first bar of wedge, then converging lower highs & higher lows
+    for j in range(n_wedge):
+        i = n_trend + j
+        hi = price + 8.0 - j * 0.65
+        lo = price - 3.0 + j * 0.25
+        mid = (hi + lo) / 2.0
+        opens[i], highs[i], lows[i], closes[i] = mid - 0.3, hi, lo, mid + 0.2
+
+    # Breakout bar closes above descending upper trendline and previous high, but still below flagpole peak
+    i = total - 1
+    bo_c = price + 3.5
+    opens[i], highs[i], lows[i], closes[i] = price, bo_c + 0.3, price - 0.2, bo_c
+
+    df_wedge = pd.DataFrame(
+        {"open": opens, "high": highs, "low": lows, "close": closes, "volume": volumes},
+        index=idx,
+    )
+    ev = evaluate_latest_bar(df_wedge, symbol="WEDGE", timeframe="1d", cfg=CONFIG)
+    assert ev is not None
+    assert ev.passed_required, f"Expected wedge pass, failed: {ev.failed_rules}, details={ev.rule_details}"
+    assert ev.setup_type == "wedge"
+    assert ev.wedge_coords is not None
+
+
+def test_lightweight_charts_payload_and_watchlist() -> None:
+    df_15m = _make_coiled_breakout_df(loose_coil=False)
+    ev = evaluate_latest_bar(df_15m, symbol="HAL", timeframe="15m", cfg=CONFIG)
+    assert ev is not None
+
+    payload = build_lightweight_chart_payload(df_15m, symbol="HAL", timeframe="15m", cfg=CONFIG, ev=ev)
+    assert len(payload) == 2
+    price_pane, vol_pane = payload[0], payload[1]
+    assert price_pane["series"][0]["type"] == "Candlestick"
+    assert isinstance(price_pane["series"][0]["data"][0]["time"], int)
+    assert vol_pane["series"][0]["type"] == "Histogram"
+    assert len(price_pane["series"]) >= 7  # Candlestick + 4 EMAs + Coil High/Low + Trigger
+
+    watch_df = coiling_watchlist_to_dataframe([ev])
+    assert isinstance(watch_df, pd.DataFrame)
+
+
+def test_pivot_points_and_chart_overlays() -> None:
+    # Two sessions: day 1 H=110, L=90, C=100 -> P=100, R1=110, S1=90, R2=120, S2=80
+    idx = pd.DatetimeIndex(
+        [
+            pd.Timestamp("2026-12-01 09:30", tz=ET),
+            pd.Timestamp("2026-12-01 10:30", tz=ET),
+            pd.Timestamp("2026-12-02 09:30", tz=ET),
+        ]
+    )
+    df = pd.DataFrame(
+        {
+            "open": [95.0, 102.0, 101.0],
+            "high": [110.0, 105.0, 104.0],
+            "low": [90.0, 98.0, 99.0],
+            "close": [102.0, 100.0, 103.0],
+            "volume": [1000.0, 1200.0, 900.0],
+        },
+        index=idx,
+    )
+    piv = compute_pivot_levels(df, "1h", pivot_mode="Auto")
+    assert piv is not None
+    assert piv["mode"] == "Daily"
+    assert piv["P"] == pytest.approx(100.0)
+    assert piv["R1"] == pytest.approx(110.0)
+    assert piv["S1"] == pytest.approx(90.0)
+    assert piv["R2"] == pytest.approx(120.0)
+    assert piv["S2"] == pytest.approx(80.0)
+    assert compute_pivot_levels(df, "1h", pivot_mode="Off") is None
+
+    tv_with = build_lightweight_chart_payload(df, "TEST", "1h", CONFIG, pivot_mode="Auto")
+    tv_off = build_lightweight_chart_payload(df, "TEST", "1h", CONFIG, pivot_mode="Off")
+    assert len(tv_with[0]["series"]) == len(tv_off[0]["series"]) + 5
+
+    fig_with = build_chart_figure(df, "TEST", "1h", CONFIG, pivot_mode="Auto")
+    fig_off = build_chart_figure(df, "TEST", "1h", CONFIG, pivot_mode="Off")
+    assert len(fig_with.data) == len(fig_off.data) + 5
+
+
+def test_yfinance_batch_download_chunks_and_warms_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import providers as prov_mod
+    import yfinance as yf
+
+    now = dt.datetime(2026, 12, 3, 16, 10, tzinfo=ET)
+    monkeypatch.setattr(prov_mod, "now_et", lambda: now)
+
+    days = pd.bdate_range("2026-11-02", "2026-12-03", tz=ET)
+    syms = ["AAPL", "MSFT", "BRK.B"]
+    download_calls: List[Any] = []
+
+    def fake_download(tickers: Any, **kwargs: Any) -> pd.DataFrame:
+        download_calls.append((tickers, kwargs.get("group_by"), kwargs.get("threads")))
+        cols = pd.MultiIndex.from_product([["AAPL", "MSFT", "BRK-B"], ["Open", "High", "Low", "Close", "Volume"]])
+        data = np.tile([100.0, 102.0, 99.0, 101.0, 5000.0], (len(days), len(syms)))
+        return pd.DataFrame(data, index=days, columns=cols)
+
+    monkeypatch.setattr(yf, "download", fake_download)
+    yprov = YFinanceProvider(cache_dir=tmp_path, batch_size=40)
+    yprov.prefetch_scan(syms, ["1d"], {"1d": 60})
+    assert len(download_calls) == 1
+    assert download_calls[0][0] == ["AAPL", "MSFT", "BRK-B"]  # class shares use Yahoo's dash form
+    assert download_calls[0][1] == "ticker"
+    assert download_calls[0][2] is True
+
+    # Subsequent fetch_ohlcv reads warmed disk cache with 0 extra yf.download calls
+    for s in syms:
+        df = yprov.fetch_ohlcv(s, "1d", lookback_days=60)
+        assert not df.empty
+    assert len(download_calls) == 1
+
+
+def test_holiday_detection_distinguishes_errors_from_holidays(tmp_path: Path) -> None:
+    assert classify_missing_today_bars({"fetch_successes": 50, "fetch_errors": 0}, saw_today=False) == "holiday"
+    assert classify_missing_today_bars({"fetch_successes": 2, "fetch_errors": 48}, saw_today=False) == "error"
+    assert classify_missing_today_bars({"fetch_successes": 0, "fetch_errors": 5}, saw_today=False) == "error"
+    assert classify_missing_today_bars({"fetch_successes": 10, "fetch_errors": 0}, saw_today=True) == "ok"
+
+    class FailingProvider(MarketDataProvider):
+        name = "failing"
+
+        def prepare(self, symbols: List[str], refresh_cache: bool = False) -> Tuple[List[str], List[str]]:
+            return symbols, []
+
+        def fetch_ohlcv(self, symbol: str, timeframe: str, lookback_days: int, refresh_cache: bool = False, asof=None):
+            raise RuntimeError("session expired boom")
+
+    stats: Dict[str, Any] = {}
+    _, _, _, _, saw_today = run_scan_once(
+        FailingProvider(),
+        symbols=["HAL", "TCS"],
+        timeframes=["15m"],
+        cfg=CONFIG,
+        stats_out=stats,
+    )
+    assert stats["fetch_errors"] == 2
+    assert stats["fetch_successes"] == 0
+    assert "session expired boom" in (stats["first_fetch_error"] or "")
+    assert classify_missing_today_bars(stats, saw_today) == "error"
+
+
+def test_signals_log_confirmation_and_faded_transitions(tmp_path: Path) -> None:
+    import csv as csv_mod
+
+    df = _make_coiled_breakout_df(loose_coil=False)
+    bar_ts = df.index[-1]
+    forming_now = bar_ts.to_pydatetime() + dt.timedelta(minutes=5)
+    closed_now = bar_ts.to_pydatetime() + dt.timedelta(minutes=20)
+
+    ev_forming = evaluate_latest_bar(df, symbol="HAL", timeframe="15m", cfg=CONFIG, now=forming_now)
+    assert ev_forming is not None and ev_forming.passed_required and ev_forming.is_forming
+    ev_forming.is_new = True
+
+    ev_fade = evaluate_latest_bar(df, symbol="TCS", timeframe="15m", cfg=CONFIG, now=forming_now)
+    assert ev_fade is not None and ev_fade.passed_required and ev_fade.is_forming
+    ev_fade.is_new = True
+
+    csv_path = tmp_path / "signals_log.csv"
+    recorded: set = set()
+    append_signals_log(csv_path, [ev_forming, ev_fade], recorded_keys=recorded, scan_ts=forming_now, cfg=CONFIG)
+
+    with csv_path.open("r", encoding="utf-8") as fh:
+        rows = list(csv_mod.DictReader(fh))
+    assert len(rows) == 2
+    assert all(r["confirmed"] == "False" for r in rows)
+
+    # Bar closes: HAL still passes -> True; TCS pulled back -> faded
+    ev_hal_closed = evaluate_latest_bar(df, symbol="HAL", timeframe="15m", cfg=CONFIG, now=closed_now)
+    assert ev_hal_closed is not None and ev_hal_closed.passed_required and not ev_hal_closed.is_forming
+
+    df_fade = df.copy()
+    df_fade.iloc[-1, df_fade.columns.get_loc("close")] = df_fade.iloc[-2]["close"] * 0.98  # failed close
+    ev_tcs_faded = evaluate_latest_bar(df_fade, symbol="TCS", timeframe="15m", cfg=CONFIG, now=closed_now)
+    assert ev_tcs_faded is not None and not ev_tcs_faded.passed_required
+
+    transitions = append_signals_log(
+        csv_path,
+        [ev_hal_closed],
+        recorded_keys=recorded,
+        scan_ts=closed_now,
+        cfg=CONFIG,
+        all_evals=[ev_hal_closed, ev_tcs_faded],
+    )
+    assert len(transitions["confirmed"]) == 1 and transitions["confirmed"][0]["symbol"] == "HAL"
+    assert len(transitions["faded"]) == 1 and transitions["faded"][0]["symbol"] == "TCS"
+
+    with csv_path.open("r", encoding="utf-8") as fh:
+        rows_after = {r["symbol"]: r for r in csv_mod.DictReader(fh)}
+    assert rows_after["HAL"]["confirmed"] == "True"
+    assert rows_after["TCS"]["confirmed"] == "faded"
+
+
+def test_tod_rvol_used_on_forming_bars_and_reported(tmp_path: Path) -> None:
+    df = _make_coiled_breakout_df(loose_coil=False)
+    bar_ts = df.index[-1]
+    # Make today's cumulative 15m volume through bar_ts.time() 3x higher than previous sessions
+    df_rvol = df.copy()
+    mask_prev = df_rvol.index.date < bar_ts.date()
+    mask_today = df_rvol.index.date == bar_ts.date()
+    df_rvol.loc[mask_prev, "volume"] = 100.0
+    df_rvol.loc[mask_today, "volume"] = 300.0
+    # Make the single forming bar's volume smaller than vol_avg20 * 1.5 so raw VolX <= 1.5 while cumulative RVol ~ 3.0!
+    df_rvol.iloc[-1, df_rvol.columns.get_loc("volume")] = 50.0
+
+    forming_now = bar_ts.to_pydatetime() + dt.timedelta(minutes=5)
+    rvol = compute_same_tod_rvol(df_rvol, bar_ts, sessions=20)
+    assert rvol is not None and rvol > 2.0
+
+    ev = evaluate_latest_bar(df_rvol, symbol="HAL", timeframe="15m", cfg=CONFIG, now=forming_now, require_volume=True)
+    assert ev is not None
+    assert ev.vol_ratio < 1.5  # raw VolX is low
+    assert ev.rvol_ratio is not None and ev.rvol_ratio > 2.0
+    assert ev.passed_required  # passed via time-of-day RVol!
+    assert "RVol" in ev.rule_details["volume"]
+
+    report = format_scan_report({"15m": [ev]}, timeframes=["15m"], cfg=CONFIG)
+    assert "VolX" in report and "RVol" in report
+
+
+def test_parameter_sweep_keeps_config_and_splits_halves() -> None:
+    # Verify existing CONFIG thresholds were NOT altered
+    assert CONFIG["contraction_ratio_max"] == 1.05
+    assert CONFIG["timeframes"]["1h"]["coil_max_range_pct"] == 3.5
+    assert CONFIG["timeframes"]["15m"]["coil_max_range_pct"] == 1.5
+
+    class MockSweepProvider(MarketDataProvider):
+        name = "mock_sweep"
+
+        def prepare(self, symbols: List[str], refresh_cache: bool = False) -> Tuple[List[str], List[str]]:
+            return symbols, []
+
+        def fetch_ohlcv(self, symbol: str, timeframe: str, lookback_days: int, refresh_cache: bool = False, asof=None):
+            base = _make_coiled_breakout_df(n_trend=350, loose_coil=False)
+            tail_idx = _make_timestamps(len(base) + 10, freq="15min", start="2026-10-01 09:30")[-10:]
+            last_c = float(base["close"].iloc[-1])
+            tail_df = pd.DataFrame(
+                {
+                    "open": [last_c + i * 0.5 for i in range(10)],
+                    "high": [last_c + i * 0.5 + 1.0 for i in range(10)],
+                    "low": [last_c + i * 0.5 - 0.5 for i in range(10)],
+                    "close": [last_c + (i + 1) * 0.5 for i in range(10)],
+                    "volume": [1000.0] * 10,
+                },
+                index=tail_idx,
+            )
+            return pd.concat([base, tail_df])
+
+    report, structured = run_parameter_sweep(MockSweepProvider(), symbols=["HAL"], timeframes=["15m"])
+    assert "First-Half vs Second-Half Split" in report
+    assert "H1_N" in report and "H2_N" in report
+    assert "15m" in structured and len(structured["15m"]) == 4 * 3  # 4 contraction_ratios x 3 15m widths
+
+
+def test_backtest_next_open_cost_dedup_ci_spy_and_overnight_gap_split() -> None:
+    from screener import _compute_forward_frame
+
+    # 1. Entry mode next_open vs close + cost_bps + ExclGap across overnight gap
+    idx = pd.DatetimeIndex(
+        [
+            pd.Timestamp("2026-12-01 15:30", tz=ET),
+            pd.Timestamp("2026-12-01 15:45", tz=ET),
+            pd.Timestamp("2026-12-02 09:30", tz=ET),  # +10% overnight gap from Dec 1 15:45 close!
+            pd.Timestamp("2026-12-02 09:45", tz=ET),
+        ]
+    )
+    df_gap = pd.DataFrame(
+        {
+            "open": [100.0, 100.0, 110.0, 112.0],
+            "high": [101.0, 101.0, 113.0, 115.0],
+            "low": [99.0, 99.0, 109.0, 111.0],
+            "close": [100.0, 100.0, 112.0, 114.0],
+            "volume": [1000.0] * 4,
+        },
+        index=idx,
+    )
+    fwd_open = _compute_forward_frame(df_gap, "15m", horizons=(1, 2), entry_mode="next_open", cost_bps=10.0)
+    fwd_close = _compute_forward_frame(df_gap, "15m", horizons=(1, 2), entry_mode="close", cost_bps=0.0)
+    # Signal at idx=1 (Dec 1 15:45 close=100, open[2]=110 -> close[2]=112 -> +1.818% - 0.10% = +1.718%)
+    assert fwd_open["ret_1"].iloc[1] == pytest.approx(((112.0 - 110.0) / 110.0 * 100.0) - 0.10, abs=1e-4)
+    # Close entry includes overnight gap (+12.0% gross) while ExclGap isolates intraday move (+1.818%)
+    assert fwd_close["ret_1"].iloc[1] == pytest.approx(12.0, abs=1e-4)
+    assert fwd_close["ret_excl_gap_1"].iloc[1] == pytest.approx((112.0 / 110.0 - 1.0) * 100.0, abs=1e-4)
+
+    # 2. Dedup window, CI95, N<30 warning, survivorship warning, SPY benchmark relative return
+    df_15m = _make_coiled_breakout_df(n_trend=350, coil_bars=12)
+    tail_idx = _make_timestamps(len(df_15m) + 15, freq="15min", start="2026-10-01 09:30")[-15:]
+    last_c = float(df_15m["close"].iloc[-1])
+    tail_df = pd.DataFrame(
+        {
+            "open": [last_c + i * 0.4 for i in range(15)],
+            "high": [last_c + i * 0.4 + 0.8 for i in range(15)],
+            "low": [last_c + i * 0.4 - 0.2 for i in range(15)],
+            "close": [last_c + (i + 1) * 0.4 for i in range(15)],
+            "volume": [1000.0] * 15,
+        },
+        index=tail_idx,
+    )
+    full_15m = pd.concat([df_15m, tail_df])
+    spy_flat = full_15m.copy()
+    spy_flat[["open", "high", "low", "close"]] = 600.0  # 0% benchmark move
+
+    class BtMockProvider(MarketDataProvider):
+        name = "mock_bt"
+
+        def prepare(self, symbols: List[str], refresh_cache: bool = False):
+            return symbols, []
+
+        def fetch_ohlcv(self, symbol: str, timeframe: str, lookback_days: int, refresh_cache: bool = False, asof=None):
+            if symbol == "SPY":
+                return spy_flat.copy()
+            return full_15m.copy()
+
+    report_txt, structured = run_backtest_suite(
+        BtMockProvider(),
+        symbols=["HAL"],
+        cfg=CONFIG,
+        include_60d=False,
+        custom_window_days=365,
+        entry_mode="next_open",
+        cost_bps=25.0,
+    )
+    assert "survivorship bias" in report_txt.lower()
+    assert "CI95=[" in report_txt
+    assert "low sample" in report_txt.lower()
+    assert "vsSPY=" in report_txt
+    assert "ExclGap=" in report_txt
+    sig_15m = structured["custom"]["timeframes"]["15m"]["variants"]["With Coil Rules"]["signal"]
+    assert sig_15m["count"] <= 2  # dedup window collapsed clustered adjacent bars
+    assert sig_15m["low_sample_warning"] is True
+
+
+def test_dashboard_config_drift_universe_fallback_and_rvol_columns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dashboard import _build_runtime_config, config_differs
+    import dashboard as dash_mod
+
+    # 1. Config-drift detection
+    cfg_a = _build_runtime_config("both", "range", 1.05, 0.70, False, True, 1.5, 3.5, 13.0)
+    cfg_b = _build_runtime_config("wedge", "range", 0.90, 0.70, False, True, 1.5, 3.5, 13.0)
+    assert config_differs(None, cfg_a) is False
+    assert config_differs(cfg_a, cfg_a) is False
+    assert config_differs(cfg_a, cfg_b) is True
+
+    # 2. S&P 500 refresh failure with no cached file falls back gracefully with a clear warning
+    def _boom(output_path=None, timeout=25):
+        raise RuntimeError("HTTP 503")
+
+    monkeypatch.setitem(dash_mod._UNIVERSE_SOURCES, "S&P 500", ("default_sp500_file", _boom))
+    warns: List[str] = []
+    fallback_syms = resolve_universe("S&P 500", universe_path=tmp_path / "missing_sp500.txt", warnings_out=warns)
+    assert len(fallback_syms) > 0
+    assert any("S&P 500 download failed" in w for w in warns)
+
+    # Cached same-day file is used without hitting the network
+    cached = tmp_path / "sp500_cached.txt"
+    cached.write_text("# cached\nAAPL\nMSFT\nBRK-B\n", encoding="utf-8")
+    assert resolve_universe("S&P 500", universe_path=cached) == ["AAPL", "MSFT", "BRK.B"]
+
+    # 3. evals_to_dataframe & coiling_watchlist_to_dataframe include Status & RVol
+    df = _make_coiled_breakout_df(loose_coil=False)
+    ev = evaluate_latest_bar(df, "NVDA", "15m", CONFIG, now=df.index[-1].to_pydatetime() + dt.timedelta(minutes=5))
+    assert ev is not None
+    pass_df = evals_to_dataframe([ev])
+    assert "Status" in pass_df.columns and "RVol" in pass_df.columns
+    assert pass_df["Status"].iloc[0] == "Forming"
+
+
+def test_secret_redaction_filter_masks_credentials_and_tokens(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import logging
+    from providers import SecretRedactionFilter, install_secret_redaction_filter, register_secret
+
+    monkeypatch.setenv("ALPACA_API_KEY_ID", "PKTESTKEYID9876")
+    monkeypatch.setenv("ALPACA_API_SECRET_KEY", "SECRET_ALPACA_9876abcdef")
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11")
+    register_secret("RUNTIME_TOKEN_XYZ")
+    install_secret_redaction_filter()
+
+    http_logger = logging.getLogger("urllib3")
+    with caplog.at_level(logging.INFO):
+        http_logger.warning(
+            "headers APCA-API-KEY-ID: PKTESTKEYID9876 APCA-API-SECRET-KEY=SECRET_ALPACA_9876abcdef "
+            "Authorization: Bearer eyJhbGci.payload.sig token=RUNTIME_TOKEN_XYZ "
+            "https://api.telegram.org/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11/sendMessage"
+        )
+    msg = caplog.text
+    for leak in (
+        "PKTESTKEYID9876",
+        "SECRET_ALPACA_9876abcdef",
+        "eyJhbGci.payload.sig",
+        "RUNTIME_TOKEN_XYZ",
+        "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11",
+    ):
+        assert leak not in msg, f"Secret leaked in log output: {leak}"
+    assert "[REDACTED]" in msg
+
+    # Verify SRI integrity attribute present on html2canvas in dashboard source
+    dash_src = (Path(__file__).parent / "dashboard.py").read_text(encoding="utf-8")
+    assert 'integrity="sha384-' in dash_src
+    assert "time.sleep(" not in dash_src
+
+
+def test_watchlist_freshness_readiness_stop_risk_coil_badge_and_confluence() -> None:
+    from dashboard import compute_confluence_map
+
+    # 1. Passing breakout populates Stop, Risk%, Coil badge (TIGHT/WIDE), DryVol, and Confluence
+    df_tight = _make_coiled_breakout_df(loose_coil=False)
+    ev_tight = evaluate_latest_bar(df_tight, "HAL", "15m", CONFIG)
+    assert ev_tight is not None and ev_tight.passed_required
+    assert ev_tight.is_tight_coil is True
+    assert ev_tight.coil_low > 0 and 0 < ev_tight.risk_pct < 5.0
+
+    # Wide breakout when require_coil=False shows WIDE badge cleanly
+    df_wide = _make_coiled_breakout_df(loose_coil=True)
+    cfg_wide = {
+        **CONFIG,
+        "timeframes": {
+            **CONFIG["timeframes"],
+            "15m": {**CONFIG["timeframes"]["15m"], "require_coil": False, "coil_max_range_pct": 1.0, "max_ext_ema21_pct": 5.0},
+        },
+    }
+    ev_wide = evaluate_latest_bar(df_wide, "WIDECO", "15m", cfg_wide)
+    assert ev_wide is not None and ev_wide.passed_required and ev_wide.is_tight_coil is False
+
+    conf_map = compute_confluence_map({"15m": [ev_tight], "1h": [ev_tight]}, current_tf="15m")
+    assert conf_map["HAL"] == "1h:PASS"
+
+    df_out = evals_to_dataframe([ev_tight, ev_wide], confluence_by_sym=conf_map)
+    by_sym = df_out.set_index("Symbol")
+    assert by_sym.loc["HAL", "Coil"] == "TIGHT"
+    assert by_sym.loc["WIDECO", "Coil"] == "WIDE"
+    assert by_sym.loc["HAL", "Confluence"] == "1h:PASS"
+    assert "Stop" in df_out.columns and "Risk%" in df_out.columns and "DryVol" in df_out.columns
+
+    # 2. Watchlist setup with quiet coil volume (< baseline) gets DryVol & Readiness, while stale prior-breakout is excluded
+    df_watch = _make_coiled_breakout_df(loose_coil=False).copy()
+    # Lower last close just below trigger (within 2%) while keeping coil intact
+    trigger_lvl = float(df_watch["high"].iloc[-41:-1].max())
+    df_watch.iloc[-1, df_watch.columns.get_loc("close")] = trigger_lvl * 0.995
+    df_watch.iloc[-1, df_watch.columns.get_loc("high")] = trigger_lvl * 0.998
+    df_watch.iloc[-1, df_watch.columns.get_loc("low")] = trigger_lvl * 0.990
+    # Lower coil volume vs baseline to test DryVol
+    df_watch.iloc[-43:-13, df_watch.columns.get_loc("volume")] = 5000.0
+    df_watch.iloc[-13:-1, df_watch.columns.get_loc("volume")] = 2000.0
+    cfg_horiz = {**CONFIG, "breakout_mode": "horizontal"}
+    ev_w = evaluate_latest_bar(df_watch, "APOL", "15m", cfg_horiz)
+    assert ev_w is not None and ev_w.is_coiling_watchlist
+    assert ev_w.coil_dry_vol is True
+    assert ev_w.readiness_score >= 2
+
+    watch_df = coiling_watchlist_to_dataframe([ev_w], confluence_by_sym={"APOL": "1h:WATCH"})
+    assert watch_df.iloc[0]["Confluence"] == "1h:WATCH"
+    assert str(watch_df.iloc[0]["Ready"]).endswith("/4")
+    assert str(watch_df.iloc[0]["DryVol"]).startswith("Yes")
+
+    # 3. Stale prior breakout inside fresh_breakout_lookback is excluded from Watchlist
+    df_stale = df_watch.copy()
+    df_stale.iloc[-3, df_stale.columns.get_loc("close")] = trigger_lvl * 1.01  # broke out 2 bars ago
+    ev_stale = evaluate_latest_bar(df_stale, "MARICO", "15m", cfg_horiz)
+    assert ev_stale is not None and ev_stale.is_fresh is False
+    assert ev_stale.is_coiling_watchlist is False
+
+
+def test_us_tickers_recent_ipo_3_to_n_coil_and_index_universes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import providers as prov_mod
+    from providers import (
+        fetch_index_symbols,
+        format_alpaca_symbol,
+        format_yf_ticker,
+        load_bundled_universe,
+        normalize_us_symbol,
+        parse_index_constituents_html,
+    )
+
+    # 1. Ticker formatting: plain US tickers, Yahoo dash class shares, Alpaca dot class shares, ^indices intact
+    assert format_yf_ticker("AAPL") == "AAPL"
+    assert format_yf_ticker("BRK.B") == "BRK-B"
+    assert format_yf_ticker("^GSPC") == "^GSPC"
+    assert format_yf_ticker("SHOP.TO") == "SHOP.TO"
+    assert format_alpaca_symbol("brk-b") == "BRK.B"
+    assert normalize_us_symbol(" bf/b ") == "BF.B"
+
+    # 2. Recent-IPO 1d evaluation (<210 bars, >=60 bars) + 3..N adaptive coil window
+    idx_ipo = pd.bdate_range("2026-08-03", periods=86, tz=ET)
+    closes = np.linspace(500.0, 900.0, 86)
+    opens = closes - 3.0
+    highs = closes + 5.0
+    lows = closes - 5.0
+    vols = np.full(86, 50000.0)
+    # Two sharp bars at -10, -9 before an 8-bar tight coil (-8..-1 excluded by breakout bar)
+    highs[-10] = closes[-10] + 60.0
+    lows[-10] = closes[-10] - 60.0
+    highs[-9] = closes[-9] + 55.0
+    lows[-9] = closes[-9] - 55.0
+    # Tight 7-bar coil right before breakout
+    base_c = closes[-9] + 30.0
+    for j in range(-8, -1):
+        opens[j] = base_c - 1.0
+        closes[j] = base_c + 1.0
+        highs[j] = base_c + 4.0
+        lows[j] = base_c - 4.0
+        vols[j] = 20000.0
+    # Breakout bar
+    prev_hi = float(np.max(highs[-61:-1]))
+    opens[-1] = base_c
+    lows[-1] = base_c - 2.0
+    closes[-1] = max(base_c + 15.0, prev_hi + 2.0)
+    highs[-1] = closes[-1] + 2.0
+    vols[-1] = 100000.0
+
+    df_ipo = pd.DataFrame(
+        {"open": opens, "high": highs, "low": lows, "close": closes, "volume": vols},
+        index=idx_ipo,
+    )
+    ev_ipo = evaluate_latest_bar(df_ipo, "NEWIPO", "1d", CONFIG)
+    assert ev_ipo is not None
+    assert ev_ipo.passed_required
+    assert 3 <= ev_ipo.coil_bars < 10
+    assert ev_ipo.is_tight_coil is True
+
+    # 3. Wikipedia constituents table parser (Symbol column, class shares normalized, footnotes ignored)
+    rows = "".join(f"<tr><td>TK{chr(65 + i)}</td><td>Co {i}</td></tr>" for i in range(5))
+    html_doc = (
+        "<table><tr><th>Ticker</th><th>Note</th></tr><tr><td>X</td><td>y</td></tr></table>"
+        "<table><tr><th>Symbol</th><th>Security</th></tr>"
+        "<tr><td>AAPL</td><td>Apple</td></tr><tr><td>BRK.B</td><td>Berkshire</td></tr>"
+        "<tr><td>BF-B</td><td>Brown-Forman</td></tr>" + rows + "</table>"
+    )
+    parsed = parse_index_constituents_html(html_doc, min_count=3)
+    assert parsed[:3] == ["AAPL", "BRK.B", "BF.B"]
+    assert len(parsed) == 8
+
+    # 4. Live refresh failure falls back to cached file, then the bundled snapshot
+    def _offline(*args: Any, **kwargs: Any) -> Any:
+        raise prov_mod.requests.ConnectionError("offline")
+
+    monkeypatch.setattr(prov_mod.requests, "get", _offline)
+    cached = tmp_path / "ndx.txt"
+    cached.write_text("# cached\nNVDA\nMSFT\n", encoding="utf-8")
+    assert fetch_index_symbols("nasdaq100", output_path=cached) == ["NVDA", "MSFT"]
+    bundled = fetch_index_symbols("sp500", output_path=tmp_path / "absent.txt")
+    assert bundled == load_bundled_universe("sp500") and len(bundled) >= 480
+    assert "BRK.B" in bundled and "AAPL" in bundled
+    assert len(load_bundled_universe("nasdaq100")) >= 95
+    with pytest.raises(ValueError):
+        fetch_index_symbols("ftse100")
+
+    # 5. Symbols file loader accepts TradingView-style prefixes / suffixes and dash class shares
+    sym_file = tmp_path / "watch.txt"
+    sym_file.write_text("NASDAQ:NVDA, NYSE:BRK-B\nAAPL.US  # apple\n\nnvda\n", encoding="utf-8")
+    assert load_symbols_file(sym_file) == ["NVDA", "BRK.B", "AAPL"]
+    # Verify sidebar remains clean (no extra sliders added)
+    assert "coil_min_bars" not in (Path(__file__).parent / "dashboard.py").read_text(encoding="utf-8")
+
+
+def test_export_site_generates_summary_and_charts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+    import export_site
+
+    idx = pd.bdate_range("2025-10-01", periods=250, tz=ET)
+    closes = np.linspace(100.0, 220.0, 250)
+    opens = closes - 0.5
+    highs = closes + 1.5
+    lows = closes - 1.5
+    vols = np.full(250, 100000.0)
+    # 7-bar tight coil followed by a clean breakout
+    base = 220.0
+    for j in range(-8, -1):
+        opens[j] = base - 0.3
+        closes[j] = base + 0.3
+        highs[j] = base + 0.8
+        lows[j] = base - 0.8
+        vols[j] = 35000.0
+    prev_hi = float(np.max(highs[-61:-1]))
+    opens[-1] = base
+    lows[-1] = base - 0.4
+    closes[-1] = max(base + 3.0, prev_hi + 1.0)
+    highs[-1] = closes[-1] + 0.5
+    vols[-1] = 220000.0
+
+    df_synth = pd.DataFrame(
+        {"open": opens, "high": highs, "low": lows, "close": closes, "volume": vols},
+        index=idx,
+    )
+
+    class _StubProvider:
+        def reset_scan_stats(self):
+            pass
+
+        def get_scan_stats(self):
+            return {"rest_calls": 0, "throttle_events": 0}
+
+        def prepare(self, symbols, refresh_cache=False):
+            return list(symbols), []
+
+        def fetch_ohlcv(self, symbol, timeframe, lookback_days=300, refresh_cache=False, asof=None):
+            if timeframe == "1d" and symbol == "COILBK":
+                return df_synth.copy()
+            return pd.DataFrame()
+
+    # Pre-seed stale chart file to confirm exporter prunes outdated charts
+    out_dir = tmp_path / "site_data"
+    stale = out_dir / "charts" / "STALECO.json"
+    stale.parent.mkdir(parents=True, exist_ok=True)
+    stale.write_text("{}", encoding="utf-8")
+
+    monkeypatch.setattr(export_site, "now_et", lambda: idx[-1].to_pydatetime().replace(hour=16, minute=10))
+    summary = export_site.run_export(
+        output_dir=out_dir,
+        base_dir=tmp_path,
+        timeframes=("1d",),
+        explicit_symbols=("COILBK",),
+        provider=_StubProvider(),
+        bars_to_show=60,
+    )
+
+    assert (out_dir / "summary.json").exists()
+    assert not stale.exists(), "Stale chart JSON files should be pruned"
+    assert summary["results"]["1d"]["breakout_count"] == 1
+    assert summary["results"]["1d"]["breakouts"][0]["symbol"] == "COILBK"
+
+    chart_file = out_dir / "charts" / "COILBK.json"
+    assert chart_file.exists()
+    chart_json = json.loads(chart_file.read_text(encoding="utf-8"))
+    tf_1d = chart_json["timeframes"]["1d"]
+    assert len(tf_1d["candles"]) == 60
+    assert len(tf_1d["ema9"]) > 0
+    assert tf_1d["pivots"] is not None
+    assert tf_1d["coil_box"] is not None
+    assert tf_1d["eval"]["passed_required"] is True
+
+
+def test_phase1_volume_consistency_signals_dedup_and_summary_rules(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import csv
+    import export_site
+
+    # 1. Volume rule consistency: optional volume failure uses WARN (optional), never FAIL unless require_volume=True
+    df_bk = _make_coiled_breakout_df(n_trend=230, coil_bars=12)
+    df_bk.iloc[-1, df_bk.columns.get_loc("volume")] = float(df_bk["volume"].iloc[-20:-1].mean() * 0.5)
+    ev_opt = evaluate_latest_bar(df_bk, "VOLOPT", "15m", CONFIG, require_volume=False)
+    assert ev_opt is not None
+    assert ev_opt.passed_required is True
+    assert "volume" not in ev_opt.failed_rules
+    assert ev_opt.rule_details["volume"].startswith("WARN (optional)")
+
+    ev_req = evaluate_latest_bar(df_bk, "VOLREQ", "15m", CONFIG, require_volume=True)
+    assert ev_req is not None
+    assert ev_req.passed_required is False
+    assert "volume" in ev_req.failed_rules
+    assert ev_req.rule_details["volume"].startswith("FAIL")
+
+    # 2. signals_log.csv deduplicates existing duplicate rows on load + prevents re-appending
+    log_csv = tmp_path / "signals_log.csv"
+    log_csv.write_text(
+        "timestamp,timeframe,symbol,close,confirmed\n"
+        "2026-12-03 00:00:00-0500,1d,NVDA,182.55,True\n"
+        "2026-12-03 00:00:00-0500,1d,NVDA,182.45,False\n"
+        "2026-12-04 15:00:00-0500,15m,AMD,212.90,\n",
+        encoding="utf-8",
+    )
+    append_signals_log(log_csv, evals=[], cfg=CONFIG)
+    deduped = list(csv.DictReader(log_csv.open(encoding="utf-8")))
+    assert len(deduped) == 2
+    assert deduped[0]["symbol"] == "NVDA" and deduped[0]["confirmed"] == "True"
+    assert deduped[1]["symbol"] == "AMD" and deduped[1]["confirmed"] == "True"
+
+    # 3. summary.json metadata: rules, evaluated_count, skipped_symbols, generated_at_utc, breakout status
+    class _StubProvider2:
+        def reset_scan_stats(self):
+            pass
+
+        def get_scan_stats(self):
+            return {"rest_calls": 0, "throttle_events": 0}
+
+        def prepare(self, symbols, refresh_cache=False):
+            return list(symbols), []
+
+        def fetch_ohlcv(self, symbol, timeframe, lookback_days=300, refresh_cache=False, asof=None):
+            if timeframe == "15m" and symbol == "VOLOPT":
+                return df_bk.copy()
+            return pd.DataFrame()
+
+    now_closed = df_bk.index[-1].to_pydatetime() + dt.timedelta(minutes=20)
+    monkeypatch.setattr(export_site, "now_et", lambda: now_closed)
+    sent_alerts: List[str] = []
+    monkeypatch.setattr(export_site, "send_telegram_alert", lambda txt: sent_alerts.append(txt) or True)
+    summary = export_site.run_export(
+        output_dir=tmp_path / "site_data",
+        base_dir=tmp_path,
+        timeframes=("15m",),
+        explicit_symbols=("VOLOPT", "MISSINGCO"),
+        provider=_StubProvider2(),
+        bars_to_show=60,
+    )
+    assert summary["evaluated_count"] == 1
+    assert summary["skipped_count"] == 1
+    assert summary["skipped_symbols"] == ["MISSINGCO"]
+    assert summary["generated_at_utc"].endswith("Z")
+    assert "rules" in summary and len(summary["rules"]["rules"]) == 9
+    assert "Ready" in summary["rules"]["terms"]
+    bk_row = summary["results"]["15m"]["breakouts"][0]
+    assert bk_row["status"] == "triggered_today"
+    assert not sent_alerts  # first export creates baseline summary without spamming
+
+    # Second run with a newly appearing breakout sends Telegram alert cleanly
+    class _StubProvider3(_StubProvider2):
+        def fetch_ohlcv(self, symbol, timeframe, lookback_days=300, refresh_cache=False, asof=None):
+            if timeframe == "15m" and symbol in ("VOLOPT", "NEWBK"):
+                return df_bk.copy()
+            return pd.DataFrame()
+
+    summary2 = export_site.run_export(
+        output_dir=tmp_path / "site_data",
+        base_dir=tmp_path,
+        timeframes=("15m",),
+        explicit_symbols=("VOLOPT", "NEWBK"),
+        provider=_StubProvider3(),
+        bars_to_show=60,
+    )
+    assert len(sent_alerts) == 1
+    assert "NEWBK" in sent_alerts[0] and "Risk=" in sent_alerts[0]
+    assert summary2["evaluated_count"] == 2
+
+
+def test_phase8_rsi_targets_spy_rs_outcomes_and_daily_wrap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+    import export_site
+
+    df_bk = _make_coiled_breakout_df(n_trend=230, coil_bars=12)
+    # Match 1d dates cleanly against a flat SPY benchmark
+    idx_1d = pd.bdate_range(end="2026-12-09", periods=len(df_bk), tz=ET)
+    df_sym_1d = df_bk.copy()
+    df_sym_1d.index = idx_1d
+    df_spy_1d = pd.DataFrame(
+        {
+            "open": [100.0] * len(idx_1d),
+            "high": [101.0] * len(idx_1d),
+            "low": [99.0] * len(idx_1d),
+            "close": [100.0] * len(idx_1d),
+            "volume": [1_000_000.0] * len(idx_1d),
+        },
+        index=idx_1d,
+    )
+
+    # Historical winning signal 8 bars ago in signals_log.csv
+    sig_bar = idx_1d[-9]
+    sig_close = float(df_sym_1d.loc[sig_bar, "close"])
+    (tmp_path / "signals_log.csv").write_text(
+        f"timestamp,timeframe,symbol,close,confirmed\n{sig_bar.strftime('%Y-%m-%d 00:00:00-0500')},1d,COILBK,{sig_close:.2f},True\n",
+        encoding="utf-8",
+    )
+
+    class _StubRsProvider:
+        name = "stub"
+
+        def reset_scan_stats(self):
+            pass
+
+        def get_scan_stats(self):
+            return {"rest_calls": 0, "throttle_events": 0}
+
+        def prepare(self, symbols, refresh_cache=False):
+            return list(symbols), []
+
+        def fetch_ohlcv(self, symbol, timeframe, lookback_days=300, refresh_cache=False, asof=None):
+            if timeframe == "1d":
+                if symbol == "SPY":
+                    return df_spy_1d.copy()
+                if symbol == "COILBK":
+                    return df_sym_1d.copy()
+            return pd.DataFrame()
+
+    # Seed prior summary so Telegram new breakout + daily wrap fire cleanly on post-close Wednesday 16:15 ET
+    out_dir = tmp_path / "site_data"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "summary.json").write_text(
+        json.dumps({"results": {"1d": {"breakouts": [{"symbol": "OTHER", "timestamp": "2026-12-08"}]}}, "daily_summary_date": "2026-12-08"}),
+        encoding="utf-8",
+    )
+    alerts: List[str] = []
+    monkeypatch.setattr(export_site, "send_telegram_alert", lambda txt: alerts.append(txt) or True)
+    import screener as screener_mod
+
+    frozen = dt.datetime(2026, 12, 9, 16, 15, tzinfo=ET)
+    monkeypatch.setattr(export_site, "now_et", lambda: frozen)
+    monkeypatch.setattr(screener_mod, "now_et", lambda: frozen)  # keep scan + export clocks in sync
+    monkeypatch.setitem(CONFIG["liquidity"], "enabled", False)  # synthetic bars carry tiny dollar volume
+
+    summary = export_site.run_export(
+        output_dir=out_dir,
+        base_dir=tmp_path,
+        timeframes=("1d",),
+        explicit_symbols=("COILBK",),
+        provider=_StubRsProvider(),
+        bars_to_show=60,
+    )
+
+    bk = summary["results"]["1d"]["breakouts"][0]
+    assert bk["rsi14"] is not None and 0.0 <= bk["rsi14"] <= 100.0
+    assert bk["target_2r"] > bk["close"]
+    assert bk["target_3r"] > bk["target_2r"]
+    assert bk["rs_spy_pct"] is not None
+    assert summary["signal_outcomes"]["evaluated_signals"] == 2
+    assert summary["signal_outcomes"]["by_timeframe"]["1d"]["count"] == 1
+    assert summary["daily_summary_date"] == "2026-12-09"
+    assert len(alerts) == 2
+    assert "US Tight-Coil Breakout Alert" in alerts[0] and "2R=" in alerts[0]
+    assert "Daily Close Wrap" in alerts[1]
+
+    chart_json = json.loads((out_dir / "charts" / "COILBK.json").read_text(encoding="utf-8"))
+    assert len(chart_json["timeframes"]["1d"]["rsi14"]) > 0
+
+
+def test_phase9_high52w_early_entries_and_earnings_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+    import export_site
+
+    # 1D frame: coiling watchlist (bar right before breakout, dist ~1.75% below 60bH)
+    df_1d = _make_coiled_breakout_df(n_trend=230, coil_bars=12).iloc[:-1].copy()
+    idx_1d = pd.bdate_range(end="2026-12-09", periods=len(df_1d), tz=ET)
+    df_1d.index = idx_1d
+
+    # 15M frame: active breakout
+    df_15m = _make_coiled_breakout_df(n_trend=230, coil_bars=12)
+
+    # Seed cache/earnings.json with 1 symbol reporting in 3 days and 1 far away (30d)
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    (cache_dir / "earnings.json").write_text(
+        json.dumps(
+            {
+                "EARLYCO": {"checked": "2026-12-09", "date": "2026-12-12"},
+                "FARCO": {"checked": "2026-12-09", "date": "2027-01-10"},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    class _StubEarlyProvider:
+        name = "stub"
+
+        def reset_scan_stats(self):
+            pass
+
+        def get_scan_stats(self):
+            return {"rest_calls": 0, "throttle_events": 0}
+
+        def prepare(self, symbols, refresh_cache=False):
+            return list(symbols), []
+
+        def fetch_ohlcv(self, symbol, timeframe, lookback_days=300, refresh_cache=False, asof=None):
+            if symbol == "EARLYCO":
+                if timeframe == "1d":
+                    return df_1d.copy()
+                if timeframe == "15m":
+                    return df_15m.copy()
+            return pd.DataFrame()
+
+    monkeypatch.setattr(export_site, "now_et", lambda: dt.datetime(2026, 12, 9, 16, 15, tzinfo=ET))
+    monkeypatch.setitem(CONFIG["liquidity"], "enabled", False)  # synthetic bars carry tiny dollar volume
+    summary = export_site.run_export(
+        output_dir=tmp_path / "site_data",
+        base_dir=tmp_path,
+        timeframes=("1d", "15m"),
+        explicit_symbols=("EARLYCO",),
+        provider=_StubEarlyProvider(),
+        bars_to_show=60,
+    )
+
+    wl_1d = summary["results"]["1d"]["watchlist"][0]
+    assert wl_1d["symbol"] == "EARLYCO"
+    assert wl_1d["high_52w"] == pytest.approx(round(float(df_1d["high"].max()), 2))
+    assert wl_1d["pct_from_52w_high"] <= 0.0
+    assert wl_1d["earnings_days"] == 3
+    assert wl_1d["earnings_date"] == "2026-12-12"
+    assert wl_1d["early_entry_tfs"] == ["15m"]
+
+    assert len(summary["early_entries"]) == 1
+    ee = summary["early_entries"][0]
+    assert ee["symbol"] == "EARLYCO" and ee["trigger_tf"] == "15m" and ee["earnings_days"] == 3
+
+    earn_far = export_site._resolve_earnings_map(["FARCO"], cache_dir, _StubEarlyProvider(), dt.date(2026, 12, 9))
+    assert earn_far == {}
+
+
+def test_phase10_7d_forward_testing_trades(tmp_path):
+    """7-day forward testing ledger computes SL, 2R target, % gain after BO, and hit outcomes."""
+    import export_site
+
+    dates = pd.bdate_range("2026-10-01", periods=30, tz=ET)
+
+    def _make_1d_bars(coil_low: float, trig_close: float, post_closes, post_highs, post_lows):
+        rows = []
+        for i, d in enumerate(dates):
+            if i < 15:
+                rows.append((100.0, 102.0, 99.0, 101.0, 100000))
+            elif i < 20:
+                rows.append((coil_low + 1.0, coil_low + 3.0, coil_low, coil_low + 2.0, 80000))
+            elif i == 20:
+                rows.append((trig_close - 2.0, trig_close + 0.5, trig_close - 2.5, trig_close, 250000))
+            else:
+                k = i - 21
+                if k < len(post_closes):
+                    rows.append((post_closes[k] - 0.5, post_highs[k], post_lows[k], post_closes[k], 150000))
+                else:
+                    rows.append((trig_close, trig_close + 1.0, trig_close - 0.5, trig_close, 120000))
+        return pd.DataFrame(rows, index=dates, columns=["open", "high", "low", "close", "volume"])
+
+    # TARGETWIN: SL=98.0, price=104.0 -> 2R target=116.0. Day 3 hits 117.0!
+    df_win = _make_1d_bars(
+        98.0,
+        104.0,
+        [106.0, 109.0, 115.0, 114.0, 116.0, 118.0, 120.0],
+        [107.0, 110.0, 117.0, 116.0, 117.0, 119.0, 121.0],
+        [103.0, 105.0, 108.0, 112.0, 113.0, 115.0, 117.0],
+    )
+    # SLHIT: SL=96.0, price=102.0 -> 2R target=114.0. Day 2 hits low 95.0!
+    df_sl = _make_1d_bars(
+        96.0,
+        102.0,
+        [101.0, 96.0, 95.0, 97.0, 98.0, 97.5, 96.5],
+        [102.5, 101.0, 97.0, 98.5, 99.0, 98.5, 97.5],
+        [100.0, 95.0, 94.0, 95.5, 96.5, 96.0, 95.5],
+    )
+    # OPEN2D: signal near end with only 2 forward sessions, neither target nor SL hit
+    dates_short = dates[:23]
+    df_open = _make_1d_bars(
+        98.0,
+        104.0,
+        [105.0, 106.5],
+        [106.0, 107.5],
+        [103.0, 104.0],
+    ).iloc[:23]
+
+    sig_ts_win = dates[20].isoformat()
+    sig_ts_open = dates_short[20].isoformat()
+    csv_path = tmp_path / "signals_log.csv"
+    csv_path.write_text(
+        "timestamp,timeframe,symbol,close,breakout_level,stop,coil_width_pct,contraction_ratio,vol_ratio,confirmed\n"
+        f"{sig_ts_win},1d,TARGETWIN,104.0,103.0,98.0,3.0,0.7,2.0,True\n"
+        f"{sig_ts_win},1d,SLHIT,102.0,101.0,96.0,4.0,0.75,1.8,True\n"
+        f"{sig_ts_open},1d,OPEN2D,104.0,103.0,98.0,3.0,0.7,1.9,True\n"
+        f"{sig_ts_win},1d,FADEDONE,104.0,103.0,98.0,3.0,0.7,1.9,faded\n",
+        encoding="utf-8",
+    )
+
+    class _StubFwdProvider:
+        def fetch_ohlcv(self, sym, tf, lookback_days=300, refresh_cache=False):
+            return {"TARGETWIN": df_win, "SLHIT": df_sl, "OPEN2D": df_open}.get(sym, pd.DataFrame())
+
+    out = export_site.compute_signal_outcomes(
+        csv_path,
+        recent_rows=[],
+        provider=_StubFwdProvider(),
+        lookback_map={"1d": 260, "1h": 60, "15m": 25},
+        max_eval=20,
+    )
+
+    by_sym = {t["symbol"]: t for t in out["forward_trades"]}
+    assert set(by_sym.keys()) == {"TARGETWIN", "SLHIT", "OPEN2D"}
+
+    w = by_sym["TARGETWIN"]
+    assert w["date"] == dates[20].date().isoformat()
+    assert w["price"] == 104.0
+    assert w["sl"] == 98.0
+    assert w["target"] == 116.0
+    assert w["days_tracked"] == 7
+    assert w["outcome"] == "TARGET HIT"
+    assert w["hit_day"] == 3
+    assert w["gain_7d_pct"] == pytest.approx((120.0 / 104.0 - 1.0) * 100.0, abs=0.02)
+    assert w["peak_7d_pct"] == pytest.approx((121.0 / 104.0 - 1.0) * 100.0, abs=0.02)
+
+    s = by_sym["SLHIT"]
+    assert s["sl"] == 96.0
+    assert s["target"] == 114.0
+    assert s["outcome"] == "SL HIT"
+    assert s["hit_day"] == 2
+    assert s["days_tracked"] == 7
+
+    o = by_sym["OPEN2D"]
+    assert o["days_tracked"] == 2
+    assert o["outcome"] == "TRACKING 2/7"
+    assert o["gain_7d_pct"] == pytest.approx((106.5 / 104.0 - 1.0) * 100.0, abs=0.02)
+
+    assert out["overall"]["target_hits"] == 1
+    assert out["overall"]["sl_hits"] == 1
+    assert out["overall"]["win_rate_7d_pct"] == pytest.approx(66.7, abs=0.2)
+
+
+def test_phase11_weekly_timeframe(tmp_path, monkeypatch):
+    """Weekly (1w) bars resample cleanly, respect the Friday 16:00 ET close, avoid Tue-Fri staleness loops, and export."""
+    import export_site
+    from providers import resample_daily_to_weekly
+
+    # 1. Resampling 5 daily bars of a week into 1 Monday-anchored weekly bar
+    days = pd.date_range("2026-12-07 00:00", periods=5, freq="D", tz=ET)
+    daily_one_wk = pd.DataFrame(
+        {
+            "open": [100.0, 102.0, 103.0, 104.0, 106.0],
+            "high": [103.0, 105.0, 108.0, 107.0, 111.0],
+            "low": [99.0, 101.0, 102.0, 103.0, 105.0],
+            "close": [102.0, 103.0, 104.0, 106.0, 110.0],
+            "volume": [1000, 1200, 1100, 900, 1500],
+        },
+        index=days,
+    )
+    wk_df = resample_daily_to_weekly(daily_one_wk)
+    assert len(wk_df) == 1
+    assert wk_df.index[0].date() == dt.date(2026, 12, 7)
+    assert float(wk_df["open"].iloc[0]) == 100.0
+    assert float(wk_df["high"].iloc[0]) == 111.0
+    assert float(wk_df["low"].iloc[0]) == 99.0
+    assert float(wk_df["close"].iloc[0]) == 110.0
+    assert float(wk_df["volume"].iloc[0]) == 5700.0
+
+    # 2. Weekly bar closes Friday 16:00 ET
+    w_idx = pd.to_datetime(["2026-11-30", "2026-12-07"]).tz_localize(ET)
+    w_two = pd.DataFrame(
+        {"open": [100.0, 104.0], "high": [105.0, 112.0], "low": [98.0, 103.0], "close": [104.0, 110.0], "volume": [1000, 1200]},
+        index=w_idx,
+    )
+    assert len(drop_open_bar(w_two, "1w", now=dt.datetime(2026, 12, 10, 14, 0, tzinfo=ET))) == 1
+    assert len(drop_open_bar(w_two, "1w", now=dt.datetime(2026, 12, 11, 16, 0, tzinfo=ET))) == 2
+
+    # 3. YFinance _plan_fetch does not consider a Monday-anchored 1w bar stale on Tuesday evening after refresh
+    yp = YFinanceProvider(tmp_path / "yf_cache")
+    tue_evening = dt.datetime(2026, 12, 8, 16, 30, tzinfo=ET)
+    long_w_idx = pd.date_range("2020-01-06", periods=280, freq="W-MON", tz=ET)
+    long_w = pd.DataFrame(
+        {"open": 100.0, "high": 105.0, "low": 99.0, "close": 102.0, "volume": 50000},
+        index=long_w_idx[:-1].append(pd.DatetimeIndex([pd.Timestamp("2026-12-07", tz=ET)])),
+    )
+    yp.cache.save("WKSYM", "1w", long_w, mtime=tue_evening)
+    _, need_bf, need_rec, _ = yp._plan_fetch("WKSYM", "1w", 1800, False, tue_evening, tue_evening)
+    assert not need_bf and not need_rec
+
+    # 4. Evaluate weekly coiled breakout + export JSON with "1w"
+    wk_dates = pd.date_range("2025-01-06", periods=70, freq="W-MON", tz=ET)
+    rows = []
+    for i in range(70):
+        if i < 63:
+            c = 100.0 + i * 1.2
+            rows.append((c - 4.0, c + 6.0, c - 6.0, c, 500000))
+        elif i < 69:
+            rows.append((174.0, 177.0, 171.0, 175.0, 300000))
+        else:
+            rows.append((175.5, 195.0, 175.0, 194.0, 1400000))
+    df_1w = pd.DataFrame(rows, index=wk_dates, columns=["open", "high", "low", "close", "volume"])
+    ev_1w = evaluate_latest_bar(df_1w, symbol="WKSYM", timeframe="1w", cfg=CONFIG, now=wk_dates[-1].to_pydatetime() + dt.timedelta(days=5))
+    assert ev_1w is not None and ev_1w.passed_required and ev_1w.is_tight_coil
+
+    class _Stub1wProvider:
+        def prepare(self, symbols, refresh_cache=False):
+            return list(symbols), []
+        def reset_scan_stats(self):
+            pass
+        def get_scan_stats(self):
+            return {"rest_calls": 0, "throttle_events": 0}
+        def prefetch_scan(self, *args, **kwargs):
+            pass
+        def fetch_ohlcv(self, sym, tf, lookback_days=300, refresh_cache=False, asof=None):
+            if sym == "WKSYM" and tf == "1w":
+                return df_1w
+            return pd.DataFrame()
+
+    monkeypatch.setattr(export_site, "now_et", lambda: wk_dates[-1].to_pydatetime() + dt.timedelta(days=5))
+    monkeypatch.setattr(export_site, "send_telegram_alert", lambda txt: False)
+    summary = export_site.run_export(
+        output_dir=tmp_path / "site_1w",
+        base_dir=tmp_path,
+        timeframes=("1w",),
+        explicit_symbols=("WKSYM",),
+        provider=_Stub1wProvider(),
+        bars_to_show=60,
+    )
+    assert summary["results"]["1w"]["breakout_count"] == 1
+    assert summary["results"]["1w"]["breakouts"][0]["symbol"] == "WKSYM"
+
+
+
+
+# ---------------------------------------------------------------------------
+# US market structure: NYSE calendar, session alignment, Alpaca provider, liquidity gate
+# ---------------------------------------------------------------------------
+
+
+def test_nyse_calendar_holidays_early_closes_and_session_bars() -> None:
+    assert sorted(d.isoformat() for d in nyse_holidays(2026)) == [
+        "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25",
+        "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
+    ]
+    assert sorted(d.isoformat() for d in nyse_early_closes(2026)) == ["2026-11-27", "2026-12-24"]
+    # 2025: Carter national day of mourning + Jul 3 early close; 2022: Jan 1 on Saturday is NOT observed Dec 31
+    assert dt.date(2025, 1, 9) in nyse_holidays(2025)
+    assert dt.date(2025, 7, 3) in nyse_early_closes(2025)
+    assert is_trading_day(dt.date(2021, 12, 31))
+    assert not is_trading_day(dt.date(2027, 6, 18))  # Juneteenth (Sat) observed Friday
+
+    regular = session_bar_starts(dt.date(2026, 12, 14), "1h")
+    assert [t.strftime("%H:%M") for t in regular] == ["09:30", "10:30", "11:30", "12:30", "13:30", "14:30", "15:30"]
+    assert len(session_bar_starts(dt.date(2026, 12, 14), "15m")) == 26
+    assert len(session_bar_starts(dt.date(2026, 11, 27), "15m")) == 14  # 13:00 early close
+    assert session_bar_starts(dt.date(2026, 12, 25), "15m") == []
+
+    # last_session_close skips weekends and holidays and honours early closes (+5 min settle)
+    assert last_session_close(dt.datetime(2026, 12, 14, 9, 0, tzinfo=ET)) == dt.datetime(2026, 12, 11, 16, 5, tzinfo=ET)
+    assert last_session_close(dt.datetime(2026, 12, 26, 10, 0, tzinfo=ET)) == dt.datetime(2026, 12, 24, 13, 5, tzinfo=ET)
+
+    assert is_market_open(dt.datetime(2026, 12, 14, 10, 0, tzinfo=ET))
+    assert not is_market_open(dt.datetime(2026, 12, 14, 9, 15, tzinfo=ET))
+    assert not is_market_open(dt.datetime(2026, 12, 25, 11, 0, tzinfo=ET))
+    assert not is_market_open(dt.datetime(2026, 12, 24, 13, 30, tzinfo=ET))
+    # DST: 10:00 ET is market time whether it's EDT (summer) or EST (winter)
+    assert is_market_open(dt.datetime(2026, 7, 15, 14, 0, tzinfo=dt.timezone.utc))
+    assert is_market_open(dt.datetime(2026, 1, 15, 15, 0, tzinfo=dt.timezone.utc))
+
+
+def test_sanitize_drops_extended_hours_and_validates_us_alignment(caplog: pytest.LogCaptureFixture) -> None:
+    # Clean 1h sessions plus pre-market (08:00), after-hours (16:30) and a stray Sunday bar, plus an old gap
+    bars: List[pd.Timestamp] = []
+    days = [dt.date(2026, 11, 30) + dt.timedelta(days=i) for i in range(8) if (dt.date(2026, 11, 30) + dt.timedelta(days=i)).weekday() < 5]
+    for d in days:
+        for t in session_bar_starts(d, "1h"):
+            if d == days[0] and t.hour == 11:
+                continue  # older gap (> 5 sessions ago) -> warning only
+            bars.append(pd.Timestamp(t))
+    bars += [
+        pd.Timestamp("2026-12-08 08:00", tz=ET),
+        pd.Timestamp("2026-12-08 16:30", tz=ET),
+        pd.Timestamp("2026-12-06 10:30", tz=ET),
+    ]
+    df = pd.DataFrame(
+        {"open": 100.0, "high": 102.0, "low": 99.0, "close": 101.0, "volume": 100.0},
+        index=pd.DatetimeIndex(sorted(bars)),
+    )
+    cleaned, dropped = sanitize_candles(df, "1h")
+    assert dropped == 3
+    caplog.set_level("INFO")
+    ok, reason = validate_candles(df, "1h", check_intra_session_gaps=True)
+    assert ok, reason
+    assert "Dropped 3 extended-hours" in caplog.text
+
+    # NSE-style :15 hourly stamps are rejected as misaligned for the US session
+    bad = pd.DataFrame(
+        {"open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0, "volume": 1.0},
+        index=pd.DatetimeIndex([pd.Timestamp("2026-12-08 10:15", tz=ET), pd.Timestamp("2026-12-08 11:15", tz=ET)]),
+    )
+    ok_bad, reason_bad = validate_candles(bad, "1h")
+    assert not ok_bad and "misaligned" in reason_bad
+
+    # 30-minute bars resample into 09:30-anchored hours; the final 15:30 hour holds a single 30m bar
+    idx30 = pd.date_range("2026-12-08 09:30", "2026-12-08 15:30", freq="30min", tz=ET)
+    df30 = pd.DataFrame({"open": range(13), "high": [x + 1 for x in range(13)], "low": range(13), "close": range(13), "volume": 10.0}, index=idx30)
+    hourly = resample_to_session_hours(df30)
+    assert [t.strftime("%H:%M") for t in hourly.index] == ["09:30", "10:30", "11:30", "12:30", "13:30", "14:30", "15:30"]
+    assert hourly["open"].iloc[0] == 0 and hourly["close"].iloc[0] == 1 and hourly["volume"].iloc[0] == 20.0
+    assert hourly["volume"].iloc[-1] == 10.0
+
+
+class _FakeResp:
+    def __init__(self, status: int, payload: Any = None, text: str = "", headers: Optional[Dict[str, str]] = None) -> None:
+        self.status_code = status
+        self._payload = payload
+        self.text = text
+        self.headers = headers or {}
+
+    def json(self) -> Any:
+        return self._payload
+
+
+def _alpaca_bar(ts_et: str, o: float, h: float, l: float, c: float, v: float) -> Dict[str, Any]:
+    t = pd.Timestamp(ts_et, tz=ET).tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {"t": t, "o": o, "h": h, "l": l, "c": c, "v": v, "n": 10, "vw": c}
+
+
+def test_alpaca_provider_pagination_extended_hours_resample_retry_and_feed_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import providers as prov_mod
+
+    monkeypatch.setenv("ALPACA_API_KEY_ID", "PKFAKEKEY123")
+    monkeypatch.setenv("ALPACA_API_SECRET_KEY", "fakesecret456")
+    now = dt.datetime(2026, 12, 8, 17, 0, tzinfo=ET)  # after the close
+    monkeypatch.setattr(prov_mod, "now_et", lambda: now)
+
+    page1 = {
+        "bars": {
+            "AAPL": [
+                _alpaca_bar("2026-12-08 08:00", 99, 100, 98, 99.5, 500),  # pre-market -> dropped
+                _alpaca_bar("2026-12-08 09:30", 100, 101, 99, 100.5, 1000),
+                _alpaca_bar("2026-12-08 10:00", 100.5, 102, 100, 101.5, 1500),
+            ],
+            "BRK.B": [_alpaca_bar("2026-12-08 09:30", 500, 501, 499, 500.5, 200)],
+        },
+        "next_page_token": "tok2",
+    }
+    page2 = {
+        "bars": {
+            "AAPL": [
+                _alpaca_bar("2026-12-08 15:30", 103, 104, 102, 103.5, 3000),
+                _alpaca_bar("2026-12-08 16:30", 103.5, 104, 103, 103.8, 400),  # after-hours -> dropped
+            ],
+            "BRK.B": [_alpaca_bar("2026-12-08 10:00", 500.5, 502, 500, 501.5, 300)],
+        },
+        "next_page_token": None,
+    }
+    calls: List[Dict[str, Any]] = []
+    script = [
+        _FakeResp(403, text='{"message":"subscription does not permit querying recent SIP data"}'),
+        _FakeResp(429, text="too many requests", headers={"Retry-After": "0"}),
+        _FakeResp(200, page1),
+        _FakeResp(200, page2),
+    ]
+
+    class FakeSession:
+        def get(self, url: str, params: Dict[str, Any], headers: Dict[str, str], timeout: int) -> _FakeResp:
+            assert headers["APCA-API-KEY-ID"] == "PKFAKEKEY123"
+            calls.append(dict(params))
+            return script.pop(0)
+
+    sleeps: List[float] = []
+    prov = AlpacaProvider(
+        cache_dir=tmp_path,
+        rate_limiter=RateLimiter(min_interval_sec=0.0, max_per_second=1000, max_per_minute=100000),
+        retry_base_delay=0.0,
+        cache_format="csv",
+        session=FakeSession(),
+        sleeper=sleeps.append,
+    )
+    valid, unmapped = prov.prepare(["aapl", "BRK-B"])
+    assert valid == ["AAPL", "BRK.B"] and unmapped == []
+    prov.prefetch_scan(valid, ["1h"], {"1h": 30})
+
+    # 403 SIP -> IEX fallback, 429 backoff, then 2 pages
+    assert [c["feed"] for c in calls] == ["sip", "iex", "iex", "iex"]
+    assert calls[0]["symbols"] == "AAPL,BRK.B" and calls[0]["timeframe"] == "30Min"
+    assert calls[-1]["page_token"] == "tok2"
+    assert prov.feed == "iex" and len(sleeps) == 1
+
+    aapl = prov.fetch_ohlcv("AAPL", "1h", lookback_days=30)
+    assert [t.strftime("%H:%M") for t in aapl.index] == ["09:30", "15:30"]
+    first = aapl.iloc[0]
+    assert (first["open"], first["high"], first["low"], first["close"], first["volume"]) == (100, 102, 99, 101.5, 2500)
+    brk = prov.fetch_ohlcv("BRK.B", "1h", lookback_days=30)
+    assert len(brk) == 1 and brk["volume"].iloc[0] == 500
+    assert len(calls) == 4  # served from the warmed cache
+
+    # Missing credentials give a clear error
+    monkeypatch.delenv("ALPACA_API_KEY_ID")
+    monkeypatch.delenv("ALPACA_API_SECRET_KEY")
+    with pytest.raises(RuntimeError, match="ALPACA_API_KEY_ID"):
+        AlpacaProvider(cache_dir=tmp_path / "x").prepare(["AAPL"])
+
+
+def test_alpaca_delayed_sip_trims_bars_that_look_closed_but_are_incomplete(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import providers as prov_mod
+
+    monkeypatch.setenv("ALPACA_API_KEY_ID", "PKFAKEKEY123")
+    monkeypatch.setenv("ALPACA_API_SECRET_KEY", "fakesecret456")
+    # 11:35 ET with a 15-min delayed SIP feed: data horizon ~11:19:30
+    now = dt.datetime(2026, 12, 8, 11, 35, tzinfo=ET)
+    monkeypatch.setattr(prov_mod, "now_et", lambda: now)
+    seen_end: List[str] = []
+    payload = {
+        "bars": {
+            "MSFT": [
+                _alpaca_bar("2026-12-07", 480, 485, 478, 484, 2e7),
+                _alpaca_bar("2026-12-08", 484, 488, 483, 487, 9e6),  # today's forming daily bar (kept as forming)
+            ]
+        },
+        "next_page_token": None,
+    }
+    payload_15 = {
+        "bars": {
+            "MSFT": [
+                _alpaca_bar("2026-12-08 10:45", 484, 485, 483, 484.5, 1e5),  # ends 11:00 <= horizon -> keep
+                _alpaca_bar("2026-12-08 11:00", 484.5, 486, 484, 485.5, 9e4),  # ends 11:15 <= horizon -> keep
+                _alpaca_bar("2026-12-08 11:15", 485.5, 486, 485, 485.8, 2e4),  # ends 11:30: partial but "closed" -> trim
+            ]
+        },
+        "next_page_token": None,
+    }
+
+    class FakeSession:
+        def get(self, url, params, headers, timeout):
+            seen_end.append(params["end"])
+            return _FakeResp(200, payload if params["timeframe"] == "1Day" else payload_15)
+
+    prov = AlpacaProvider(
+        cache_dir=tmp_path,
+        rate_limiter=RateLimiter(min_interval_sec=0.0, max_per_second=1000, max_per_minute=100000),
+        cache_format="csv",
+        session=FakeSession(),
+        realtime=False,
+        feed="sip",
+    )
+    assert prov.is_delayed
+    d1 = prov.fetch_ohlcv("MSFT", "1d", lookback_days=10)
+    assert pd.Timestamp("2026-12-08", tz=ET) in d1.index  # forming daily bar retained (screener labels it forming)
+    assert seen_end[0] == "2026-12-08T16:19:30Z"  # 11:19:30 ET request horizon (UTC-5)
+    m15 = prov.fetch_ohlcv("MSFT", "15m", lookback_days=5)
+    assert [t.strftime("%H:%M") for t in m15.index] == ["10:45", "11:00"]
+
+
+def test_liquidity_gate_skips_illiquid_symbols_in_scan() -> None:
+    df_15m = _make_coiled_breakout_df(n_trend=350, coil_bars=12)
+    end_d = df_15m.index[-1].date()
+    idx_1d = pd.bdate_range(end=pd.Timestamp(end_d, tz=ET), periods=260)
+    closes = np.linspace(50.0, 120.0, 260)
+
+    def _daily(price_mult: float, vol: float) -> pd.DataFrame:
+        c = closes * price_mult
+        return pd.DataFrame({"open": c - 0.2, "high": c + 0.5, "low": c - 0.5, "close": c, "volume": np.full(260, vol)}, index=idx_1d)
+
+    frames = {"LIQ": _daily(1.0, 2_000_000.0), "THIN": _daily(1.0, 5_000.0), "PENNY": _daily(0.03, 50_000_000.0)}
+    ok, detail = check_liquidity(frames["LIQ"], CONFIG)
+    assert ok and "avg$vol" in detail
+    assert check_liquidity(frames["THIN"], CONFIG)[0] is False
+    assert check_liquidity(frames["PENNY"], CONFIG)[0] is False
+
+    class LiqProvider(MarketDataProvider):
+        name = "liq"
+        calls: List[Tuple[str, str]] = []
+
+        def prepare(self, symbols, refresh_cache=False):
+            return symbols, []
+
+        def fetch_ohlcv(self, symbol, timeframe, lookback_days, refresh_cache=False, asof=None):
+            LiqProvider.calls.append((symbol, timeframe))
+            return frames[symbol].copy() if timeframe == "1d" else df_15m.copy()
+
+    stats: Dict[str, Any] = {}
+    now = df_15m.index[-1].to_pydatetime() + dt.timedelta(minutes=20)
+    results, _, _, _, _ = run_scan_once(
+        LiqProvider(), ["LIQ", "THIN", "PENNY"], ["15m", "1d"], cfg=CONFIG, asof=now, stats_out=stats
+    )
+    assert set(stats["illiquid"]) == {"THIN", "PENNY"}
+    assert {e.symbol for e in results["15m"]} == {"LIQ"}
+    assert ("THIN", "15m") not in LiqProvider.calls  # intraday fetch skipped for illiquid names
+
+
+def test_export_scan_window_and_universe_tags(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import export_site
+
+    assert export_site.within_scan_window(dt.datetime(2026, 12, 8, 9, 45, tzinfo=ET))
+    assert export_site.within_scan_window(dt.datetime(2026, 12, 8, 16, 20, tzinfo=ET))
+    assert not export_site.within_scan_window(dt.datetime(2026, 12, 8, 9, 35, tzinfo=ET))
+    assert not export_site.within_scan_window(dt.datetime(2026, 12, 8, 16, 30, tzinfo=ET))
+    assert not export_site.within_scan_window(dt.datetime(2026, 12, 25, 11, 0, tzinfo=ET))
+    assert not export_site.within_scan_window(dt.datetime(2026, 12, 24, 14, 0, tzinfo=ET))  # early close
+    # DST-agnostic UTC cron: 13:45 UTC is 09:45 EDT (in window) but 08:45 EST (outside)
+    assert export_site.within_scan_window(dt.datetime(2026, 7, 15, 13, 45, tzinfo=dt.timezone.utc))
+    assert not export_site.within_scan_window(dt.datetime(2026, 1, 15, 13, 45, tzinfo=dt.timezone.utc))
+
+    monkeypatch.setattr(export_site, "fetch_sp500_symbols", lambda output_path=None, timeout=25: ["AAPL", "MSFT", "JPM"])
+    monkeypatch.setattr(export_site, "fetch_nasdaq100_symbols", lambda output_path=None, timeout=25: ["AAPL", "MSFT", "ASML"])
+    syms, tags, counts = export_site.resolve_export_universe(tmp_path)
+    assert syms == ["AAPL", "MSFT", "JPM", "ASML"]
+    assert tags == {"AAPL": "SP500+NDX", "MSFT": "SP500+NDX", "JPM": "SP500", "ASML": "NDX"}
+    assert counts["SP500"] == 3 and counts["NDX"] == 3 and counts["TotalUnique"] == 4
+    custom, ctags, _ = export_site.resolve_export_universe(tmp_path, explicit_symbols=["brk-b", "nvda"])
+    assert custom == ["BRK.B", "NVDA"] and set(ctags.values()) == {"Custom"}

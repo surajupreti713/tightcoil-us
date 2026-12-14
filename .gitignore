@@ -1,0 +1,23 @@
+# Caches and logs
+cache/
+logs/
+midsmall_symbols.txt
+
+# Secrets and environment files
+.env
+.env.*
+*.pem
+*.key
+
+# Python / build artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+build/
+dist/
+*.spec
+.venv/
+venv/
+
+# Local editor/tooling
+.claude/
