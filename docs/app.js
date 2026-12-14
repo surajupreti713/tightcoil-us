@@ -446,6 +446,7 @@
   }
 
   function univBadge(u) {
+    if (u === "NYSE") return '<span class="tag tag-nyse">NYSE</span>';
     if (u === "NDX") return '<span class="tag tag-ipo">NDX</span>';
     if (u === "SP500") return '<span class="tag tag-fno">S&amp;P</span>';
     if (u === "SP500+NDX") return '<span class="tag tag-fno">S&amp;P</span> <span class="tag tag-ipo">NDX</span>';
@@ -499,7 +500,7 @@
       pillsEl.innerHTML = [
         `<span class="pill ${marketCls}">${esc(marketText)}</span>`,
         `<span class="pill ${fresh.cls}">${esc(fresh.text)}</span>`,
-        `<span class="pill pill-muted">S&amp;P 500: ${esc(counts.SP500 ?? 0)} | Nasdaq-100: ${esc(counts.NDX ?? 0)}</span>`,
+        `<span class="pill pill-muted">S&amp;P 500: ${esc(counts.SP500 ?? 0)} | Nasdaq-100: ${esc(counts.NDX ?? 0)}${counts.ExtendedLiquid != null ? ` | NYSE $10+: ${esc(counts.ExtendedLiquid)}` : ""}</span>`,
       ].join("");
     }
 
@@ -523,11 +524,14 @@
     const uAll = document.getElementById("univCountAll");
     const uFno = document.getElementById("univCountFno");
     const uIpo = document.getElementById("univCountIpo");
+    const uNyse = document.getElementById("univCountNyse");
     const fnoN = Number(counts.SP500 ?? 0);
     const ipoN = Number(counts.NDX ?? 0);
+    const nyseN = counts.ExtendedLiquid ?? counts.NYSEOther;
     if (uAll) uAll.textContent = String(counts.TotalUnique ?? counts.ALL ?? (fnoN + ipoN));
     if (uFno) uFno.textContent = String(fnoN);
     if (uIpo) uIpo.textContent = String(ipoN);
+    if (uNyse) uNyse.textContent = nyseN != null ? String(nyseN) : "-";
 
     const pop = document.getElementById("skippedPopover");
     if (pop) {
@@ -2210,7 +2214,7 @@
       const ctf = p.get("ctf");
       if (ctf === "1w" || ctf === "1d" || ctf === "1h" || ctf === "15m") state.chartTf = ctf;
       const univ = p.get("univ");
-      if (univ === "ALL" || univ === "SP500" || univ === "NDX") {
+      if (univ === "ALL" || univ === "SP500" || univ === "NDX" || univ === "NYSE") {
         state.univ = univ;
         document.querySelectorAll("#univTabs .univ-item").forEach((b) => b.classList.toggle("active", b.getAttribute("data-univ") === univ));
         document.querySelectorAll("#mobileUnivTabs .seg-btn").forEach((b) => b.classList.toggle("active", b.getAttribute("data-muniv") === univ));

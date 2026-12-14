@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Tight-Coil US: Momentum &amp; Coil Breakout Screener</title>
-  <meta name="description" content="Educational US momentum and tight-coil volatility contraction breakout screener across S&amp;P 500 and Nasdaq-100 stocks on 1W, 1D, and 1H timeframes." />
+  <meta name="description" content="Educational US momentum and tight-coil volatility contraction breakout screener across S&amp;P 500, Nasdaq-100 and NYSE stocks on 1W, 1D, and 1H timeframes." />
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101010" />
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f0e8" />
   <meta property="og:title" content="Tight-Coil US: Breakout Screener" />
-  <meta property="og:description" content="Volatility contraction &amp; momentum breakout scanner for S&amp;P 500 and Nasdaq-100 stocks with TradingView charts." />
+  <meta property="og:description" content="Volatility contraction &amp; momentum breakout scanner for S&amp;P 500, Nasdaq-100 and NYSE stocks with TradingView charts." />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Tight-Coil US: Breakout Screener" />
@@ -107,6 +107,11 @@
             <span class="cat-badge cat-mint" aria-hidden="true">NDX</span>
             <span class="univ-name">Nasdaq-100</span>
             <span class="univ-count" id="univCountIpo">-</span>
+          </button>
+          <button type="button" class="univ-item" data-univ="NYSE" title="NYSE-listed stocks outside the S&amp;P 500 and Nasdaq-100, priced $10+">
+            <span class="cat-badge cat-coral" aria-hidden="true">NYSE</span>
+            <span class="univ-name">Other NYSE ($10+)</span>
+            <span class="univ-count" id="univCountNyse">-</span>
           </button>
         </div>
 
@@ -216,7 +221,7 @@
                 </h1>
 
                 <p class="hero-desc">
-                  Volatility contraction &amp; EMA-stacked breakouts across the <strong>S&amp;P 500</strong> and <strong>Nasdaq-100</strong> on 1W, 1D &amp; 1H charts.
+                  Volatility contraction &amp; EMA-stacked breakouts across the <strong>S&amp;P 500</strong>, <strong>Nasdaq-100</strong> and <strong>NYSE</strong> stocks priced $10+ on 1W, 1D &amp; 1H charts.
                 </p>
               </div>
 
@@ -290,6 +295,7 @@
               <button type="button" class="seg-btn active" data-muniv="ALL">All</button>
               <button type="button" class="seg-btn" data-muniv="SP500">S&amp;P</button>
               <button type="button" class="seg-btn" data-muniv="NDX">NDX</button>
+              <button type="button" class="seg-btn" data-muniv="NYSE">NYSE</button>
             </div>
           </section>
 

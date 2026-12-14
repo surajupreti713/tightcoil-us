@@ -1,7 +1,7 @@
 # US Tight-Coil Momentum-Breakout Screener
 
 A multi-timeframe (`1h`, `1d`, `1w` by default; `15m` optional via `--tf`) **volatility-contraction ("tight coil") breakout screener for US stocks**
-(S&P 500, Nasdaq-100, optionally S&P 400/600, or your own watchlist). It's a port of the NSE (India) Tight-Coil project,
+(S&P 500, Nasdaq-100, all NYSE-listed common stocks, optionally S&P 400/600, or your own watchlist). It's a port of the NSE (India) Tight-Coil project,
 rebuilt around US market structure:
 
 - **NYSE calendar**: holidays (incl. Good Friday, Juneteenth, observed-date rules, special closures like 2025-01-09) and
@@ -79,6 +79,9 @@ python screener.py --once --sp500
 python screener.py --once --core --tf "1d,1w"
 python screener.py --once --midsmall --tf 1d
 
+# Every NYSE-listed common stock priced $10+ (list refreshes daily from Nasdaq Trader's symbol directory)
+python screener.py --once --nyse --min-price 10 --tf 1d
+
 # Your own watchlist (one per line or comma-separated; BRK.B, BRK-B, NASDAQ:NVDA, AAPL.US all accepted)
 python screener.py --once --symbols my_list.txt
 
@@ -122,12 +125,17 @@ PyInstaller, include the `universe/` folder as data.
      (adds the link to Telegram alerts)
 5. **Actions → Update US Tight-Coil Screener Site → Run workflow** (tick *force* to run outside market hours).
 
+The site scans the S&P 500, the Nasdaq-100 and every NYSE-listed common stock (`--include-nyse`), keeping only
+stocks with a last close of at least $10 (`--min-price 10`) and the usual $10M average daily dollar volume. NYSE names
+outside the two indexes are pre-filtered on daily bars first, so hourly and weekly data is only downloaded for names that
+qualify. They appear under **Other NYSE ($10+)** on the site.
+
 The workflow runs hourly Mon–Fri, just after each 1h bar closes (10:35 … 15:35 ET, plus 16:05 ET after the close). GitHub cron is UTC, so the schedule covers both EDT and EST, and
 `--market-hours-only` skips runs outside 09:40 ET to 25 minutes after the close, as well as NYSE holidays.
 
 Preview locally:
 ```bash
-python export_site.py --output-dir docs/data          # add --include-midsmall or --provider alpaca
+python export_site.py --output-dir docs/data --include-nyse --min-price 10   # add --include-midsmall or --provider alpaca
 python -m http.server 8765 -d docs                    # open http://localhost:8765
 ```
 
@@ -143,6 +151,8 @@ liquidity gate, universe parsing and fallbacks, the rule engine, backtests, and 
 
 ## Universe files
 
-`universe/sp500.txt` and `universe/nasdaq100.txt` are bundled snapshots (Dec 2026), used only when the live Wikipedia
-refresh fails. Index membership changes regularly. For honest backtests use `--historical-symbols` with past
+`universe/sp500.txt`, `universe/nasdaq100.txt` and `universe/nyse.txt` are bundled snapshots (Dec 2026), used only
+when the live refresh (Wikipedia for the indexes, Nasdaq Trader's `otherlisted.txt` for NYSE) fails. The NYSE list keeps
+common stocks and share classes such as `BRK.B`, and drops ETFs, preferreds, warrants, units, rights, notes and
+closed-end funds. Index membership changes regularly. For honest backtests use `--historical-symbols` with past
 constituents.

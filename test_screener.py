@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import datetime as dt
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -1826,3 +1827,60 @@ def test_export_scan_window_and_universe_tags(tmp_path: Path, monkeypatch: pytes
     assert counts["SP500"] == 3 and counts["NDX"] == 3 and counts["TotalUnique"] == 4
     custom, ctags, _ = export_site.resolve_export_universe(tmp_path, explicit_symbols=["brk-b", "nvda"])
     assert custom == ["BRK.B", "NVDA"] and set(ctags.values()) == {"Custom"}
+
+
+def test_nyse_universe_parser_tags_and_price_prefilter(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import export_site
+    from providers import parse_nyse_directory
+
+    directory = "\n".join(
+        [
+            "ACT Symbol|Security Name|Exchange|CQS Symbol|ETF|Round Lot Size|Test Issue|NASDAQ Symbol",
+            "JPM|JPMorgan Chase & Co. Common Stock|N|JPM|N|100|N|JPM",
+            "BRK.B|Berkshire Hathaway Inc. Class B|N|BRK.B|N|100|N|BRK.B",
+            "AB|AllianceBernstein Holding L.P.  Units|N|AB|N|100|N|AB",
+            "ABR$D|Arbor Realty Trust 6.375% Series D Cumulative Redeemable Preferred Stock|N|ABR$D|N|100|N|ABR$D",
+            "AAC.U|Ares Acquisition Corporation III Units, each consisting of one Class A share|N|AAC.U|N|100|N|AAC.U",
+            "AAC.W|Ares Acquisition Corporation III Redeemable warrants|N|AAC.W|N|100|N|AAC.W",
+            "ABXL|Abacus Global Management, Inc. 9.875% Fixed Rate Senior Notes due 2028|N|ABXL|N|100|N|ABXL",
+            "JPC|Nuveen Preferred & Income Opportunities Fund|N|JPC|N|100|N|JPC",
+            "SPY|SPDR S&P 500 ETF Trust|P|SPY|Y|100|N|SPY",
+            "ET|Energy Transfer LP Common Units|F|ET|N|100|N|ET",
+            "ZZT|NYSE Test Stock|N|ZZT|N|100|Y|ZZT",
+            "File Creation Time: 1213202621:31||||||",
+        ]
+    )
+    assert parse_nyse_directory(directory) == ["JPM", "BRK.B", "AB"]
+
+    monkeypatch.setattr(export_site, "fetch_sp500_symbols", lambda output_path=None, timeout=25: ["AAPL", "JPM"])
+    monkeypatch.setattr(export_site, "fetch_nasdaq100_symbols", lambda output_path=None, timeout=25: ["AAPL"])
+    monkeypatch.setattr(export_site, "fetch_nyse_symbols", lambda output_path=None, timeout=25: ["JPM", "CHEAP", "THIN", "GOOD"])
+    syms, tags, counts = export_site.resolve_export_universe(tmp_path, include_nyse=True)
+    assert syms == ["AAPL", "JPM", "CHEAP", "THIN", "GOOD"]
+    assert tags["JPM"] == "SP500" and tags["GOOD"] == "NYSE" and tags["CHEAP"] == "NYSE"
+    assert counts["NYSE"] == 4 and counts["NYSEOther"] == 3
+
+    idx = pd.date_range("2026-11-02", periods=30, freq="B", tz=ET)
+
+    def _daily(px: float, vol: float) -> pd.DataFrame:
+        return pd.DataFrame({"open": px, "high": px, "low": px, "close": px, "volume": vol}, index=idx)
+
+    frames = {"CHEAP": _daily(8.0, 5_000_000), "THIN": _daily(50.0, 10_000), "GOOD": _daily(50.0, 1_000_000)}
+
+    class _Stub:
+        prefetched: List[str] = []
+
+        def prefetch_scan(self, symbols, timeframes, lookback, refresh_cache=False):
+            self.prefetched = list(symbols)
+            assert timeframes == ["1d"]
+
+        def fetch_ohlcv(self, sym, tf, lookback_days, refresh_cache=False):
+            return frames.get(sym, pd.DataFrame())
+
+    cfg = copy.deepcopy(export_site.CONFIG)
+    cfg["liquidity"]["min_price"] = 10.0
+    stub = _Stub()
+    kept, new_counts = export_site.prefilter_extended_universe(stub, syms, tags, counts, cfg)
+    assert stub.prefetched == ["CHEAP", "THIN", "GOOD"]  # index names are left to the scan's own gate
+    assert kept == ["AAPL", "JPM", "GOOD"]
+    assert new_counts["ExtendedLiquid"] == 1 and new_counts["ExtendedDropped"] == 2 and new_counts["TotalUnique"] == 3

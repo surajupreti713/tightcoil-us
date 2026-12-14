@@ -876,6 +876,90 @@ def fetch_midsmall_symbols(output_path: Optional[Path] = None, timeout: int = 25
     return combined
 
 
+#: Nasdaq Trader's daily directory of non-Nasdaq listings (NYSE, NYSE American, NYSE Arca, Cboe, ...).
+NYSE_DIRECTORY_URL = "https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt"
+NYSE_MIN_COUNT = 1500
+
+_NYSE_EXCLUDE_NAME = re.compile(
+    r"(%|\bwarrants?\b|\brights?\b|\bpreferred\b|\bnotes? due\b|\bdebentures?\b|\bunits, each\b"
+    r"|\bsubordinated\b|depositary shares, each representing (a )?1/|\bfund\b|\bmunicipal\b"
+    r"|\bincome trust\b|\bterm trust\b)",
+    re.IGNORECASE,
+)
+
+
+def parse_nyse_directory(text: str) -> List[str]:
+    """Return NYSE-listed common stocks from Nasdaq Trader's ``otherlisted.txt``.
+
+    Keeps exchange ``N`` (NYSE), non-ETF, non-test issues; drops preferreds (``$`` symbols), warrants,
+    units and rights (``.W`` / ``.U`` / ``.R`` style suffixes), notes / baby bonds and closed-end funds.
+    Share classes such as ``BRK.B`` are kept.
+    """
+    lines = [ln for ln in text.splitlines() if "|" in ln]
+    if not lines:
+        return []
+    header = [h.strip().lower() for h in lines[0].split("|")]
+    try:
+        i_sym = header.index("act symbol")
+        i_name = header.index("security name")
+        i_exch = header.index("exchange")
+        i_etf = header.index("etf")
+        i_test = header.index("test issue")
+    except ValueError as exc:
+        raise RuntimeError(f"Unexpected NYSE directory header: {lines[0][:120]}") from exc
+    out: List[str] = []
+    seen: set[str] = set()
+    for ln in lines[1:]:
+        parts = ln.split("|")
+        if len(parts) <= max(i_sym, i_name, i_exch, i_etf, i_test) or parts[0].startswith("File Creation"):
+            continue
+        sym, name = parts[i_sym].strip().upper(), parts[i_name].strip()
+        if parts[i_exch].strip() != "N" or parts[i_etf].strip() != "N" or parts[i_test].strip() != "N":
+            continue
+        m = re.fullmatch(r"([A-Z]{1,5})(?:\.([A-Z]{1,2}))?", sym)
+        if not m or (m.group(2) and m.group(2) not in ("A", "B", "C")):
+            continue
+        if _NYSE_EXCLUDE_NAME.search(name):
+            continue
+        norm = normalize_us_symbol(sym)
+        if norm and norm not in seen:
+            seen.add(norm)
+            out.append(norm)
+    return out
+
+
+def fetch_nyse_symbols(output_path: Optional[Path] = None, timeout: int = 25) -> List[str]:
+    """NYSE-listed common stocks (Nasdaq Trader symbol directory, refreshed daily).
+
+    Falls back to the cached ``output_path`` file, then the bundled ``universe/nyse.txt`` snapshot.
+    """
+    try:
+        resp = requests.get(NYSE_DIRECTORY_URL, headers=_HTTP_HEADERS, timeout=timeout)
+        resp.raise_for_status()
+        syms = parse_nyse_directory(resp.text)
+        if len(syms) < NYSE_MIN_COUNT:
+            raise RuntimeError(f"only {len(syms)} NYSE common stocks parsed (expected >= {NYSE_MIN_COUNT})")
+        if output_path is not None:
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            output_path.write_text(
+                f"# NYSE common stocks from {NYSE_DIRECTORY_URL} at {now_et().strftime('%Y-%m-%d %H:%M:%S %Z')}\n"
+                + "\n".join(syms)
+                + "\n",
+                encoding="utf-8",
+            )
+        return syms
+    except Exception as exc:
+        logger.warning("Live NYSE list unavailable (%s); using cached/bundled list", exc)
+        if output_path is not None and output_path.exists():
+            cached = read_symbol_lines(output_path.read_text(encoding="utf-8", errors="ignore"))
+            if cached:
+                return cached
+        bundled = load_bundled_universe("nyse")
+        if bundled:
+            return bundled
+        raise RuntimeError("No live, cached, or bundled NYSE list available") from exc
+
+
 def format_yf_ticker(symbol: str) -> str:
     """Yahoo Finance ticker: class shares use a dash (``BRK-B``); indices (``^GSPC``) and suffixed
     foreign listings (``SHOP.TO``) are passed through unchanged."""

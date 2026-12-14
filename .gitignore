@@ -2,6 +2,7 @@
 cache/
 logs/
 midsmall_symbols.txt
+nyse_symbols.txt
 
 # Secrets and environment files
 .env

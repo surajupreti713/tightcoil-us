@@ -13,12 +13,14 @@ Usage:
     python export_site.py --output-dir docs/data --closed-only
     python export_site.py --symbols NVDA,AAPL --output-dir tmp_site
     python export_site.py --include-midsmall          # add S&P 400 + 600
+    python export_site.py --include-nyse --min-price 10   # add all NYSE common stocks priced >= $10
     python export_site.py --provider alpaca           # needs ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY
 """
 
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import datetime as dt
 import html
@@ -40,6 +42,7 @@ from providers import (
     YFinanceProvider,
     fetch_midsmall_symbols,
     fetch_nasdaq100_symbols,
+    fetch_nyse_symbols,
     fetch_sp500_symbols,
     format_yf_ticker,
     is_trading_day,
@@ -54,7 +57,9 @@ from screener import (
     RuleEval,
     append_signals_log,
     bar_close_dt,
+    check_liquidity,
     compute_indicators,
+    drop_open_bar,
     is_market_open,
     run_scan_once,
     send_telegram_alert,
@@ -81,13 +86,16 @@ def resolve_export_universe(
     base_dir: Path,
     include_midsmall: bool = False,
     explicit_symbols: Optional[Sequence[str]] = None,
+    include_nyse: bool = False,
 ) -> Tuple[List[str], Dict[str, str], Dict[str, int]]:
     """
-    Build the deduplicated scan universe: S&P 500 + Nasdaq-100 (optionally + S&P 400/600).
+    Build the deduplicated scan universe: S&P 500 + Nasdaq-100 (optionally + S&P 400/600 and all NYSE
+    common stocks).
 
     Each index list is refreshed live (Wikipedia) and falls back to the cached ``*_symbols.txt``
     file, then to the bundled ``universe/`` snapshot, then to ``DEFAULT_SYMBOLS``.
-    Universe tags: ``SP500``, ``NDX``, ``SP500+NDX``, ``MidSmall``, or ``Custom``.
+    Universe tags: ``SP500``, ``NDX``, ``SP500+NDX``, ``MidSmall``, ``NYSE`` (NYSE-listed, not in the
+    S&P 500 / Nasdaq-100), or ``Custom``.
     """
     if explicit_symbols:
         cleaned: List[str] = []
@@ -112,13 +120,15 @@ def resolve_export_universe(
         sp_syms = list(DEFAULT_SYMBOLS)
     ndx_syms = _load(fetch_nasdaq100_symbols, "nasdaq100_symbols.txt", "Nasdaq-100")
     mid_syms: List[str] = _load(fetch_midsmall_symbols, "midsmall_symbols.txt", "S&P 400/600") if include_midsmall else []
+    nyse_syms: List[str] = _load(fetch_nyse_symbols, "nyse_symbols.txt", "NYSE") if include_nyse else []
 
     sp_set = set(sp_syms)
     ndx_set = set(ndx_syms)
+    nyse_set = {normalize_us_symbol(x) for x in nyse_syms}
 
     combined: List[str] = []
     seen: Set[str] = set()
-    for src in (sp_syms, ndx_syms, mid_syms):
+    for src in (sp_syms, ndx_syms, mid_syms, nyse_syms):
         for sym in src:
             s = normalize_us_symbol(sym)
             if s and s not in seen:
@@ -135,6 +145,8 @@ def resolve_export_universe(
             tags[sym] = "SP500"
         elif in_ndx:
             tags[sym] = "NDX"
+        elif sym in nyse_set:
+            tags[sym] = "NYSE"
         else:
             tags[sym] = "MidSmall"
 
@@ -142,6 +154,8 @@ def resolve_export_universe(
         "SP500": len(sp_set),
         "NDX": len(ndx_set),
         "MidSmall": len(mid_syms),
+        "NYSE": len(nyse_set),
+        "NYSEOther": sum(1 for t in tags.values() if t == "NYSE"),
         "TotalUnique": len(combined),
     }
     return combined, tags, counts
@@ -1069,6 +1083,52 @@ def _read_recent_signals(csv_path: Path, limit: int = DEFAULT_SIGNALS_TAIL) -> L
         return []
 
 
+def prefilter_extended_universe(
+    provider: Any,
+    symbols: List[str],
+    universe_tags: Dict[str, str],
+    universe_counts: Dict[str, int],
+    cfg: Dict[str, Any],
+    refresh_cache: bool = False,
+) -> Tuple[List[str], Dict[str, int]]:
+    """Drop NYSE / mid-small names that fail the price & dollar-volume gate before the full scan.
+
+    Only daily bars are downloaded for these, so hourly/weekly data is fetched just for names that can
+    qualify (keeps hourly CI runs fast). S&P 500 / Nasdaq-100 names are left to the scan's own gate.
+    """
+    liq = cfg.get("liquidity") or {}
+    extra = [s for s in symbols if universe_tags.get(s) in ("NYSE", "MidSmall")]
+    if not extra or not liq.get("enabled", False):
+        return symbols, universe_counts
+    try:
+        provider.prefetch_scan(extra, ["1d"], cfg["lookback_days"], refresh_cache=refresh_cache)
+    except Exception as exc:
+        log.warning("Daily prefetch for extended universe failed (%s); filtering per symbol", exc)
+    now = now_et()
+    drop: Set[str] = set()
+    for sym in extra:
+        try:
+            daily = provider.fetch_ohlcv(sym, "1d", lookback_days=int(cfg["lookback_days"]["1d"]), refresh_cache=False)
+        except Exception:
+            daily = None
+        if daily is None or daily.empty:
+            drop.add(sym)
+            continue
+        ok, _ = check_liquidity(drop_open_bar(daily, "1d", now=now, cfg=cfg), cfg)
+        if not ok:
+            drop.add(sym)
+    kept = [s for s in symbols if s not in drop]
+    counts = dict(universe_counts)
+    counts["ExtendedLiquid"] = len(extra) - len(drop)
+    counts["ExtendedDropped"] = len(drop)
+    counts["TotalUnique"] = len(kept)
+    log.info(
+        "Extended universe: %d of %d NYSE/mid-small names pass price >= $%.2f and avg $vol >= $%.0fM",
+        len(extra) - len(drop), len(extra), float(liq.get("min_price", 0)), float(liq.get("min_avg_dollar_volume", 0)) / 1e6,
+    )
+    return kept, counts
+
+
 def run_export(
     output_dir: Path,
     base_dir: Optional[Path] = None,
@@ -1081,6 +1141,8 @@ def run_export(
     near_miss_limit: int = DEFAULT_NEAR_MISS_LIMIT,
     provider: Optional[Any] = None,
     provider_name: str = "yfinance",
+    include_nyse: bool = False,
+    min_price: Optional[float] = None,
 ) -> Dict[str, Any]:
     """Execute scan and write ``summary.json`` + ``charts/<SYMBOL>.json`` into ``output_dir``."""
     root = base_dir or Path(__file__).resolve().parent
@@ -1093,9 +1155,12 @@ def run_export(
         base_dir=root,
         include_midsmall=include_midsmall,
         explicit_symbols=explicit_symbols,
+        include_nyse=include_nyse,
     )
 
-    cfg = dict(CONFIG)
+    cfg = copy.deepcopy(CONFIG)
+    if min_price is not None:
+        cfg["liquidity"]["min_price"] = float(min_price)
     cache_dir: Optional[Path] = root / str(cfg.get("cache_dir", "cache"))
     if provider is None:
         if provider_name == "alpaca":
@@ -1122,6 +1187,7 @@ def run_export(
             prev_summary_keys = set()
 
     tf_list = [tf for tf in timeframes if tf in ("1w", "1d", "1h", "15m")] or list(DEFAULT_TIMEFRAMES)
+    symbols, universe_counts = prefilter_extended_universe(provider, symbols, universe_tags, universe_counts, cfg, refresh_cache)
     scan_stats: Dict[str, Any] = {}
     t0 = time.monotonic()
     results_by_tf, no_data_symbols, skipped_short, invalid_symbols, saw_today_bar = run_scan_once(
@@ -1445,6 +1511,9 @@ def main() -> int:
     parser.add_argument("--output-dir", default="docs/data", help="Output folder (default: docs/data)")
     parser.add_argument("--timeframes", nargs="+", default=list(DEFAULT_TIMEFRAMES), help="Timeframes to scan")
     parser.add_argument("--include-midsmall", action="store_true", help="Also include S&P MidCap 400 + SmallCap 600")
+    parser.add_argument("--include-nyse", action="store_true", help="Also include all NYSE-listed common stocks")
+    parser.add_argument("--min-price", type=float, default=None,
+                        help="Minimum last close for every scanned stock (default: CONFIG liquidity min_price, $5)")
     parser.add_argument("--provider", choices=["yfinance", "alpaca"], default=os.environ.get("TIGHTCOIL_PROVIDER", "yfinance"),
                         help="Market data provider (default: yfinance, or $TIGHTCOIL_PROVIDER)")
     parser.add_argument("--symbols", default="", help="Comma-separated custom symbols to export")
@@ -1468,6 +1537,8 @@ def main() -> int:
         output_dir=Path(args.output_dir),
         timeframes=args.timeframes,
         include_midsmall=args.include_midsmall,
+        include_nyse=args.include_nyse,
+        min_price=args.min_price,
         provider_name=args.provider,
         explicit_symbols=explicit,
         closed_only=args.closed_only,

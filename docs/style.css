@@ -392,6 +392,10 @@ a {
   background: var(--mint);
 }
 
+.cat-coral {
+  background: var(--coral);
+}
+
 .univ-name {
   min-width: 0;
   flex: 1;
@@ -1407,6 +1411,11 @@ th.sortable:hover {
 
 .tag-ipo {
   background: var(--yellow);
+  color: #111111;
+}
+
+.tag-nyse {
+  background: var(--coral);
   color: #111111;
 }
 

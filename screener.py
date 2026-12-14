@@ -32,6 +32,7 @@ from providers import (
     bar_end_times,
     fetch_midsmall_symbols,
     fetch_nasdaq100_symbols,
+    fetch_nyse_symbols,
     fetch_sp500_symbols,
     install_secret_redaction_filter,
     is_trading_day,
@@ -165,6 +166,7 @@ CONFIG: Dict[str, Any] = {
     "default_sp500_file": "sp500_symbols.txt",
     "default_nasdaq100_file": "nasdaq100_symbols.txt",
     "default_midsmall_file": "midsmall_symbols.txt",
+    "default_nyse_file": "nyse_symbols.txt",
     # Adaptive 3..N bar coil lookback minimum & recent-IPO bar warmup thresholds.
     "coil_min_bars": 3,
     "min_daily_ipo_bars": 60,
@@ -2165,6 +2167,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     uni.add_argument("--nasdaq100", action="store_true", help="Scan the Nasdaq-100 (refreshed daily, bundled fallback)")
     uni.add_argument("--core", action="store_true", help="Scan S&P 500 + Nasdaq-100 combined (deduplicated)")
     uni.add_argument("--midsmall", action="store_true", help="Scan S&P MidCap 400 + SmallCap 600 (needs network)")
+    uni.add_argument("--nyse", action="store_true",
+                     help="Scan all NYSE-listed common stocks (Nasdaq Trader directory; pair with --min-price 10)")
     p.add_argument("--refresh-universe", action="store_true",
                    help="Force re-download of the selected index constituents before scanning")
     p.add_argument("--interval", type=int, default=CONFIG["default_scan_interval_sec"],
@@ -2173,6 +2177,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--closed-only", action="store_true", help="Drop in-progress bar and evaluate only closed bars")
     p.add_argument("--near", action="store_true", help="Also list near-miss stocks failing exactly 1 required rule")
     p.add_argument("--volume", action="store_true", help="Require latest bar volume > 1.5x 20-bar average")
+    p.add_argument("--min-price", type=float, default=None,
+                   help="Minimum last close for the liquidity gate (default: CONFIG liquidity min_price, $5)")
     p.add_argument("--no-liquidity", action="store_true",
                    help="Disable the min price / min average dollar-volume gate (see CONFIG['liquidity'])")
     p.add_argument("--always", action="store_true", help="Scan even outside regular US market hours")
@@ -2224,6 +2230,8 @@ def resolve_cli_universe(args: argparse.Namespace, cfg: Dict[str, Any] = CONFIG)
         return _load("nasdaq100", fetch_nasdaq100_symbols)
     if args.midsmall:
         return _load("midsmall", fetch_midsmall_symbols)
+    if args.nyse:
+        return _load("nyse", fetch_nyse_symbols)
     if args.core:
         combined: List[str] = []
         for sym in _load("sp500", fetch_sp500_symbols) + _load("nasdaq100", fetch_nasdaq100_symbols):
@@ -2243,6 +2251,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print(f"Unsupported timeframe '{tf}'. Valid choices: 15m, 1h, 1d, 1w", file=sys.stderr)
             return 2
 
+    if args.min_price is not None:
+        CONFIG["liquidity"]["min_price"] = float(args.min_price)
     if args.no_liquidity:
         CONFIG["liquidity"]["enabled"] = False
 
