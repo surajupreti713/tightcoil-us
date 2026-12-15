@@ -162,6 +162,8 @@ CONFIG: Dict[str, Any] = {
     "cache_dir": "cache",
     "cache_format": "parquet",
     "signals_log_csv": "signals_log.csv",
+    # The GitHub Pages exporter keeps its own log so local dashboard/CLI scans never mix into site results.
+    "site_signals_log_csv": "site_signals_log.csv",
     # Universe files (refreshed from Wikipedia; bundled snapshots in universe/ are used offline).
     "default_sp500_file": "sp500_symbols.txt",
     "default_nasdaq100_file": "nasdaq100_symbols.txt",

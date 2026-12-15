@@ -24,7 +24,7 @@ import json
 import logging
 import statistics
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional
 
 import pandas as pd
 
@@ -275,31 +275,87 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     return trade
 
 
-def compute_stats(trades: List[Dict[str, Any]]) -> Dict[str, Any]:
-    def _bucket(items: List[Dict[str, Any]]) -> Dict[str, Any]:
-        closed = [t for t in items if t["status"] in CLOSED and t.get("r_multiple") is not None]
-        rs = [float(t["r_multiple"]) for t in closed]
-        wins = [r for r in rs if r > 0]
-        losses = [r for r in rs if r <= 0]
-        return {
-            "total": len(items),
-            "pending": sum(1 for t in items if t["status"] == "PENDING"),
-            "open": sum(1 for t in items if t["status"] == "OPEN"),
-            "warning": sum(1 for t in items if t["status"] == "OPEN" and t.get("below_breakout")),
-            "closed": len(closed),
-            "skipped": sum(1 for t in items if t["status"] == "SKIPPED"),
-            "by_status": {s: sum(1 for t in items if t["status"] == s) for s in CLOSED},
-            "win_rate_pct": round(len(wins) / len(rs) * 100.0, 1) if rs else None,
-            "avg_r": round(statistics.mean(rs), 2) if rs else None,
-            "total_r": round(sum(rs), 2) if rs else None,
-            "avg_win_r": round(statistics.mean(wins), 2) if wins else None,
-            "avg_loss_r": round(statistics.mean(losses), 2) if losses else None,
-            "open_r": round(sum(float(t["r_multiple"]) for t in items
-                                if t["status"] == "OPEN" and t.get("r_multiple") is not None), 2),
-        }
+UNIVERSE_LABELS = {"SP500": "S&P 500", "NDX": "Nasdaq-100", "SP500+NDX": "S&P 500 + Nasdaq-100",
+                   "NYSE": "Other NYSE ($10+)", "MidSmall": "S&P 400 + 600"}
+RVOL_BUCKETS = (("< 1.0x", 0.0, 1.0), ("1.0-1.5x", 1.0, 1.5), ("1.5-2.0x", 1.5, 2.0), ("2.0x+", 2.0, float("inf")))
 
+
+def rel_volume(t: Dict[str, Any]) -> Optional[float]:
+    """Relative volume at trigger: same-time-of-day RVol when available, else volume vs 20-bar average."""
+    for key in ("rvol_ratio", "vol_ratio"):
+        v = t.get(key)
+        if v is not None:
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                continue
+    return None
+
+
+def _rvol_group(t: Dict[str, Any]) -> str:
+    v = rel_volume(t)
+    if v is None:
+        return "n/a"
+    return next(label for label, lo, hi in RVOL_BUCKETS if lo <= v < hi)
+
+
+#: Breakdown dimensions: (key, label, group function, fixed group order or None to sort by trade count)
+BREAKDOWNS = (
+    ("timeframe", "Timeframe", lambda t: str(t.get("trigger_tf", "")).upper(), ["1H", "1D", "1W"]),
+    ("readiness", "Readiness", lambda t: f"{t['readiness_score']}/4" if t.get("readiness_score") is not None else "n/a",
+     ["0/4", "1/4", "2/4", "3/4", "4/4", "n/a"]),
+    ("rvol", "Rel. Volume", _rvol_group, [b[0] for b in RVOL_BUCKETS] + ["n/a"]),
+    ("coil", "Coil", lambda t: str(t.get("coil_tag") or "n/a"), ["TIGHT", "WIDE", "n/a"]),
+    ("sector", "Sector", lambda t: str(t.get("sector") or "Other"), None),
+    ("universe", "Universe", lambda t: UNIVERSE_LABELS.get(str(t.get("universe")), str(t.get("universe") or "US")), None),
+)
+
+
+def _bucket(items: List[Dict[str, Any]]) -> Dict[str, Any]:
+    closed = [t for t in items if t["status"] in CLOSED and t.get("r_multiple") is not None]
+    rs = [float(t["r_multiple"]) for t in closed]
+    wins = [r for r in rs if r > 0]
+    losses = [r for r in rs if r <= 0]
+    mfe = [float(t["mfe_r"]) for t in items if t["status"] in CLOSED + ("OPEN",) and t.get("mfe_r") is not None]
+    return {
+        "total": len(items),
+        "pending": sum(1 for t in items if t["status"] == "PENDING"),
+        "open": sum(1 for t in items if t["status"] == "OPEN"),
+        "warning": sum(1 for t in items if t["status"] == "OPEN" and t.get("below_breakout")),
+        "closed": len(closed),
+        "skipped": sum(1 for t in items if t["status"] == "SKIPPED"),
+        "by_status": {s: sum(1 for t in items if t["status"] == s) for s in CLOSED},
+        "win_rate_pct": round(len(wins) / len(rs) * 100.0, 1) if rs else None,
+        "avg_r": round(statistics.mean(rs), 2) if rs else None,
+        "total_r": round(sum(rs), 2) if rs else None,
+        "avg_win_r": round(statistics.mean(wins), 2) if wins else None,
+        "avg_loss_r": round(statistics.mean(losses), 2) if losses else None,
+        "avg_best_r": round(statistics.mean(mfe), 2) if mfe else None,
+        "open_r": round(sum(float(t["r_multiple"]) for t in items
+                            if t["status"] == "OPEN" and t.get("r_multiple") is not None), 2),
+    }
+
+
+def compute_breakdowns(trades: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Results grouped by setup attributes recorded at trigger time (skipped trades excluded)."""
+    usable = [t for t in trades if t["status"] != "SKIPPED"]
+    out: Dict[str, Any] = {}
+    for key, label, fn, order in BREAKDOWNS:
+        groups: Dict[str, List[Dict[str, Any]]] = {}
+        for t in usable:
+            groups.setdefault(fn(t), []).append(t)
+        if order:
+            names = [g for g in order if g in groups] + sorted(g for g in groups if g not in order)
+        else:
+            names = sorted(groups, key=lambda g: (-len(groups[g]), g))
+        out[key] = {"label": label, "groups": [dict(_bucket(groups[g]), group=g) for g in names]}
+    return out
+
+
+def compute_stats(trades: List[Dict[str, Any]]) -> Dict[str, Any]:
     out = _bucket(trades)
     out["by_timeframe"] = {tf: _bucket([t for t in trades if t["trigger_tf"] == tf]) for tf in TF_ORDER}
+    out["breakdowns"] = compute_breakdowns(trades)
     return out
 
 
@@ -317,7 +373,7 @@ def ledger_view(ledger: Dict[str, Any], max_closed: int = 200) -> Dict[str, Any]
 def backfill_rows_from_signals_log(csv_path: Path, provider: Any, lookback_map: Dict[str, int],
                                    now: dt.datetime, cfg: Dict[str, Any] = CONFIG,
                                    max_age_days: int = 30) -> List[Dict[str, Any]]:
-    """Rebuild trade plans for recent signals_log.csv breakouts by re-evaluating each trigger bar as of its close.
+    """Rebuild trade plans for recent signal-log breakouts by re-evaluating each trigger bar as of its close.
 
     Used once, when the ledger does not exist yet, so the Triggered Trades view starts with recent history.
     """
@@ -381,7 +437,8 @@ def backfill_rows_from_signals_log(csv_path: Path, provider: Any, lookback_map: 
 
 def update_ledger(ledger_path: Path, breakout_rows: List[Dict[str, Any]], provider: Any,
                   lookback_map: Dict[str, int], now: dt.datetime, cfg: Dict[str, Any] = CONFIG,
-                  signals_csv: Optional[Path] = None, meta: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, Any]:
+                  signals_csv: Optional[Path] = None, meta: Optional[Dict[str, Dict[str, Any]]] = None,
+                  sector_resolver: Optional[Callable[[List[str]], Dict[str, str]]] = None) -> Dict[str, Any]:
     """Load, register new breakouts, advance all active trades, save, and return the summary view."""
     first_run = not ledger_path.exists()
     ledger = load_ledger(ledger_path)
@@ -397,6 +454,17 @@ def update_ledger(ledger_path: Path, breakout_rows: List[Dict[str, Any]], provid
     created = register_triggers(ledger, breakout_rows, now, cfg)
     if created:
         log.info("Trade ledger: %d new trades (%s)", len(created), ", ".join(created[:10]))
+    missing_sector = sorted({t["symbol"] for t in ledger["trades"]
+                             if (not t.get("sector") or t["sector"] == "Other") and not t.get("sector_checked")})
+    if missing_sector and sector_resolver is not None:
+        try:
+            found = sector_resolver(missing_sector)
+            for t in ledger["trades"]:
+                if t["symbol"] in missing_sector:
+                    t["sector"] = found.get(t["symbol"]) or t.get("sector") or "Other"
+                    t["sector_checked"] = True
+        except Exception as exc:
+            log.warning("Trade ledger: sector lookup failed: %s", exc)
     for trade in ledger["trades"]:
         if trade["status"] in TERMINAL:
             continue

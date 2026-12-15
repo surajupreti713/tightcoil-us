@@ -1,5 +1,4 @@
 timestamp,timeframe,symbol,close,confirmed
-2026-12-11 15:45:00-0500,15m,META,687.48,True
 2026-12-11 15:30:00-0500,1h,SHOP,161.45,True
 2026-12-07 00:00:00-0500,1w,AWR,92.20,True
 2026-12-07 00:00:00-0500,1w,MSGK,334.70,True

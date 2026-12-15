@@ -148,7 +148,12 @@ Every breakout the site reports becomes a tracked trade in `trades_ledger.json` 
 - **Plan saved at trigger time:** breakout level, stop (coil low), signal close, readiness, volume, coil width, sector and universe.
 - **Next-bar entry:** the open of the first 1h bar after the trigger bar closes (next hour for 1H, next session for 1D, next week for 1W). Risk R = entry - stop; target = entry + 2R. A trade that opens at or below the stop is marked Skipped.
 - **Lifecycle:** Pending -> Open -> Target hit / Stopped out / Failed breakout (a session closes back below the breakout level) / Expired (20 sessions). Stop wins if stop and target are touched in the same bar. Open trades trading below the breakout level are flagged.
-- The first run back-fills the ledger from recent `signals_log.csv` breakouts that still re-qualify on current data.
+- The first run back-fills the ledger from recent logged breakouts that still re-qualify on current data.
+- **Results by setup:** win rate, average R, total R and best R grouped by timeframe, readiness score, relative volume
+  at trigger, coil (tight/wide), sector and universe, shown under *Results by Setup* on the Track Record tab.
+
+The site logs its breakouts to `site_signals_log.csv`. The local dashboard and `screener.py` write `signals_log.csv`,
+which is git-ignored, so local scans never mix into the site's results.
 
 ## Tests
 

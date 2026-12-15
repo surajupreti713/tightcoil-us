@@ -490,6 +490,32 @@
                 <div class="mobile-cards" id="forwardTradesMobileCards"></div>
               </div>
 
+              <!-- Results by Setup -->
+              <div class="forward-head">
+                <div class="sec-title-col">
+                  <p class="sec-eyebrow"><span class="idx-chip bg-cyan">EDGE</span>What Works Best</p>
+                  <h3>Results by Setup</h3>
+                  <p class="sec-sub">Trades grouped by what they looked like at the trigger. Groups with fewer than 10 closed trades are dimmed: too few to trust yet.</p>
+                </div>
+                <div class="forward-controls">
+                  <div class="segmented segmented-sm" id="breakdownTabs" role="group" aria-label="Group results by">
+                    <button type="button" class="seg-btn active" data-bdim="timeframe">Timeframe</button>
+                    <button type="button" class="seg-btn" data-bdim="readiness">Readiness</button>
+                    <button type="button" class="seg-btn" data-bdim="rvol">Rel. Volume</button>
+                    <button type="button" class="seg-btn" data-bdim="coil">Coil</button>
+                    <button type="button" class="seg-btn" data-bdim="sector">Sector</button>
+                    <button type="button" class="seg-btn" data-bdim="universe">Universe</button>
+                  </div>
+                </div>
+              </div>
+              <div class="card-frame">
+                <div class="table-scroll">
+                  <table class="data-table" id="breakdownTable">
+                    <tbody><tr><td><div class="skeleton skeleton-row"></div></td></tr></tbody>
+                  </table>
+                </div>
+              </div>
+
               <div class="forward-sub-head">
                 <span class="label-mono">Multi-Horizon Summary (+1 / +3 / +5 / +10 Bars)</span>
               </div>

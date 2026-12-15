@@ -3,6 +3,8 @@ cache/
 logs/
 midsmall_symbols.txt
 nyse_symbols.txt
+# Local dashboard / CLI signal log (the site keeps site_signals_log.csv)
+signals_log.csv
 
 # Secrets and environment files
 .env

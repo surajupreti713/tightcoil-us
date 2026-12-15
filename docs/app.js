@@ -36,6 +36,7 @@
     renderedRows: { breakouts: [], watchlist: [], near_misses: [], signals: [], forward: [] },
     forwardTf: "ALL",
     tradeStatus: "ALL",
+    breakdownDim: "timeframe",
     notifyEnabled: false,
     lastFocusedEl: null,
   };
@@ -1179,6 +1180,39 @@
       });
   }
 
+  const BREAKDOWN_MIN_CLOSED = 10;
+
+  function renderBreakdownTable(breakdowns) {
+    const table = document.getElementById("breakdownTable");
+    if (!table) return;
+    const dim = breakdowns[state.breakdownDim];
+    const groups = (dim && dim.groups) || [];
+    const head = `<thead><tr><th>${esc((dim && dim.label) || "Group")}</th><th>Trades</th><th>Open</th><th>Closed</th><th>Win Rate</th><th>Avg R</th><th>Total R</th><th>Avg Win</th><th>Avg Loss</th><th>Avg Best R</th></tr></thead>`;
+    if (!groups.length) {
+      table.innerHTML = `${head}<tbody><tr><td class="empty-row" colspan="10"><div class="empty-state-box"><strong>No trades yet</strong><div>Results appear once breakouts are tracked.</div></div></td></tr></tbody>`;
+      return;
+    }
+    const pctCell = (v) => (v == null ? '<span class="muted-dash">&ndash;</span>' : `${fmtNum(v, 1)}%`);
+    const body = groups
+      .map((g) => {
+        const thin = (g.closed || 0) < BREAKDOWN_MIN_CLOSED;
+        return `<tr class="${thin ? "row-low-quality" : ""}" title="${thin ? `Only ${g.closed || 0} closed trades` : ""}">
+          <td><strong>${esc(g.group)}</strong></td>
+          <td>${esc(g.total)}</td>
+          <td>${esc(g.open)}${g.warning ? ` <span class="tag tag-warn" title="Open trades trading below their breakout">${esc(g.warning)}</span>` : ""}</td>
+          <td>${esc(g.closed)}</td>
+          <td>${pctCell(g.win_rate_pct)}</td>
+          <td>${fmtR(g.avg_r)}</td>
+          <td>${fmtR(g.total_r)}</td>
+          <td>${fmtR(g.avg_win_r)}</td>
+          <td>${fmtR(g.avg_loss_r)}</td>
+          <td>${fmtR(g.avg_best_r)}</td>
+        </tr>`;
+      })
+      .join("");
+    table.innerHTML = `${head}<tbody>${body}</tbody>`;
+  }
+
   function renderOutcomesView() {
     const out = state.summary && state.summary.signal_outcomes;
     const tv = state.summary && state.summary.trades;
@@ -1241,6 +1275,8 @@
     );
     renderMobileCards("forwardTradesMobileCards", "forward", state.renderedRows.forward, "No triggered trades", "Try ALL timeframes or All statuses.");
 
+    renderBreakdownTable(st.breakdowns || {});
+
     if (!out || !out.evaluated_signals) {
       tableEl.innerHTML = '<tbody><tr><td class="empty-row"><div class="empty-state-box">Waiting for logged signals to gain forward bars.</div></td></tr></tbody>';
       return;
@@ -1280,7 +1316,7 @@
 
     const table = document.getElementById("signalsTable");
     if (!rows.length) {
-      table.innerHTML = '<tbody><tr><td class="empty-row"><div class="empty-state-box"><strong>No historical triggered signals recorded yet</strong><div>Confirmed breakout logs from signals_log.csv appear here automatically.</div></div></td></tr></tbody>';
+      table.innerHTML = '<tbody><tr><td class="empty-row"><div class="empty-state-box"><strong>No historical triggered signals recorded yet</strong><div>Confirmed breakouts from the site&rsquo;s hourly scans appear here automatically.</div></div></td></tr></tbody>';
       renderMobileCards("signalsMobileCards", "signals", [], "No historical triggered signals", "Signals log updates during scans.");
       return;
     }
@@ -2060,6 +2096,14 @@
         document.querySelectorAll("#tfTabs .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
         state.selectedSymbol = null;
         renderTables();
+      });
+    });
+
+    document.querySelectorAll("#breakdownTabs .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.breakdownDim = btn.getAttribute("data-bdim") || "timeframe";
+        document.querySelectorAll("#breakdownTabs .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        renderOutcomesView();
       });
     });
 

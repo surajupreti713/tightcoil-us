@@ -1205,10 +1205,10 @@ def test_phase8_rsi_targets_spy_rs_outcomes_and_daily_wrap(
         index=idx_1d,
     )
 
-    # Historical winning signal 8 bars ago in signals_log.csv
+    # Historical winning signal 8 bars ago in site_signals_log.csv
     sig_bar = idx_1d[-9]
     sig_close = float(df_sym_1d.loc[sig_bar, "close"])
-    (tmp_path / "signals_log.csv").write_text(
+    (tmp_path / "site_signals_log.csv").write_text(
         f"timestamp,timeframe,symbol,close,confirmed\n{sig_bar.strftime('%Y-%m-%d 00:00:00-0500')},1d,COILBK,{sig_close:.2f},True\n",
         encoding="utf-8",
     )
@@ -2012,3 +2012,54 @@ def test_trade_ledger_new_trade_only_after_previous_exit():
     assert len(tl.register_triggers(ledger, [_ledger_row(ts="2026-12-09 10:30:00-05:00")], now)) == 1
     view = tl.ledger_view(ledger)
     assert view["items"][0]["status"] == "PENDING" and view["stats"]["by_status"]["FAILED"] == 1
+
+
+def test_trade_ledger_breakdowns_group_by_setup():
+    import trade_ledger as tl
+
+    def t(status, r, **kw):
+        base = {"status": status, "r_multiple": r, "mfe_r": max(r or 0, 0.5), "trigger_tf": "1h", "readiness_score": 3,
+                "rvol_ratio": None, "vol_ratio": 1.7, "coil_tag": "TIGHT", "sector": "Tech", "universe": "NYSE"}
+        base.update(kw)
+        return base
+
+    trades = [
+        t("TARGET", 2.0),
+        t("FAILED", -0.5, trigger_tf="1d", readiness_score=1, vol_ratio=0.8, coil_tag="WIDE", sector="Energy"),
+        t("STOPPED", -1.0, rvol_ratio=2.4),
+        t("OPEN", 0.3, universe="SP500"),
+        t("SKIPPED", None, sector="Utilities"),
+    ]
+    bd = tl.compute_stats(trades)["breakdowns"]
+    tf = {g["group"]: g for g in bd["timeframe"]["groups"]}
+    assert [g["group"] for g in bd["timeframe"]["groups"]] == ["1H", "1D"]
+    assert tf["1H"]["closed"] == 2 and tf["1H"]["win_rate_pct"] == 50.0 and tf["1H"]["avg_r"] == 0.5 and tf["1H"]["open"] == 1
+    rv = {g["group"]: g["total"] for g in bd["rvol"]["groups"]}
+    # rvol_ratio wins over vol_ratio when present
+    assert rv == {"< 1.0x": 1, "1.5-2.0x": 2, "2.0x+": 1}
+    assert [g["group"] for g in bd["readiness"]["groups"]] == ["1/4", "3/4"]
+    assert "Utilities" not in {g["group"] for g in bd["sector"]["groups"]}  # skipped trades excluded
+    assert {g["group"] for g in bd["universe"]["groups"]} == {"Other NYSE ($10+)", "S&P 500"}
+
+
+def test_trade_ledger_fills_missing_sectors_once(tmp_path):
+    import datetime as dt
+    import trade_ledger as tl
+
+    class NoBars:
+        def fetch_ohlcv(self, *a, **k):
+            return None
+
+    path = tmp_path / "trades_ledger.json"
+    now = dt.datetime(2026, 12, 8, 17, 0, tzinfo=ET)
+    row = dict(_ledger_row(), sector="Other")
+    calls = []
+
+    def resolver(syms):
+        calls.append(list(syms))
+        return {"ABC": "Industrials"}
+
+    view = tl.update_ledger(path, [row], NoBars(), {}, now, sector_resolver=resolver)
+    assert view["items"][0]["sector"] == "Industrials"
+    tl.update_ledger(path, [], NoBars(), {}, now, sector_resolver=resolver)
+    assert calls == [["ABC"]]

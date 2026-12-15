@@ -1348,8 +1348,9 @@ def run_export(
             "near_misses": n_rows,
         }
 
-    # Append new signals & reconcile forming statuses cleanly in signals_log.csv
-    signals_csv = root / str(cfg.get("signals_log_csv", "signals_log.csv"))
+    # Append new signals & reconcile forming statuses in the site's own log (the local dashboard and
+    # screener.py write signals_log.csv, which is not committed, so their scans never mix into site results).
+    signals_csv = root / str(cfg.get("site_signals_log_csv", "site_signals_log.csv"))
     existing_log_keys: Set[Tuple[str, str, str]] = set()
     append_signals_log(
         signals_csv,
@@ -1467,6 +1468,7 @@ def run_export(
             cfg=cfg,
             signals_csv=signals_csv,
             meta=ledger_meta,
+            sector_resolver=lambda syms: _resolve_sectors(syms, cache_dir, provider),
         )
     except Exception as exc:
         log.warning("Trade ledger update failed: %s", exc)
