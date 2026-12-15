@@ -40,3 +40,4 @@ timestamp,timeframe,symbol,close,confirmed
 2026-12-15 09:30:00-0500,1h,ATI,208.43,True
 2026-12-15 09:30:00-0500,1h,GRND,17.44,True
 2026-12-15 09:30:00-0500,1h,JBS,13.23,True
+2026-12-15 11:30:00-0500,1h,CPA,158.25,True
