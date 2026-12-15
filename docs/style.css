@@ -2127,6 +2127,10 @@ th.sortable:hover {
     display: none;
   }
 
+  .table-scroll.keep-mobile {
+    display: block;
+  }
+
   .mobile-cards {
     display: flex;
   }
@@ -2490,3 +2494,76 @@ th.sortable:hover {
 .curve-tip .neg { color: var(--down); }
 .curve-tip .muted { color: var(--ink-3); }
 .curve-tip-head { color: var(--ink); margin-bottom: 2px; }
+
+/* Market check banner */
+.market-check {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.1fr) 2fr;
+  gap: 14px;
+  align-items: stretch;
+  padding: 12px 14px;
+  margin: 0 0 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--edge);
+  border-radius: var(--r);
+  box-shadow: var(--sh-sm);
+}
+.mc-state { display: flex; flex-direction: column; gap: 3px; padding-left: 10px; border-left: 4px solid var(--ink-4); }
+.mc-state strong { font-size: 18px; color: var(--ink); }
+.mc-healthy { border-left-color: var(--up); }
+.mc-healthy strong span { color: var(--up); }
+.mc-caution { border-left-color: var(--warn); }
+.mc-caution strong span { color: var(--warn); }
+.mc-weak { border-left-color: var(--down); }
+.mc-weak strong span { color: var(--down); }
+.mc-eyebrow { font: 700 10px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.mc-note { font-size: 12px; color: var(--ink-3); line-height: 1.4; }
+.mc-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.mc-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mc-k { font: 700 10px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.mc-v { font: 700 15px var(--mono); color: var(--ink); }
+.mc-s { font-size: 11.5px; color: var(--ink-3); }
+.mc-item .pos { color: var(--up); }
+.mc-item .neg { color: var(--down); }
+@media (max-width: 760px) {
+  .market-check { grid-template-columns: 1fr; }
+  .mc-items { grid-template-columns: 1fr 1fr; }
+}
+
+/* My Positions */
+.view-tab-count:not(:empty) {
+  display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px;
+  border-radius: 9px; background: var(--coral); color: #111111;
+  font: 800 10.5px var(--mono); line-height: 18px; text-align: center;
+}
+.btn-buy { background: var(--mint); color: #111111; }
+.buy-btn {
+  margin-left: 6px; padding: 1px 6px; border: 1.5px solid var(--edge); border-radius: 4px;
+  background: var(--surface-2); color: var(--ink-2); font: 700 10px var(--mono); cursor: pointer; white-space: nowrap;
+}
+.buy-btn:hover { background: var(--mint); color: #111111; }
+.buy-btn.held { background: var(--mint); color: #111111; }
+.pos-actions { display: inline-flex; gap: 4px; white-space: nowrap; }
+.btn-ghost { background: transparent; box-shadow: none; }
+.pos-dialog {
+  width: min(460px, calc(100vw - 24px)); padding: 0; color: var(--ink);
+  background: var(--surface); border: 1.5px solid var(--edge); border-radius: var(--r); box-shadow: var(--sh);
+}
+.pos-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+.pos-dialog form { padding: 16px; }
+.pos-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pos-dialog-head h2 { margin: 0; font-size: 18px; }
+.pos-dialog-sub { margin: 4px 0 12px; font-size: 12.5px; color: var(--ink-3); }
+.pos-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pos-form-grid.hidden { display: none; }
+.pos-form-grid + .pos-form-grid { margin-top: 10px; }
+.pos-form-grid label { display: flex; flex-direction: column; gap: 4px; font: 700 10.5px var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); }
+.pos-form-grid label .opt { font-weight: 500; text-transform: none; letter-spacing: 0; }
+.pos-form-grid .span-2 { grid-column: 1 / -1; }
+.pos-form-grid input {
+  padding: 7px 9px; border: 1.5px solid var(--edge); border-radius: var(--r-sm);
+  background: var(--surface-2); color: var(--ink); font: 500 14px var(--sans); text-transform: none; letter-spacing: 0;
+}
+.pos-form-grid input:read-only { opacity: 0.7; }
+.pos-form-error { min-height: 16px; margin: 8px 0 0; font-size: 12.5px; color: var(--down); }
+.pos-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }

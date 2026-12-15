@@ -445,6 +445,7 @@ def eval_to_dict(
         "pct_from_52w_high": pct_52w,
         "earnings_date": earn.get("date"),
         "earnings_days": earn.get("days"),
+        "earnings_time": earn.get("time"),
         "early_entry_tfs": list((early_entry_map or {}).get(ev.symbol, [])) if ev.timeframe == "1d" else [],
         "risk_pct": round(float(ev.risk_pct), 2),
         "dist_to_breakout_pct": round(float(ev.dist_to_breakout_pct), 2),
@@ -700,6 +701,93 @@ def _resolve_high52w_map(
     return out
 
 
+NASDAQ_EARNINGS_URL = "https://api.nasdaq.com/api/calendar/earnings?date={date}"
+EARNINGS_TIME_LABELS = {"time-pre-market": "BMO", "time-after-hours": "AMC"}
+
+
+def _fetch_nasdaq_earnings_calendar(
+    now_date: dt.date,
+    cache_dir: Optional[Path] = None,
+    days_ahead: int = 9,
+    fetch_json: Optional[Any] = None,
+) -> Optional[Dict[str, Dict[str, Any]]]:
+    """Upcoming earnings for every US company from Nasdaq's public calendar, one request per weekday.
+
+    Returns ``{SYMBOL: {"date": "YYYY-MM-DD", "time": "BMO"|"AMC"|None}}`` (earliest date per symbol), or ``None``
+    when the calendar could not be read at all, so callers can fall back to per-symbol lookups. Cached per day in
+    ``cache/earnings_calendar.json``.
+    """
+    cache_file = (cache_dir / "earnings_calendar.json") if cache_dir is not None else None
+    today_str = now_date.isoformat()
+    if cache_file is not None and cache_file.exists():
+        try:
+            cached = json.loads(cache_file.read_text(encoding="utf-8"))
+            if cached.get("fetched") == today_str and isinstance(cached.get("calendar"), dict):
+                return cached["calendar"]
+        except Exception:
+            pass
+
+    if fetch_json is None:
+        def fetch_json(url: str) -> Any:
+            import requests
+
+            resp = requests.get(url, timeout=15, headers={
+                "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                              "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+                "Accept": "application/json, text/plain, */*",
+            })
+            resp.raise_for_status()
+            return resp.json()
+
+    calendar: Dict[str, Dict[str, Any]] = {}
+    ok_days = 0
+    for offset in range(days_ahead + 1):
+        day = now_date + dt.timedelta(days=offset)
+        if day.weekday() >= 5:
+            continue
+        try:
+            payload = fetch_json(NASDAQ_EARNINGS_URL.format(date=day.isoformat()))
+            rows = ((payload or {}).get("data") or {}).get("rows") or []
+        except Exception as exc:
+            log.debug("Nasdaq earnings calendar failed for %s: %s", day, exc)
+            continue
+        ok_days += 1
+        for row in rows:
+            sym = str(row.get("symbol") or "").strip().upper().replace("/", ".").replace("-", ".")
+            if not sym or sym in calendar:
+                continue
+            calendar[sym] = {"date": day.isoformat(), "time": EARNINGS_TIME_LABELS.get(str(row.get("time") or ""))}
+    if not ok_days:
+        log.warning("Nasdaq earnings calendar unavailable; falling back to per-symbol lookups.")
+        return None
+    log.info("Earnings calendar: %d companies reporting in the next %d days (%d days read).",
+             len(calendar), days_ahead + 1, ok_days)
+    if cache_file is not None:
+        try:
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            cache_file.write_text(json.dumps({"fetched": today_str, "calendar": calendar}, sort_keys=True), encoding="utf-8")
+        except Exception:
+            pass
+    return calendar
+
+
+def _earnings_within(calendar: Dict[str, Dict[str, Any]], symbols: Iterable[str], now_date: dt.date,
+                     warn_days: int = 7) -> Dict[str, Dict[str, Any]]:
+    out: Dict[str, Dict[str, Any]] = {}
+    for sym in symbols:
+        info = calendar.get(sym)
+        if not info or not info.get("date"):
+            continue
+        try:
+            ed = dt.date.fromisoformat(str(info["date"])[:10])
+        except ValueError:
+            continue
+        delta = (ed - now_date).days
+        if 0 <= delta <= warn_days:
+            out[sym] = {"date": ed.isoformat(), "days": delta, "time": info.get("time")}
+    return out
+
+
 def _resolve_earnings_map(
     symbols: Sequence[str],
     cache_dir: Optional[Path],
@@ -707,8 +795,15 @@ def _resolve_earnings_map(
     now_date: dt.date,
     warn_days: int = 7,
     max_lookups: int = 160,
+    calendar: Optional[Dict[str, Dict[str, Any]]] = None,
 ) -> Dict[str, Dict[str, Any]]:
-    """Cache upcoming earnings dates in ``cache/earnings.json`` and flag symbols reporting within 7 days."""
+    """Flag symbols reporting earnings within ``warn_days``.
+
+    Uses the Nasdaq calendar when it was read; otherwise per-symbol yfinance lookups cached in
+    ``cache/earnings.json`` (these fail on GitHub-hosted runners, where Yahoo rejects company-info requests).
+    """
+    if calendar is not None:
+        return _earnings_within(calendar, symbols, now_date, warn_days)
     raw_cache: Dict[str, Dict[str, Any]] = {}
     cache_file = (cache_dir / "earnings.json") if cache_dir is not None else None
     if cache_file is not None and cache_file.exists():
@@ -762,6 +857,85 @@ def _resolve_earnings_map(
                 out[sym] = {"date": ed.isoformat(), "days": delta}
         except Exception:
             continue
+    return out
+
+
+MARKET_INDEXES = (("SPY", "S&P 500"), ("QQQ", "Nasdaq-100"))
+
+
+def _index_trend(provider: Any, symbol: str, lookback_days: int = 420) -> Optional[Dict[str, Any]]:
+    try:
+        df = provider.fetch_ohlcv(symbol, "1d", lookback_days=lookback_days, refresh_cache=False)
+    except Exception as exc:
+        log.debug("Market check: no daily bars for %s: %s", symbol, exc)
+        return None
+    if df is None or len(df) < 50:
+        return None
+    close = df["close"].astype(float)
+    last = float(close.iloc[-1])
+    sma50 = float(close.tail(50).mean())
+    sma200 = float(close.tail(200).mean()) if len(close) >= 200 else None
+    prev = float(close.iloc[-2]) if len(close) >= 2 else None
+    return {
+        "close": round(last, 2),
+        "as_of": str(pd.Timestamp(df.index[-1]).date()),
+        "change_pct": round((last / prev - 1.0) * 100.0, 2) if prev else None,
+        "sma50": round(sma50, 2),
+        "sma200": round(sma200, 2) if sma200 is not None else None,
+        "vs_sma50_pct": round((last / sma50 - 1.0) * 100.0, 2),
+        "vs_sma200_pct": round((last / sma200 - 1.0) * 100.0, 2) if sma200 else None,
+        "above_sma50": last > sma50,
+        "above_sma200": (last > sma200) if sma200 is not None else None,
+    }
+
+
+def market_state(spy: Optional[Dict[str, Any]], breadth_pct: Optional[float]) -> Optional[str]:
+    """HEALTHY: SPY above its 50- and 200-day averages and most stocks above their 21-day EMA.
+    WEAK: SPY below its 200-day average, or below its 50-day with fewer than 40% of stocks above their 21-day EMA.
+    CAUTION: anything in between."""
+    if not spy:
+        return None
+    above50 = bool(spy.get("above_sma50"))
+    above200 = spy.get("above_sma200")
+    if above200 is False or (not above50 and breadth_pct is not None and breadth_pct < 40):
+        return "WEAK"
+    if above50 and above200 is not False and (breadth_pct is None or breadth_pct >= 50):
+        return "HEALTHY"
+    return "CAUTION"
+
+
+def _market_check(provider: Any, results_by_tf: Dict[str, List[RuleEval]],
+                  grouped_evals: Dict[str, Tuple[List[RuleEval], List[RuleEval], List[RuleEval]]],
+                  lookback_map: Dict[str, int]) -> Dict[str, Any]:
+    """Index trend (SPY/QQQ vs 50/200-day averages), breadth and how many breakouts are firing."""
+    indexes = []
+    for sym, label in MARKET_INDEXES:
+        trend = _index_trend(provider, sym)
+        if trend:
+            indexes.append(dict(trend, symbol=sym, label=label))
+    daily = results_by_tf.get("1d") or []
+    breadth = None
+    if daily:
+        above = sum(1 for e in daily if float(e.ext_ema21_pct) > 0)
+        breadth = {"above_ema21": above, "total": len(daily), "pct": round(above / len(daily) * 100.0, 1)}
+    breakouts = {tf: len(g[0]) for tf, g in grouped_evals.items()}
+    evaluated = {tf: len(results_by_tf.get(tf) or []) for tf in grouped_evals}
+    spy = next((i for i in indexes if i["symbol"] == "SPY"), None)
+    return {
+        "state": market_state(spy, breadth["pct"] if breadth else None),
+        "indexes": indexes,
+        "breadth": breadth,
+        "breakouts": breakouts,
+        "evaluated": evaluated,
+    }
+
+
+def _last_prices(results_by_tf: Dict[str, List[RuleEval]]) -> Dict[str, List[Any]]:
+    """Latest scanned price per symbol (1h bar if scanned, else 1d), for the browser-only My Positions view."""
+    out: Dict[str, List[Any]] = {}
+    for tf in ("1d", "1h"):
+        for ev in results_by_tf.get(tf) or []:
+            out[ev.symbol] = [round(float(ev.close), 2), pd.Timestamp(ev.timestamp).isoformat()]
     return out
 
 
@@ -1276,7 +1450,16 @@ def run_export(
 
     sector_map = _resolve_sectors(sorted(chart_targets), cache_dir, provider)
     high_52w_map = _resolve_high52w_map(provider, sorted(chart_targets), lookback_days=int(lookback_map.get("1d", 365)))
-    earnings_map = _resolve_earnings_map(sorted(chart_targets), cache_dir, provider, now.date())
+    # Only with a live data provider (tests use stub providers and must stay offline).
+    earnings_calendar = (_fetch_nasdaq_earnings_calendar(now.date(), cache_dir)
+                         if isinstance(provider, (YFinanceProvider, AlpacaProvider)) else None)
+    earnings_map = _resolve_earnings_map(sorted(chart_targets), cache_dir, provider, now.date(),
+                                         calendar=earnings_calendar)
+    try:
+        market_check = _market_check(provider, results_by_tf, grouped_evals, lookback_map)
+    except Exception as exc:
+        log.warning("Market check failed: %s", exc)
+        market_check = {}
 
     lower_bk_map: Dict[str, List[RuleEval]] = {}
     for ltf in ("15m", "1h"):
@@ -1463,7 +1646,8 @@ def run_export(
     # Triggered-trade ledger: one tracked trade per stock, plan frozen at trigger, next-bar entry.
     trades_view: Dict[str, Any] = {}
     try:
-        breakout_rows = [row for tf in tf_list for row in tf_summary[tf]["breakouts"] if not row.get("is_forming")]
+        breakout_rows = [dict(row, market_state=market_check.get("state"), earnings_checked=earnings_calendar is not None)
+                         for tf in tf_list for row in tf_summary[tf]["breakouts"] if not row.get("is_forming")]
         ledger_meta = {
             sym: {"universe": universe_tags.get(sym), "sector": sector_map.get(sym)}
             for sym in set(universe_tags) | set(sector_map)
@@ -1479,6 +1663,12 @@ def run_export(
             meta=ledger_meta,
             sector_resolver=lambda syms: _resolve_sectors(syms, cache_dir, provider),
         )
+        if earnings_calendar is not None:
+            active_syms = [t["symbol"] for t in trades_view.get("items", []) if t.get("status") in ("PENDING", "OPEN")]
+            upcoming = _earnings_within(earnings_calendar, active_syms, now.date())
+            for t in trades_view.get("items", []):
+                if t.get("status") in ("PENDING", "OPEN") and t["symbol"] in upcoming:
+                    t["earnings_next"] = upcoming[t["symbol"]]
     except Exception as exc:
         log.warning("Trade ledger update failed: %s", exc)
     sector_counts = [
@@ -1516,6 +1706,9 @@ def run_export(
         "early_entries": early_entries,
         "signal_outcomes": signal_outcomes,
         "trades": trades_view,
+        "market_check": market_check,
+        "earnings_source": "nasdaq" if earnings_calendar is not None else "yfinance",
+        "last_prices": _last_prices(results_by_tf),
         "rules": build_rules_metadata(cfg),
         "results": tf_summary,
         "recent_signals": signals_tail,

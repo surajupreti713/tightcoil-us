@@ -117,6 +117,8 @@ def new_trade(row: Dict[str, Any], recorded_at: dt.datetime, cfg: Dict[str, Any]
         "sector": row.get("sector") or "Other",
         "universe": row.get("universe") or "US",
         "earnings_days": row.get("earnings_days"),
+        "earnings_checked": row.get("earnings_checked"),
+        "market_state": row.get("market_state"),
         "recorded_at": _iso(recorded_at),
         "backfilled": bool(backfilled),
         # Filled in by update_trade()
@@ -301,6 +303,16 @@ def _rvol_group(t: Dict[str, Any]) -> str:
     return next(label for label, lo, hi in RVOL_BUCKETS if lo <= v < hi)
 
 
+MARKET_LABELS = {"HEALTHY": "Healthy", "CAUTION": "Caution", "WEAK": "Weak"}
+
+
+def _earnings_group(t: Dict[str, Any]) -> str:
+    days = t.get("earnings_days")
+    if days is not None and 0 <= int(days) <= 7:
+        return "Within 7 days"
+    return "None within 7 days" if t.get("earnings_checked") else "n/a"
+
+
 #: Breakdown dimensions: (key, label, group function, fixed group order or None to sort by trade count)
 BREAKDOWNS = (
     ("timeframe", "Timeframe", lambda t: str(t.get("trigger_tf", "")).upper(), ["1H", "1D", "1W"]),
@@ -310,6 +322,8 @@ BREAKDOWNS = (
     ("coil", "Coil", lambda t: str(t.get("coil_tag") or "n/a"), ["TIGHT", "WIDE", "n/a"]),
     ("sector", "Sector", lambda t: str(t.get("sector") or "Other"), None),
     ("universe", "Universe", lambda t: UNIVERSE_LABELS.get(str(t.get("universe")), str(t.get("universe") or "US")), None),
+    ("market", "Market", lambda t: MARKET_LABELS.get(str(t.get("market_state")), "n/a"), ["Healthy", "Caution", "Weak", "n/a"]),
+    ("earnings", "Earnings", _earnings_group, ["Within 7 days", "None within 7 days", "n/a"]),
 )
 
 

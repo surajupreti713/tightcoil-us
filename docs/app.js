@@ -38,6 +38,7 @@
     tradeStatus: "ALL",
     breakdownDim: "timeframe",
     curveTf: "ALL",
+    positions: [],
     notifyEnabled: false,
     lastFocusedEl: null,
   };
@@ -802,7 +803,7 @@
             <div class="m-card-top">
               <div style="display:flex;align-items:center;gap:6px;">
                 <button type="button" class="star-btn${isStarred ? " starred" : ""}" data-star="${sym}" aria-pressed="${isStarred ? "true" : "false"}" aria-label="Star ${sym}">${isStarred ? "&#9733;" : "&#9734;"}</button>
-                <strong>${sym} (${esc(tradeTfLabel(r))})</strong>
+                <strong>${sym} (${esc(tradeTfLabel(r))})</strong>${earningsBadgeHtml(r.earnings_next)}
               </div>
               <div>${fmtTradeStatus(r)}</div>
             </div>
@@ -814,6 +815,7 @@
               <div class="m-kv"><span>2R Target</span>${fmtNum(r.target)}</div>
               <div class="m-kv"><span>Last / Exit</span>${fmtNum(r.last_or_exit)}</div>
             </div>
+            ${["PENDING", "OPEN"].includes(r.status) ? `<div class="m-card-foot"><div></div>${buyButtonHtml(r)}</div>` : ""}
           </div>`;
         }
         if (storeKey === "signals") {
@@ -834,6 +836,7 @@
           univBadge(r.universe),
           coilBadge(r),
           r.readiness_score != null ? `<span class="tag tag-fno">Ready ${esc(r.readiness_score)}/4</span>` : "",
+          earningsBadgeHtml(r.earnings_days != null ? { date: r.earnings_date, days: r.earnings_days, time: r.earnings_time } : null),
         ].join(" ");
         const detailsHtml = `
           <div><span>2R Target:</span> ${fmtNum(r.target_2r)}</div>
@@ -942,6 +945,8 @@
     document.getElementById("nearMissCount").textContent = String(nearMisses.length);
     renderTopAndHero();
     renderSectorStrip();
+    renderMarketCheck();
+    renderPositions();
     renderEarlyEntryStrip();
     renderKpis(breakouts, watchlist, tfData.evaluated ?? 0);
     syncUrlState();
@@ -949,11 +954,7 @@
     const n = (k) => (r) => (r[k] == null || r[k] === "" ? null : Number(r[k]));
     const flag = (k) => (r) => (r[k] ? 1 : 0);
     const str = (k) => (r) => String(r[k] ?? "");
-    const earningsBadge = (r) => {
-      if (r.earnings_days == null || r.earnings_days < 0 || r.earnings_days > 7) return "";
-      const txt = r.earnings_days === 0 ? "Earnings today" : `Earnings ${r.earnings_days}d`;
-      return `<span class="earn-badge" title="Upcoming results: ${esc(r.earnings_date || "")}">${esc(txt)}</span>`;
-    };
+    const earningsBadge = (r) => earningsBadgeHtml(r.earnings_days != null ? { date: r.earnings_date, days: r.earnings_days, time: r.earnings_time } : null);
     const fmt52w = (v) => {
       const val = Number(v);
       if (!Number.isFinite(val)) return "-";
@@ -1380,7 +1381,7 @@
           render: (r) => {
             const s = esc(r.symbol);
             const on = state.starred.has(String(r.symbol).toUpperCase());
-            return `<span class="sym-cell"><button type="button" class="star-btn${on ? " starred" : ""}" data-star="${s}" aria-pressed="${on ? "true" : "false"}" aria-label="Star ${s}">${on ? "&#9733;" : "&#9734;"}</button><strong>${s}</strong></span>`;
+            return `<span class="sym-cell"><button type="button" class="star-btn${on ? " starred" : ""}" data-star="${s}" aria-pressed="${on ? "true" : "false"}" aria-label="Star ${s}">${on ? "&#9733;" : "&#9734;"}</button><strong>${s}</strong>${earningsBadgeHtml(r.earnings_next)}${buyButtonHtml(r)}</span>`;
           },
           sort: fstr("symbol"),
         },
@@ -2056,6 +2057,7 @@
 
   // Alert on trade events: a failed breakout, a stop or target hit, or an open trade slipping below its breakout.
   function checkTradeNotifications(fireAlerts) {
+    checkPositionNotifications(fireAlerts);
     const items = (state.summary && state.summary.trades && state.summary.trades.items) || [];
     const events = new Map();
     for (const t of items) {
@@ -2072,6 +2074,553 @@
     const words = { FAILED: "failed breakout", STOPPED: "stopped out", TARGET: "hit 2R target", OPEN: "back below breakout" };
     const body = fresh.slice(0, 4).map((t) => `${t.symbol} ${words[t.status] || t.status} (${fmtNum(t.r_multiple)}R)`).join(", ");
     new Notification(`Tight-Coil: ${fresh.length} trade update(s)`, { body });
+  }
+
+
+  // ---- Earnings ----
+  const EARNINGS_TIME_WORDS = { BMO: "before the open", AMC: "after the close" };
+
+  function earningsBadgeHtml(info) {
+    if (!info || info.days == null || info.days < 0 || info.days > 7) return "";
+    const when = info.days === 0 ? "today" : info.days === 1 ? "1d" : `${info.days}d`;
+    const timeShort = info.time ? ` ${info.time}` : "";
+    const title = `Earnings ${info.date || ""}${info.time ? `, ${EARNINGS_TIME_WORDS[info.time] || info.time}` : ""}. Results can gap the stock past the stop or target.`;
+    return `<span class="earn-badge" title="${esc(title)}">${esc(`Earnings ${when}${timeShort}`)}</span>`;
+  }
+
+  /** Upcoming earnings (within 7 days) for a symbol from anything in summary.json that carries it. */
+  function earningsFor(sym) {
+    const S = String(sym || "").toUpperCase();
+    const sm = state.summary || {};
+    for (const t of ((sm.trades && sm.trades.items) || [])) {
+      if (t.symbol === S && t.earnings_next) return t.earnings_next;
+    }
+    for (const tf of Object.keys(sm.results || {})) {
+      const g = sm.results[tf] || {};
+      for (const k of ["breakouts", "watchlist", "near_misses"]) {
+        const r = (g[k] || []).find((x) => x.symbol === S && x.earnings_days != null);
+        if (r) return { date: r.earnings_date, days: r.earnings_days, time: r.earnings_time };
+      }
+    }
+    return null;
+  }
+
+  // ---- Market Check ----
+  const MARKET_STATES = {
+    HEALTHY: { label: "Healthy", icon: "&#9650;", cls: "mc-healthy", note: "SPY is above its 50- and 200-day averages and most stocks are above their 21-day EMA. Breakouts have the wind behind them." },
+    CAUTION: { label: "Caution", icon: "&#9670;", cls: "mc-caution", note: "Mixed signals: the trend or breadth is slipping. Be pickier and consider smaller size." },
+    WEAK: { label: "Weak", icon: "&#9660;", cls: "mc-weak", note: "SPY is below its 200-day average, or below its 50-day with weak breadth. Breakouts fail more often here." },
+  };
+
+  function renderMarketCheck() {
+    const el = document.getElementById("marketCheck");
+    if (!el) return;
+    const mc = state.summary && state.summary.market_check;
+    if (!mc || !mc.state) {
+      el.classList.add("hidden");
+      return;
+    }
+    const st = MARKET_STATES[mc.state] || MARKET_STATES.CAUTION;
+    const pct = (v) => (v == null ? "-" : `${v > 0 ? "+" : ""}${fmtNum(v)}%`);
+    const pctCls = (v) => (v == null ? "" : v >= 0 ? "pos" : "neg");
+    const idx = (mc.indexes || [])
+      .map((i) => `
+        <div class="mc-item" title="${esc(i.label)} close ${esc(fmtNum(i.close))} on ${esc(i.as_of || "")}. 50-day avg ${esc(fmtNum(i.sma50))}${i.sma200 != null ? `, 200-day avg ${esc(fmtNum(i.sma200))}` : ""}.">
+          <span class="mc-k">${esc(i.symbol)}</span>
+          <span class="mc-v">${esc(fmtNum(i.close))} <span class="${pctCls(i.change_pct)}">${esc(pct(i.change_pct))}</span></span>
+          <span class="mc-s">vs 50d <span class="${pctCls(i.vs_sma50_pct)}">${esc(pct(i.vs_sma50_pct))}</span> &middot; vs 200d <span class="${pctCls(i.vs_sma200_pct)}">${esc(pct(i.vs_sma200_pct))}</span></span>
+        </div>`)
+      .join("");
+    const b = mc.breadth;
+    const breadth = b
+      ? `<div class="mc-item" title="${esc(`${b.above_ema21} of ${b.total} scanned stocks closed above their 21-day EMA.`)}">
+          <span class="mc-k">Breadth</span>
+          <span class="mc-v">${esc(fmtNum(b.pct, 0))}%</span>
+          <span class="mc-s">of stocks above their 21-day EMA</span>
+        </div>`
+      : "";
+    const bk = mc.breakouts || {};
+    const tfs = ["1w", "1d", "1h"].filter((t) => bk[t] != null);
+    const firing = tfs.length
+      ? `<div class="mc-item" title="Breakouts passing every rule in the latest scan.">
+          <span class="mc-k">Breakouts now</span>
+          <span class="mc-v">${tfs.map((t) => `${esc(t.toUpperCase())} ${esc(bk[t])}`).join(" &middot; ")}</span>
+          <span class="mc-s">${esc(fmtNum(((mc.evaluated || {})["1d"]) || 0, 0))} stocks scanned</span>
+        </div>`
+      : "";
+    el.innerHTML = `
+      <div class="mc-state ${st.cls}">
+        <span class="mc-eyebrow">Market check</span>
+        <strong><span aria-hidden="true">${st.icon}</span> ${esc(st.label)}</strong>
+        <span class="mc-note">${esc(st.note)}</span>
+      </div>
+      <div class="mc-items">${idx}${breadth}${firing}</div>`;
+    el.classList.remove("hidden");
+  }
+
+
+  // ---- My Positions (browser-only) ----
+  const POSITIONS_KEY = "tightcoil_positions_v1";
+  const SEEN_POSITION_KEY = "tightcoil_seen_position_events_v1";
+
+  function loadPositions() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(POSITIONS_KEY) || "[]");
+      state.positions = Array.isArray(raw) ? raw.filter((p) => p && p.symbol && Number(p.buy_price) > 0) : [];
+    } catch (e) {
+      state.positions = [];
+    }
+  }
+
+  function savePositions() {
+    try { localStorage.setItem(POSITIONS_KEY, JSON.stringify(state.positions)); } catch (e) {}
+  }
+
+  function todayIso() {
+    return new Date().toLocaleDateString("en-CA");
+  }
+
+  function numOrNull(v) {
+    if (v === "" || v == null) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function openPositionFor(sym) {
+    const S = String(sym || "").toUpperCase();
+    return state.positions.find((p) => p.symbol === S && !p.sold_on);
+  }
+
+  function buyButtonHtml(trade) {
+    if (!trade || !["PENDING", "OPEN"].includes(trade.status)) return "";
+    const held = openPositionFor(trade.symbol);
+    return held
+      ? `<button type="button" class="buy-btn held" data-goto-positions="1" title="You hold ${esc(trade.symbol)}: open My Positions">Holding</button>`
+      : `<button type="button" class="buy-btn" data-buy-trade="${esc(trade.id)}" title="Record that you bought ${esc(trade.symbol)}">I bought</button>`;
+  }
+
+  function lastPriceFor(sym) {
+    const S = String(sym || "").toUpperCase();
+    const sm = state.summary || {};
+    const lp = (sm.last_prices || {})[S];
+    if (lp && lp[0] != null) return { price: Number(lp[0]), time: lp[1] };
+    const t = ((sm.trades && sm.trades.items) || []).find((x) => x.symbol === S && x.last_price != null);
+    if (t) return { price: Number(t.last_price), time: t.last_time };
+    return null;
+  }
+
+  function positionMetrics(p) {
+    const buy = Number(p.buy_price);
+    const stop = numOrNull(p.stop);
+    const target = numOrNull(p.target);
+    const shares = numOrNull(p.shares);
+    const sold = p.sold_on && numOrNull(p.sell_price) != null;
+    const lp = sold ? { price: Number(p.sell_price), time: p.sold_on } : lastPriceFor(p.symbol);
+    const px = lp ? lp.price : null;
+    const risk = stop != null && stop < buy ? buy - stop : null;
+    const m = {
+      price: px,
+      priceTime: lp ? lp.time : null,
+      pnlPct: px != null ? (px / buy - 1) * 100 : null,
+      pnlUsd: px != null && shares != null ? (px - buy) * shares : null,
+      r: px != null && risk ? (px - buy) / risk : null,
+      status: "HOLDING",
+    };
+    if (sold) m.status = "SOLD";
+    else if (px == null) m.status = "NO_PRICE";
+    else if (stop != null && px <= stop) m.status = "AT_STOP";
+    else if (target != null && px >= target) m.status = "AT_TARGET";
+    else if (p.breakout_level != null && px < Number(p.breakout_level)) m.status = "BELOW_BREAKOUT";
+    return m;
+  }
+
+  const POSITION_STATUS = {
+    HOLDING: ["tag-tracking", "Holding"],
+    AT_STOP: ["tag-hit-sl", "At or below stop"],
+    AT_TARGET: ["tag-hit-target", "Target reached"],
+    BELOW_BREAKOUT: ["tag-warn", "Below breakout"],
+    NO_PRICE: ["tag-closed", "No price yet"],
+    SOLD: ["tag-closed", "Sold"],
+  };
+
+  function fmtUsd(v) {
+    if (v == null) return '<span class="muted-dash">&ndash;</span>';
+    const cls = v > 0 ? "pos" : v < 0 ? "neg" : "";
+    return `<span class="${cls}">${v < 0 ? "&minus;" : v > 0 ? "+" : ""}$${esc(Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}</span>`;
+  }
+
+  function fmtPctCell(v) {
+    if (v == null) return '<span class="muted-dash">&ndash;</span>';
+    return `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${v > 0 ? "+" : ""}${esc(fmtNum(v))}%</span>`;
+  }
+
+  function renderPositions() {
+    const tabCount = document.getElementById("positionsTabCount");
+    const open = state.positions.filter((p) => !p.sold_on);
+    const sold = state.positions.filter((p) => p.sold_on);
+    if (tabCount) tabCount.textContent = open.length ? String(open.length) : "";
+    const bento = document.getElementById("positionsBento");
+    const openTable = document.getElementById("openPositionsTable");
+    const soldTable = document.getElementById("closedPositionsTable");
+    if (!bento || !openTable || !soldTable) return;
+
+    const om = open.map((p) => [p, positionMetrics(p)]);
+    const sm = sold.map((p) => [p, positionMetrics(p)]);
+    const sum = (arr, f) => arr.reduce((a, x) => a + (f(x) ?? 0), 0);
+    const openUsdKnown = om.filter(([, m]) => m.pnlUsd != null);
+    const openR = om.filter(([, m]) => m.r != null);
+    const soldR = sm.filter(([, m]) => m.r != null);
+    const wins = sm.filter(([, m]) => (m.pnlPct ?? 0) > 0).length;
+    const warn = om.filter(([, m]) => ["AT_STOP", "BELOW_BREAKOUT"].includes(m.status)).length;
+    const signedR = (v) => `${v > 0 ? "+" : ""}${fmtNum(v)}R`;
+    const priced = om.filter(([, m]) => m.pnlPct != null);
+    const avgPct = priced.length ? sum(priced, ([, m]) => m.pnlPct) / priced.length : null;
+    const cards = [
+      { label: "Open Positions", val: String(open.length), tag: "MINE", bg: "bg-coral", cls: "", sub: warn ? `${warn} at stop or below breakout` : "None at stop or below breakout" },
+      { label: "Open P/L", val: openUsdKnown.length ? null : avgPct != null ? `${avgPct > 0 ? "+" : ""}${fmtNum(avgPct)}%` : "-", html: openUsdKnown.length ? fmtUsd(sum(openUsdKnown, ([, m]) => m.pnlUsd)) : null, tag: "OPEN", bg: "bg-yellow", cls: "", sub: openUsdKnown.length ? `${openUsdKnown.length} of ${open.length} with share counts` : "Average % (add shares for $)" },
+      { label: "Open R", val: openR.length ? signedR(sum(openR, ([, m]) => m.r)) : "-", tag: "R", bg: "bg-cyan", cls: sum(openR, ([, m]) => m.r) >= 0 ? "pos" : "neg", sub: "Summed over positions with a stop" },
+      { label: "Sold", val: soldR.length ? signedR(sum(soldR, ([, m]) => m.r)) : sold.length ? String(sold.length) : "-", tag: "DONE", bg: "bg-mint", cls: sum(soldR, ([, m]) => m.r) >= 0 ? "pos" : "neg", sub: sold.length ? `${sold.length} sold · ${wins} at a profit${sm.some(([, m]) => m.pnlUsd != null) ? ` · ${sum(sm, ([, m]) => m.pnlUsd) >= 0 ? "+" : "-"}$${Math.abs(sum(sm, ([, m]) => m.pnlUsd)).toFixed(2)}` : ""}` : "Nothing sold yet" },
+    ];
+    bento.innerHTML = cards
+      .map((c) => `
+      <div class="bento-cell outcome-tile">
+        <div class="bento-cell-top"><span class="bento-label">${esc(c.label)}</span><span class="bento-tag ${c.bg}">${esc(c.tag)}</span></div>
+        <div class="bento-val ${c.cls}">${c.html != null ? c.html : esc(c.val)}</div>
+        <div class="bento-sub">${esc(c.sub || "")}</div>
+      </div>`)
+      .join("");
+
+    const dash = '<span class="muted-dash">&ndash;</span>';
+    const num = (v) => (v == null || v === "" ? dash : esc(fmtNum(v)));
+    const actions = (p, sell) => `<span class="pos-actions">${sell ? `<button type="button" class="btn-sm" data-pos-action="sell" data-pos-id="${esc(p.id)}">Sell</button>` : ""}<button type="button" class="btn-sm" data-pos-action="edit" data-pos-id="${esc(p.id)}">Edit</button><button type="button" class="btn-sm btn-ghost" data-pos-action="remove" data-pos-id="${esc(p.id)}" aria-label="Remove ${esc(p.symbol)}">Remove</button></span>`;
+    const symCell = (p) => `<span class="sym-cell"><strong>${esc(p.symbol)}</strong>${p.tf ? ` <span class="muted">${esc(String(p.tf).toUpperCase())}</span>` : ""}${p.sold_on ? "" : earningsBadgeHtml(earningsFor(p.symbol))}</span>${p.note ? `<div class="cell-sub">${esc(p.note)}</div>` : ""}`;
+
+    if (!open.length) {
+      openTable.innerHTML = `<tbody><tr><td class="empty-row"><div class="empty-state-box"><strong>No open positions</strong><div>Press <b>I bought</b> on an open trade in Track Record, <b>I bought this</b> on a chart, or <b>Add position</b> above.</div></div></td></tr></tbody>`;
+    } else {
+      const rows = om
+        .sort((a, b) => String(b[0].bought_on).localeCompare(String(a[0].bought_on)))
+        .map(([p, m]) => {
+          const [cls, label] = POSITION_STATUS[m.status];
+          return `<tr data-symbol="${esc(p.symbol)}">
+            <td>${symCell(p)}</td>
+            <td>${esc(p.bought_on || "")}</td>
+            <td>${num(p.buy_price)}</td>
+            <td>${p.shares != null ? esc(p.shares) : dash}</td>
+            <td>${num(p.stop)}</td>
+            <td>${num(p.target)}</td>
+            <td>${num(m.price)}${m.priceTime ? `<div class="cell-sub">${esc(fmtSignalTime(m.priceTime))}</div>` : ""}</td>
+            <td>${fmtPctCell(m.pnlPct)}</td>
+            <td>${fmtUsd(m.pnlUsd)}</td>
+            <td>${fmtR(m.r != null ? Math.round(m.r * 100) / 100 : null)}</td>
+            <td><span class="tag ${cls}">${esc(label)}</span></td>
+            <td>${actions(p, true)}</td>
+          </tr>`;
+        })
+        .join("");
+      openTable.innerHTML = `<thead><tr><th>Stock</th><th>Bought</th><th>Price</th><th>Shares</th><th>Stop</th><th>Target</th><th>Last</th><th>P/L %</th><th>P/L $</th><th>R</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody>`;
+    }
+    const openCards = document.getElementById("openPositionsCards");
+    if (openCards) {
+      openCards.innerHTML = !open.length
+        ? `<div class="empty-state-box"><strong>No open positions</strong><div>Press <b>I bought</b> on an open trade in Track Record, <b>I bought this</b> on a chart, or <b>Add position</b> above.</div></div>`
+        : om.map(([p, m]) => {
+          const [cls, label] = POSITION_STATUS[m.status];
+          return `<div class="m-card" data-symbol="${esc(p.symbol)}">
+            <div class="m-card-top"><div>${symCell(p)}</div><span class="tag ${cls}">${esc(label)}</span></div>
+            <div class="m-card-grid">
+              <div class="m-kv"><span>Bought</span>${num(p.buy_price)} <span class="cell-sub">${esc(p.bought_on || "")}</span></div>
+              <div class="m-kv"><span>Last</span>${num(m.price)}</div>
+              <div class="m-kv"><span>P/L</span>${fmtPctCell(m.pnlPct)}${m.pnlUsd != null ? ` ${fmtUsd(m.pnlUsd)}` : ""}</div>
+              <div class="m-kv"><span>Stop</span>${num(p.stop)}</div>
+              <div class="m-kv"><span>Target</span>${num(p.target)}</div>
+              <div class="m-kv"><span>R</span>${fmtR(m.r != null ? Math.round(m.r * 100) / 100 : null)}</div>
+            </div>
+            <div class="m-card-foot"><div>${p.shares != null ? `${esc(p.shares)} shares` : ""}</div>${actions(p, true)}</div>
+          </div>`;
+        }).join("");
+    }
+
+    if (!sold.length) {
+      soldTable.innerHTML = `<tbody><tr><td class="empty-row"><div class="empty-state-box">Positions you mark as sold show up here with their result.</div></td></tr></tbody>`;
+    } else {
+      const rows = sm
+        .sort((a, b) => String(b[0].sold_on).localeCompare(String(a[0].sold_on)))
+        .map(([p, m]) => `<tr data-symbol="${esc(p.symbol)}">
+            <td>${symCell(p)}</td>
+            <td>${esc(p.bought_on || "")}</td>
+            <td>${esc(p.sold_on || "")}</td>
+            <td>${num(p.buy_price)}</td>
+            <td>${num(p.sell_price)}</td>
+            <td>${p.shares != null ? esc(p.shares) : dash}</td>
+            <td>${fmtPctCell(m.pnlPct)}</td>
+            <td>${fmtUsd(m.pnlUsd)}</td>
+            <td>${fmtR(m.r != null ? Math.round(m.r * 100) / 100 : null)}</td>
+            <td>${actions(p, false)}</td>
+          </tr>`)
+        .join("");
+      soldTable.innerHTML = `<thead><tr><th>Stock</th><th>Bought</th><th>Sold</th><th>Buy</th><th>Sell</th><th>Shares</th><th>P/L %</th><th>P/L $</th><th>R</th><th></th></tr></thead><tbody>${rows}</tbody>`;
+    }
+    const soldCards = document.getElementById("closedPositionsCards");
+    if (soldCards) {
+      soldCards.innerHTML = !sold.length
+        ? `<div class="empty-state-box">Positions you mark as sold show up here with their result.</div>`
+        : sm.map(([p, m]) => `<div class="m-card" data-symbol="${esc(p.symbol)}">
+            <div class="m-card-top"><div>${symCell(p)}</div>${fmtR(m.r != null ? Math.round(m.r * 100) / 100 : null)}</div>
+            <div class="m-card-grid">
+              <div class="m-kv"><span>Bought</span>${num(p.buy_price)} <span class="cell-sub">${esc(p.bought_on || "")}</span></div>
+              <div class="m-kv"><span>Sold</span>${num(p.sell_price)} <span class="cell-sub">${esc(p.sold_on || "")}</span></div>
+              <div class="m-kv"><span>P/L</span>${fmtPctCell(m.pnlPct)}${m.pnlUsd != null ? ` ${fmtUsd(m.pnlUsd)}` : ""}</div>
+            </div>
+            <div class="m-card-foot"><div></div>${actions(p, false)}</div>
+          </div>`).join("");
+    }
+  }
+
+  // Dialog: mode "buy" (new), "edit" (existing), "sell" (mark sold)
+  let positionDialogCtx = null;
+
+  function openPositionDialog(mode, data) {
+    const dlg = document.getElementById("positionDialog");
+    const form = document.getElementById("positionForm");
+    if (!dlg || !form) return;
+    positionDialogCtx = { mode, data };
+    const f = form.elements;
+    const d = data || {};
+    const set = (name, v) => { if (f[name]) f[name].value = v == null ? "" : String(v); };
+    ["symbol", "bought_on", "buy_price", "shares", "stop", "target", "note", "sold_on", "sell_price"].forEach((k) => set(k, d[k]));
+    if (!d.bought_on) set("bought_on", todayIso());
+    const selling = mode === "sell";
+    document.getElementById("positionBuyFields").classList.toggle("hidden", selling);
+    document.getElementById("positionSellFields").classList.toggle("hidden", !selling && !(mode === "edit" && d.sold_on));
+    if (selling) {
+      set("sold_on", d.sold_on || todayIso());
+      const lp = lastPriceFor(d.symbol);
+      set("sell_price", d.sell_price != null ? d.sell_price : lp ? lp.price : "");
+    }
+    f.symbol.readOnly = mode !== "buy" || !!d.trade_id;
+    document.getElementById("positionDialogTitle").textContent = selling ? `Sell ${d.symbol}` : mode === "edit" ? `Edit ${d.symbol}` : d.symbol ? `I bought ${d.symbol}` : "Add position";
+    document.getElementById("positionDialogSub").textContent = selling
+      ? "Enter the price you sold at. The result moves to Sold."
+      : d.trade_id && mode === "buy"
+        ? "Filled in from the trade plan. Change anything to match what you actually did."
+        : "Saved in this browser only.";
+    document.getElementById("positionFormError").textContent = "";
+    if (typeof dlg.showModal === "function") dlg.showModal();
+    else dlg.setAttribute("open", "");
+    (selling ? f.sell_price : mode === "buy" && d.symbol ? f.buy_price : f.symbol).focus();
+  }
+
+  function closePositionDialog() {
+    const dlg = document.getElementById("positionDialog");
+    if (dlg && dlg.open) dlg.close();
+    positionDialogCtx = null;
+  }
+
+  function submitPositionDialog() {
+    const ctx = positionDialogCtx;
+    const form = document.getElementById("positionForm");
+    const errEl = document.getElementById("positionFormError");
+    if (!ctx || !form) return;
+    const f = form.elements;
+    const err = (msg) => { errEl.textContent = msg; return false; };
+    if (ctx.mode === "sell") {
+      const sp = numOrNull(f.sell_price.value);
+      if (!(sp > 0)) return err("Enter the price you sold at.");
+      if (!f.sold_on.value) return err("Enter the date you sold.");
+      const p = state.positions.find((x) => x.id === ctx.data.id);
+      if (p) Object.assign(p, { sell_price: sp, sold_on: f.sold_on.value });
+    } else {
+      const sym = String(f.symbol.value || "").trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, "");
+      const buy = numOrNull(f.buy_price.value);
+      const stop = numOrNull(f.stop.value);
+      const target = numOrNull(f.target.value);
+      const shares = numOrNull(f.shares.value);
+      if (!sym) return err("Enter the stock symbol.");
+      if (!(buy > 0)) return err("Enter the price you paid.");
+      if (!f.bought_on.value) return err("Enter the date you bought.");
+      if (stop != null && stop >= buy) return err("The stop should be below the price you paid.");
+      if (target != null && target <= buy) return err("The target should be above the price you paid.");
+      if (shares != null && shares < 0) return err("Shares can't be negative.");
+      const fields = { symbol: sym, buy_price: buy, bought_on: f.bought_on.value, shares, stop, target, note: String(f.note.value || "").trim() };
+      if (ctx.mode === "edit") {
+        const p = state.positions.find((x) => x.id === ctx.data.id);
+        if (p) {
+          Object.assign(p, fields);
+          if (p.sold_on) {
+            const sp = numOrNull(f.sell_price.value);
+            if (sp > 0) p.sell_price = sp;
+            if (f.sold_on.value) p.sold_on = f.sold_on.value;
+          }
+        }
+      } else {
+        state.positions.push(Object.assign({
+          id: `${sym}-${Date.now().toString(36)}`,
+          trade_id: ctx.data && ctx.data.trade_id ? ctx.data.trade_id : null,
+          tf: ctx.data && ctx.data.tf ? ctx.data.tf : null,
+          breakout_level: ctx.data && ctx.data.breakout_level != null ? ctx.data.breakout_level : null,
+          created_at: new Date().toISOString(),
+          sold_on: null,
+          sell_price: null,
+        }, fields));
+      }
+    }
+    savePositions();
+    closePositionDialog();
+    renderPositions();
+    renderOutcomesView();
+    return true;
+  }
+
+  function prefillFromTrade(t) {
+    const buy = t.entry_price != null ? t.entry_price : t.last_price != null ? t.last_price : t.signal_close;
+    return {
+      symbol: t.symbol,
+      trade_id: t.id,
+      tf: t.trigger_tf,
+      buy_price: buy,
+      stop: t.stop,
+      target: t.target != null ? t.target : (buy != null && t.stop != null && buy > t.stop ? Math.round((buy + 2 * (buy - t.stop)) * 100) / 100 : null),
+      breakout_level: t.breakout_level,
+    };
+  }
+
+  function prefillForSymbol(sym) {
+    const S = String(sym || "").toUpperCase();
+    const sm = state.summary || {};
+    const t = ((sm.trades && sm.trades.items) || []).find((x) => x.symbol === S && ["PENDING", "OPEN"].includes(x.status));
+    if (t) return prefillFromTrade(t);
+    const tfs = [state.chartTf, "1h", "1d", "1w"].filter((v, i, a) => v && a.indexOf(v) === i);
+    for (const tf of tfs) {
+      const g = (sm.results || {})[tf] || {};
+      for (const k of ["breakouts", "watchlist", "near_misses"]) {
+        const r = (g[k] || []).find((x) => x.symbol === S);
+        if (r) return { symbol: S, tf, buy_price: r.close, stop: r.stop, target: r.target_2r, breakout_level: r.breakout_level };
+      }
+    }
+    const lp = lastPriceFor(S);
+    return { symbol: S, buy_price: lp ? lp.price : null };
+  }
+
+  function exportPositions() {
+    const blob = new Blob([JSON.stringify({ app: "tight-coil-us", version: 1, exported_at: new Date().toISOString(), positions: state.positions }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `tightcoil-positions-${todayIso()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  function importPositions(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result || ""));
+        const list = Array.isArray(data) ? data : data && Array.isArray(data.positions) ? data.positions : null;
+        if (!list) throw new Error("no positions in file");
+        const clean = list.filter((p) => p && typeof p.symbol === "string" && Number(p.buy_price) > 0).map((p) => ({
+          id: String(p.id || `${p.symbol}-${Math.random().toString(36).slice(2, 8)}`),
+          symbol: String(p.symbol).toUpperCase().replace(/[^A-Z0-9.\-]/g, ""),
+          trade_id: p.trade_id ? String(p.trade_id) : null,
+          tf: p.tf ? String(p.tf) : null,
+          bought_on: String(p.bought_on || "").slice(0, 10),
+          buy_price: Number(p.buy_price),
+          shares: numOrNull(p.shares),
+          stop: numOrNull(p.stop),
+          target: numOrNull(p.target),
+          breakout_level: numOrNull(p.breakout_level),
+          note: String(p.note || "").slice(0, 140),
+          created_at: p.created_at || null,
+          sold_on: p.sold_on ? String(p.sold_on).slice(0, 10) : null,
+          sell_price: numOrNull(p.sell_price),
+        }));
+        const byId = new Map(state.positions.map((p) => [p.id, p]));
+        clean.forEach((p) => byId.set(p.id, p));
+        state.positions = Array.from(byId.values());
+        savePositions();
+        renderPositions();
+        renderOutcomesView();
+        window.alert(`Imported ${clean.length} position${clean.length === 1 ? "" : "s"}.`);
+      } catch (e) {
+        window.alert(`Couldn't import that file (${e.message}).`);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function checkPositionNotifications(fireAlerts) {
+    const events = new Map();
+    for (const p of state.positions) {
+      if (p.sold_on) continue;
+      const m = positionMetrics(p);
+      if (["AT_STOP", "AT_TARGET", "BELOW_BREAKOUT"].includes(m.status)) events.set(`${p.id}|${m.status}`, [p, m]);
+    }
+    let prev = null;
+    try { prev = JSON.parse(localStorage.getItem(SEEN_POSITION_KEY) || "null"); } catch (e) {}
+    try { localStorage.setItem(SEEN_POSITION_KEY, JSON.stringify(Array.from(events.keys()))); } catch (e) {}
+    if (!Array.isArray(prev)) return;
+    const prevSet = new Set(prev);
+    const fresh = Array.from(events.entries()).filter(([k]) => !prevSet.has(k)).map(([, v]) => v);
+    if (!fireAlerts || !state.notifyEnabled || !fresh.length || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const body = fresh.slice(0, 4).map(([p, m]) => `${p.symbol} ${POSITION_STATUS[m.status][1].toLowerCase()} (${fmtNum(m.price)})`).join(", ");
+    new Notification(`Tight-Coil: your position${fresh.length === 1 ? "" : "s"}`, { body });
+  }
+
+  function wirePositions() {
+    // Capture phase so row click handlers (open chart) don't also fire.
+    document.addEventListener("click", (e) => {
+      const buy = e.target.closest("[data-buy-trade]");
+      const go = e.target.closest("[data-goto-positions]");
+      const act = e.target.closest("[data-pos-action]");
+      if (!buy && !go && !act) return;
+      e.stopPropagation();
+      e.preventDefault();
+      if (buy) {
+        const t = (((state.summary || {}).trades || {}).items || []).find((x) => x.id === buy.getAttribute("data-buy-trade"));
+        if (t) openPositionDialog("buy", prefillFromTrade(t));
+      } else if (go) {
+        setNavActive("positions");
+        switchView("positions");
+      } else {
+        const p = state.positions.find((x) => x.id === act.getAttribute("data-pos-id"));
+        if (!p) return;
+        const a = act.getAttribute("data-pos-action");
+        if (a === "sell") openPositionDialog("sell", p);
+        else if (a === "edit") openPositionDialog("edit", p);
+        else if (a === "remove" && window.confirm(`Remove ${p.symbol} from My Positions? This can't be undone (export first if unsure).`)) {
+          state.positions = state.positions.filter((x) => x.id !== p.id);
+          savePositions();
+          renderPositions();
+          renderOutcomesView();
+        }
+      }
+    }, true);
+
+    document.getElementById("positionForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitPositionDialog();
+    });
+    document.getElementById("positionDialogCancel")?.addEventListener("click", closePositionDialog);
+    document.getElementById("positionDialogClose")?.addEventListener("click", closePositionDialog);
+    document.getElementById("positionDialog")?.addEventListener("close", () => { positionDialogCtx = null; });
+    document.getElementById("addPositionBtn")?.addEventListener("click", () => openPositionDialog("buy", {}));
+    document.getElementById("buyFromChartBtn")?.addEventListener("click", () => {
+      if (!state.selectedSymbol) return;
+      const held = openPositionFor(state.selectedSymbol);
+      if (held) openPositionDialog("edit", held);
+      else openPositionDialog("buy", prefillForSymbol(state.selectedSymbol));
+    });
+    document.getElementById("exportPositionsBtn")?.addEventListener("click", exportPositions);
+    const fileIn = document.getElementById("importPositionsFile");
+    document.getElementById("importPositionsBtn")?.addEventListener("click", () => fileIn && fileIn.click());
+    fileIn?.addEventListener("change", () => {
+      if (fileIn.files && fileIn.files[0]) importPositions(fileIn.files[0]);
+      fileIn.value = "";
+    });
+    window.addEventListener("storage", (e) => {
+      if (e.key === POSITIONS_KEY) { loadPositions(); renderPositions(); }
+    });
   }
 
   // ---- Navigation & Synced Filters ----
@@ -2096,7 +2645,7 @@
   }
 
   function switchView(viewName, scrollTargetId) {
-    const view = (viewName === "signals" || viewName === "outcomes") ? viewName : "scanner";
+    const view = ["signals", "outcomes", "positions"].includes(viewName) ? viewName : "scanner";
     document.querySelectorAll("#viewTabs .view-tab").forEach((b) => {
       const active = b.getAttribute("data-view") === view;
       b.classList.toggle("active", active);
@@ -2105,10 +2654,12 @@
     document.getElementById("scannerView").classList.toggle("hidden", view !== "scanner");
     document.getElementById("signalsView").classList.toggle("hidden", view !== "signals");
     document.getElementById("outcomesView")?.classList.toggle("hidden", view !== "outcomes");
+    document.getElementById("positionsView")?.classList.toggle("hidden", view !== "positions");
+    if (view === "positions") renderPositions();
 
     const crumbSection = document.getElementById("breadcrumbSection");
     if (crumbSection) {
-      const labelMap = { scanner: "Scanner", signals: "Signals Log", outcomes: "Track Record", watchlist: "Watchlist", nearmisses: "Near Misses" };
+      const labelMap = { scanner: "Scanner", signals: "Signals Log", outcomes: "Track Record", positions: "My Positions", watchlist: "Watchlist", nearmisses: "Near Misses" };
       crumbSection.textContent = labelMap[scrollTargetId || view] || "Scanner";
     }
 
@@ -2132,11 +2683,12 @@
     setNavActive(nav);
     if (nav === "signals") switchView("signals", "signals");
     else if (nav === "outcomes") switchView("outcomes");
+    else if (nav === "positions") switchView("positions");
     else switchView("scanner", nav === "scanner" ? null : nav);
   }
 
   function enhanceTabs() {
-    const panels = { scanner: "scannerView", signals: "signalsView", outcomes: "outcomesView" };
+    const panels = { scanner: "scannerView", signals: "signalsView", outcomes: "outcomesView", positions: "positionsView" };
     document.querySelectorAll("#viewTabs .view-tab").forEach((b) => {
       const v = b.getAttribute("data-view");
       const panel = document.getElementById(panels[v]);
@@ -2500,7 +3052,7 @@
       const sym = p.get("sym");
       if (sym) state.selectedSymbol = sym.trim().toUpperCase();
       const view = p.get("view");
-      if (view === "signals" || view === "outcomes") {
+      if (view === "signals" || view === "outcomes" || view === "positions") {
         setNavActive(view);
         switchView(view);
       }
@@ -2702,12 +3254,14 @@
   async function init() {
     loadPosInputs();
     loadStarred();
+    loadPositions();
     try {
       state.notifyEnabled = localStorage.getItem(NOTIFY_STORAGE_KEY) === "on" && typeof Notification !== "undefined" && Notification.permission === "granted";
     } catch (e) {}
     syncNotifyBtn();
     applyTheme(readSavedTheme(), false);
     wireControls();
+    wirePositions();
     enhanceTabs();
     applyUrlParams();
     renderChartLegend();

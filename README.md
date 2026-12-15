@@ -151,9 +151,27 @@ Every breakout the site reports becomes a tracked trade in `trades_ledger.json` 
 - The first run back-fills the ledger from recent logged breakouts that still re-qualify on current data.
 - **Results by setup:** win rate, average R, total R and best R grouped by timeframe, readiness score, relative volume
   at trigger, coil (tight/wide), sector and universe, shown under *Results by Setup* on the Track Record tab.
+- **Market and earnings at trigger:** each new trade also records the market check state and whether earnings were
+  due within 7 days, so *Results by Setup* can show whether those matter.
 - **Running total of R:** every closed trade in the order it closed, adding up its R, with a dashed end point that
   counts open trades as if they closed now. Filter by timeframe; hover a point for the trade. Shown under
   *Running Total of R* on the Track Record tab.
+
+### Market check, earnings and My Positions
+
+- **Market check** (banner above the view tabs): SPY and QQQ against their 50- and 200-day averages, breadth (share
+  of scanned stocks above their 21-day EMA) and how many breakouts are firing. *Healthy* = SPY above both averages
+  and breadth at least 50%; *Weak* = SPY below its 200-day, or below its 50-day with breadth under 40%; otherwise
+  *Caution*.
+- **Earnings warning:** upcoming earnings come from Nasdaq's public earnings calendar (one request per weekday for
+  the next ~2 weeks, cached per day in `cache/earnings_calendar.json`). Stocks and open trades reporting within 7
+  days get an *Earnings Nd* badge (BMO = before the open, AMC = after the close). If Nasdaq can't be reached, the
+  exporter falls back to per-symbol Yahoo lookups, which do not work on GitHub-hosted runners.
+- **My Positions:** press *I bought* on an open trade, *I bought this* on a chart, or *Add position*, and enter your
+  real price, date, shares, stop and target. The site tracks each one against the latest scanned price (Holding,
+  Below breakout, At or below stop, Target reached) and moves it to *Sold* when you record the sale. Positions live
+  only in that browser's local storage; use *Export* / *Import* (a JSON file) to move them between devices.
+  Browser notifications, when turned on, also fire when a position reaches its stop or target.
 
 The site logs its breakouts to `site_signals_log.csv`. The local dashboard and `screener.py` write `signals_log.csv`,
 which is git-ignored, so local scans never mix into the site's results.

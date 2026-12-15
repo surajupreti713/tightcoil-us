@@ -2098,3 +2098,70 @@ def test_resolve_sectors_prefers_bundled_map_over_cached_failures(tmp_path):
     out = export_site._resolve_sectors([sym, "ZZZTEST"], cache_dir, provider=object())
     assert out[sym] == bundled[sym]
     assert out["ZZZTEST"] == "Energy"
+
+
+def test_nasdaq_earnings_calendar_parses_and_caches(tmp_path):
+    import datetime as dt
+    import export_site as es
+
+    calls = []
+
+    def fake(url):
+        calls.append(url)
+        if url.endswith("2026-12-15"):
+            return {"data": {"rows": [{"symbol": "MU", "time": "time-after-hours"},
+                                      {"symbol": "BRK/B", "time": "time-pre-market"}]}}
+        if url.endswith("2026-12-17"):
+            return {"data": {"rows": [{"symbol": "MU", "time": "time-pre-market"},
+                                      {"symbol": "ACN", "time": "time-not-supplied"}]}}
+        return {"data": None}
+
+    today = dt.date(2026, 12, 14)  # Monday
+    cal = es._fetch_nasdaq_earnings_calendar(today, tmp_path, days_ahead=9, fetch_json=fake)
+    assert cal["MU"] == {"date": "2026-12-15", "time": "AMC"}  # earliest date wins
+    assert cal["BRK.B"]["time"] == "BMO" and cal["ACN"]["time"] is None
+    assert len(calls) == 8  # weekdays only
+    # Second call the same day reads the cache
+    assert es._fetch_nasdaq_earnings_calendar(today, tmp_path, fetch_json=lambda u: 1 / 0) == cal
+    within = es._earnings_within(cal, ["MU", "ACN", "AAPL"], today, warn_days=2)
+    assert within == {"MU": {"date": "2026-12-15", "days": 1, "time": "AMC"}}
+
+
+def test_nasdaq_earnings_calendar_returns_none_when_unreachable():
+    import datetime as dt
+    import export_site as es
+
+    def boom(url):
+        raise RuntimeError("blocked")
+
+    assert es._fetch_nasdaq_earnings_calendar(dt.date(2026, 12, 14), None, fetch_json=boom) is None
+
+
+def test_market_state_rules():
+    import export_site as es
+
+    up = {"above_sma50": True, "above_sma200": True}
+    assert es.market_state(up, 62.0) == "HEALTHY"
+    assert es.market_state(up, 45.0) == "CAUTION"
+    assert es.market_state({"above_sma50": False, "above_sma200": True}, 55.0) == "CAUTION"
+    assert es.market_state({"above_sma50": False, "above_sma200": True}, 35.0) == "WEAK"
+    assert es.market_state({"above_sma50": True, "above_sma200": False}, 70.0) == "WEAK"
+    assert es.market_state(None, 50.0) is None
+
+
+def test_trade_ledger_breakdowns_by_market_and_earnings():
+    import trade_ledger as tl
+
+    def t(status, r, **kw):
+        base = {"status": status, "r_multiple": r, "mfe_r": 0.5, "trigger_tf": "1d"}
+        base.update(kw)
+        return base
+
+    trades = [
+        t("TARGET", 2.0, market_state="HEALTHY", earnings_days=None, earnings_checked=True),
+        t("FAILED", -0.5, market_state="WEAK", earnings_days=3, earnings_checked=True),
+        t("STOPPED", -1.0),
+    ]
+    bd = tl.compute_stats(trades)["breakdowns"]
+    assert [g["group"] for g in bd["market"]["groups"]] == ["Healthy", "Weak", "n/a"]
+    assert [g["group"] for g in bd["earnings"]["groups"]] == ["Within 7 days", "None within 7 days", "n/a"]

@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261214us" />
+  <link rel="stylesheet" href="style.css?v=20261215us" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -88,6 +88,10 @@
           <button type="button" class="nav-item" data-nav="outcomes">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
             <span>Track Record</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="positions">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+            <span>My Positions</span>
           </button>
         </div>
 
@@ -299,6 +303,9 @@
             </div>
           </section>
 
+          <!-- Market Check -->
+          <section class="market-check hidden" id="marketCheck" aria-label="Market check"></section>
+
           <!-- Sector Rotation Heat Strip -->
           <section class="sector-strip hidden" id="sectorStrip" aria-label="Sector filter"></section>
 
@@ -307,6 +314,7 @@
             <button type="button" class="press view-tab active" data-view="scanner" role="tab" aria-selected="true">Scanner Tables</button>
             <button type="button" class="press view-tab" data-view="signals" role="tab" aria-selected="false">Triggered Signals Log</button>
             <button type="button" class="press view-tab" data-view="outcomes" role="tab" aria-selected="false">Track Record</button>
+            <button type="button" class="press view-tab" data-view="positions" role="tab" aria-selected="false">My Positions <span class="view-tab-count" id="positionsTabCount"></span></button>
           </div>
 
           <div id="scannerView" class="sections-stack">
@@ -525,11 +533,13 @@
                     <button type="button" class="seg-btn" data-bdim="coil">Coil</button>
                     <button type="button" class="seg-btn" data-bdim="sector">Sector</button>
                     <button type="button" class="seg-btn" data-bdim="universe">Universe</button>
+                    <button type="button" class="seg-btn" data-bdim="market">Market</button>
+                    <button type="button" class="seg-btn" data-bdim="earnings">Earnings</button>
                   </div>
                 </div>
               </div>
               <div class="card-frame">
-                <div class="table-scroll">
+                <div class="table-scroll keep-mobile">
                   <table class="data-table" id="breakdownTable">
                     <tbody><tr><td><div class="skeleton skeleton-row"></div></td></tr></tbody>
                   </table>
@@ -540,11 +550,51 @@
                 <span class="label-mono">Multi-Horizon Summary (+1 / +3 / +5 / +10 Bars)</span>
               </div>
               <div class="card-frame">
-                <div class="table-scroll">
+                <div class="table-scroll keep-mobile">
                   <table class="data-table" id="outcomesTable">
                     <tbody><tr><td><div class="skeleton skeleton-row"></div></td></tr></tbody>
                   </table>
                 </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- MY POSITIONS (saved in this browser only) -->
+          <div id="positionsView" class="sections-stack hidden">
+            <section class="sec-block" id="positionsCard">
+              <header class="sec-head">
+                <div class="sec-title-col">
+                  <p class="sec-eyebrow"><span class="idx-chip bg-coral">MINE</span>What You Actually Bought</p>
+                  <h2>My Positions</h2>
+                  <p class="sec-sub">Record a buy at your real price and the site tracks it against your stop and target. Saved in this browser only: use Export and Import to move them to another device.</p>
+                </div>
+                <span class="sec-rule" aria-hidden="true"></span>
+                <div class="sec-meta-right">
+                  <div class="card-actions">
+                    <button type="button" class="press btn-sm btn-buy" id="addPositionBtn">Add position</button>
+                    <button type="button" class="press btn-sm" id="exportPositionsBtn">Export</button>
+                    <button type="button" class="press btn-sm" id="importPositionsBtn">Import</button>
+                    <input type="file" id="importPositionsFile" accept="application/json,.json" hidden />
+                  </div>
+                </div>
+              </header>
+
+              <div class="outcomes-bento-grid" id="positionsBento"></div>
+
+              <div class="forward-sub-head"><span class="label-mono">Open</span></div>
+              <div class="card-frame">
+                <div class="table-scroll">
+                  <table class="data-table" id="openPositionsTable"></table>
+                </div>
+                <div class="mobile-cards" id="openPositionsCards"></div>
+              </div>
+
+              <div class="forward-sub-head"><span class="label-mono">Sold</span></div>
+              <div class="card-frame">
+                <div class="table-scroll">
+                  <table class="data-table" id="closedPositionsTable"></table>
+                </div>
+                <div class="mobile-cards" id="closedPositionsCards"></div>
               </div>
             </section>
           </div>
@@ -568,6 +618,7 @@
                   <button type="button" class="seg-btn" data-ctf="1d">1D</button>
                   <button type="button" class="seg-btn" data-ctf="1h">1H</button>
                 </div>
+                <button type="button" class="press btn-sm btn-buy" id="buyFromChartBtn" title="Record that you bought this stock (saved in this browser)">I bought this</button>
                 <button type="button" class="press btn-sm" id="shotBtn" title="Download PNG chart screenshot">Export PNG</button>
                 <button type="button" class="press btn-sm share-card-btn" id="shareCardBtn" title="Download setup card PNG">Share Card</button>
                 <button type="button" class="press btn-sm" id="copyLinkBtn" title="Copy shareable link to this stock &amp; filters">Copy Link</button>
@@ -672,6 +723,35 @@
     <p id="termPopoverBody"></p>
   </div>
 
+  <!-- Position entry / sell dialog -->
+  <dialog id="positionDialog" class="pos-dialog" aria-labelledby="positionDialogTitle">
+    <form method="dialog" id="positionForm" novalidate>
+      <div class="pos-dialog-head">
+        <h2 id="positionDialogTitle">I bought this</h2>
+        <button type="button" class="btn-icon" id="positionDialogClose" aria-label="Close">&times;</button>
+      </div>
+      <p class="pos-dialog-sub" id="positionDialogSub"></p>
+      <div class="pos-form-grid" id="positionBuyFields">
+        <label>Stock<input type="text" name="symbol" required autocomplete="off" spellcheck="false" /></label>
+        <label>Bought on<input type="date" name="bought_on" required /></label>
+        <label>Price paid<input type="number" name="buy_price" step="0.01" min="0" required inputmode="decimal" /></label>
+        <label><span>Shares <span class="opt">optional</span></span><input type="number" name="shares" step="any" min="0" inputmode="decimal" /></label>
+        <label>Stop<input type="number" name="stop" step="0.01" min="0" inputmode="decimal" /></label>
+        <label>Target<input type="number" name="target" step="0.01" min="0" inputmode="decimal" /></label>
+        <label class="span-2"><span>Note <span class="opt">optional</span></span><input type="text" name="note" maxlength="140" autocomplete="off" /></label>
+      </div>
+      <div class="pos-form-grid hidden" id="positionSellFields">
+        <label>Sold on<input type="date" name="sold_on" /></label>
+        <label>Sell price<input type="number" name="sell_price" step="0.01" min="0" inputmode="decimal" /></label>
+      </div>
+      <p class="pos-form-error" id="positionFormError" role="alert"></p>
+      <div class="pos-dialog-actions">
+        <button type="button" class="press btn-sm" id="positionDialogCancel">Cancel</button>
+        <button type="submit" class="press btn-sm btn-buy" id="positionDialogSave">Save</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Chart Slide-Over Drawer Backdrop -->
   <div id="chartDrawerBackdrop" class="chart-drawer-backdrop hidden" aria-hidden="true"></div>
 
@@ -685,6 +765,6 @@
     <div id="drawerBody" class="drawer-body"></div>
   </aside>
 
-  <script src="app.js?v=20261214us"></script>
+  <script src="app.js?v=20261215us"></script>
 </body>
 </html>
