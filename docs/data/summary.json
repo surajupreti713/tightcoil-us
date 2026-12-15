@@ -1,7 +1,7 @@
 {
-  "generated_at_et": "2026-12-14 19:29 ET",
-  "generated_at_utc": "2026-12-15T00:29:40Z",
-  "generated_iso": "2026-12-14T19:29:40.200114-05:00",
+  "generated_at_et": "2026-12-14 19:43 ET",
+  "generated_at_utc": "2026-12-15T00:43:01Z",
+  "generated_iso": "2026-12-14T19:43:01.780996-05:00",
   "daily_summary_date": "2026-12-14",
   "market_open": false,
   "is_holiday": false,
@@ -30,7 +30,7 @@
   ],
   "chart_symbols": 119,
   "error_count": 304,
-  "scan_elapsed_s": 222.69,
+  "scan_elapsed_s": 221.06,
   "sector_counts": [
     {
       "sector": "Consumer Discretionary",
@@ -65,50 +65,20 @@
     }
   ],
   "signal_outcomes": {
-    "evaluated_signals": 37,
+    "evaluated_signals": 36,
     "overall": {
-      "count": 37,
-      "win_rate_5b_pct": 33.3,
-      "avg_ret_5b_pct": 0.32,
-      "med_ret_5b_pct": -0.27,
-      "avg_mdd_10b_pct": -1.49,
-      "win_rate_7d_pct": 33.3,
-      "avg_gain_7d_pct": -0.9,
+      "count": 36,
+      "win_rate_5b_pct": 50.0,
+      "avg_ret_5b_pct": 1.04,
+      "med_ret_5b_pct": 1.04,
+      "avg_mdd_10b_pct": -1.45,
+      "win_rate_7d_pct": 35.7,
+      "avg_gain_7d_pct": -0.79,
       "avg_peak_7d_pct": 0.97,
       "target_hits": 0,
-      "sl_hits": 1
+      "sl_hits": 0
     },
     "by_timeframe": {
-      "15m": {
-        "count": 1,
-        "horizons": {
-          "1b": {
-            "count": 1,
-            "win_rate_pct": 100.0,
-            "avg_ret_pct": 0.21,
-            "med_ret_pct": 0.21
-          },
-          "3b": {
-            "count": 1,
-            "win_rate_pct": 0.0,
-            "avg_ret_pct": -0.44,
-            "med_ret_pct": -0.44
-          },
-          "5b": {
-            "count": 1,
-            "win_rate_pct": 0.0,
-            "avg_ret_pct": -1.13,
-            "med_ret_pct": -1.13
-          },
-          "10b": {
-            "count": 1,
-            "win_rate_pct": 0.0,
-            "avg_ret_pct": -2.23,
-            "med_ret_pct": -2.23
-          }
-        },
-        "avg_mdd_10b_pct": -2.58
-      },
       "1h": {
         "count": 16,
         "horizons": {
@@ -534,23 +504,6 @@
         "confirmed": "True"
       },
       {
-        "symbol": "META",
-        "timeframe": "15m",
-        "timestamp": "2026-12-11 15:45:00-0500",
-        "date": "2026-12-11",
-        "price": 687.48,
-        "sl": 680.58,
-        "target": 701.28,
-        "risk_pct": 1.0,
-        "gain_7d_pct": -4.12,
-        "peak_7d_pct": 0.75,
-        "dd_7d_pct": -4.41,
-        "days_tracked": 1,
-        "hit_day": 1,
-        "outcome": "SL HIT",
-        "confirmed": "True"
-      },
-      {
         "symbol": "SHOP",
         "timeframe": "1h",
         "timestamp": "2026-12-11 15:30:00-0500",
@@ -809,6 +762,7 @@
       "total_r": -4.22,
       "avg_win_r": null,
       "avg_loss_r": -0.53,
+      "avg_best_r": 0.24,
       "open_r": -0.43,
       "by_timeframe": {
         "1h": {
@@ -829,6 +783,7 @@
           "total_r": -1.44,
           "avg_win_r": null,
           "avg_loss_r": -0.48,
+          "avg_best_r": 0.34,
           "open_r": 0.13
         },
         "1d": {
@@ -849,6 +804,7 @@
           "total_r": -2.46,
           "avg_win_r": null,
           "avg_loss_r": -0.61,
+          "avg_best_r": 0.14,
           "open_r": 0.06
         },
         "1w": {
@@ -869,7 +825,524 @@
           "total_r": -0.32,
           "avg_win_r": null,
           "avg_loss_r": -0.32,
+          "avg_best_r": 0.12,
           "open_r": -0.62
+        }
+      },
+      "breakdowns": {
+        "timeframe": {
+          "label": "Timeframe",
+          "groups": [
+            {
+              "total": 17,
+              "pending": 4,
+              "open": 10,
+              "warning": 0,
+              "closed": 3,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 3,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.48,
+              "total_r": -1.44,
+              "avg_win_r": null,
+              "avg_loss_r": -0.48,
+              "avg_best_r": 0.34,
+              "open_r": 0.13,
+              "group": "1H"
+            },
+            {
+              "total": 8,
+              "pending": 1,
+              "open": 3,
+              "warning": 0,
+              "closed": 4,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 4,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.61,
+              "total_r": -2.46,
+              "avg_win_r": null,
+              "avg_loss_r": -0.61,
+              "avg_best_r": 0.14,
+              "open_r": 0.06,
+              "group": "1D"
+            },
+            {
+              "total": 5,
+              "pending": 0,
+              "open": 4,
+              "warning": 0,
+              "closed": 1,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 1,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.32,
+              "total_r": -0.32,
+              "avg_win_r": null,
+              "avg_loss_r": -0.32,
+              "avg_best_r": 0.12,
+              "open_r": -0.62,
+              "group": "1W"
+            }
+          ]
+        },
+        "readiness": {
+          "label": "Readiness",
+          "groups": [
+            {
+              "total": 2,
+              "pending": 1,
+              "open": 1,
+              "warning": 0,
+              "closed": 0,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 0,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": null,
+              "avg_r": null,
+              "total_r": null,
+              "avg_win_r": null,
+              "avg_loss_r": null,
+              "avg_best_r": 0.12,
+              "open_r": 0.07,
+              "group": "0/4"
+            },
+            {
+              "total": 7,
+              "pending": 0,
+              "open": 5,
+              "warning": 0,
+              "closed": 2,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 2,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.43,
+              "total_r": -0.86,
+              "avg_win_r": null,
+              "avg_loss_r": -0.43,
+              "avg_best_r": 0.24,
+              "open_r": -0.16,
+              "group": "1/4"
+            },
+            {
+              "total": 14,
+              "pending": 2,
+              "open": 8,
+              "warning": 0,
+              "closed": 4,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 4,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.54,
+              "total_r": -2.15,
+              "avg_win_r": null,
+              "avg_loss_r": -0.54,
+              "avg_best_r": 0.26,
+              "open_r": -0.45,
+              "group": "2/4"
+            },
+            {
+              "total": 6,
+              "pending": 2,
+              "open": 2,
+              "warning": 0,
+              "closed": 2,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 2,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.6,
+              "total_r": -1.21,
+              "avg_win_r": null,
+              "avg_loss_r": -0.6,
+              "avg_best_r": 0.21,
+              "open_r": 0.13,
+              "group": "3/4"
+            },
+            {
+              "total": 1,
+              "pending": 0,
+              "open": 1,
+              "warning": 0,
+              "closed": 0,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 0,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": null,
+              "avg_r": null,
+              "total_r": null,
+              "avg_win_r": null,
+              "avg_loss_r": null,
+              "avg_best_r": 0.29,
+              "open_r": -0.02,
+              "group": "4/4"
+            }
+          ]
+        },
+        "rvol": {
+          "label": "Rel. Volume",
+          "groups": [
+            {
+              "total": 10,
+              "pending": 1,
+              "open": 7,
+              "warning": 0,
+              "closed": 2,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 2,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.43,
+              "total_r": -0.85,
+              "avg_win_r": null,
+              "avg_loss_r": -0.43,
+              "avg_best_r": 0.33,
+              "open_r": 0.68,
+              "group": "< 1.0x"
+            },
+            {
+              "total": 4,
+              "pending": 1,
+              "open": 2,
+              "warning": 0,
+              "closed": 1,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 1,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.68,
+              "total_r": -0.68,
+              "avg_win_r": null,
+              "avg_loss_r": -0.68,
+              "avg_best_r": 0.14,
+              "open_r": -0.51,
+              "group": "1.0-1.5x"
+            },
+            {
+              "total": 6,
+              "pending": 1,
+              "open": 2,
+              "warning": 0,
+              "closed": 3,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 3,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.59,
+              "total_r": -1.78,
+              "avg_win_r": null,
+              "avg_loss_r": -0.59,
+              "avg_best_r": 0.07,
+              "open_r": -0.11,
+              "group": "1.5-2.0x"
+            },
+            {
+              "total": 10,
+              "pending": 2,
+              "open": 6,
+              "warning": 0,
+              "closed": 2,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 2,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.46,
+              "total_r": -0.91,
+              "avg_win_r": null,
+              "avg_loss_r": -0.46,
+              "avg_best_r": 0.29,
+              "open_r": -0.49,
+              "group": "2.0x+"
+            }
+          ]
+        },
+        "coil": {
+          "label": "Coil",
+          "groups": [
+            {
+              "total": 25,
+              "pending": 4,
+              "open": 14,
+              "warning": 0,
+              "closed": 7,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 7,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.56,
+              "total_r": -3.9,
+              "avg_win_r": null,
+              "avg_loss_r": -0.56,
+              "avg_best_r": 0.28,
+              "open_r": -0.37,
+              "group": "TIGHT"
+            },
+            {
+              "total": 5,
+              "pending": 1,
+              "open": 3,
+              "warning": 0,
+              "closed": 1,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 1,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.32,
+              "total_r": -0.32,
+              "avg_win_r": null,
+              "avg_loss_r": -0.32,
+              "avg_best_r": 0.06,
+              "open_r": -0.06,
+              "group": "WIDE"
+            }
+          ]
+        },
+        "sector": {
+          "label": "Sector",
+          "groups": [
+            {
+              "total": 27,
+              "pending": 5,
+              "open": 15,
+              "warning": 0,
+              "closed": 7,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 7,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.55,
+              "total_r": -3.85,
+              "avg_win_r": null,
+              "avg_loss_r": -0.55,
+              "avg_best_r": 0.2,
+              "open_r": -0.85,
+              "group": "Other"
+            },
+            {
+              "total": 1,
+              "pending": 0,
+              "open": 1,
+              "warning": 0,
+              "closed": 0,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 0,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": null,
+              "avg_r": null,
+              "total_r": null,
+              "avg_win_r": null,
+              "avg_loss_r": null,
+              "avg_best_r": 0.61,
+              "open_r": -0.04,
+              "group": "Consumer Discretionary"
+            },
+            {
+              "total": 1,
+              "pending": 0,
+              "open": 0,
+              "warning": 0,
+              "closed": 1,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 1,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.37,
+              "total_r": -0.37,
+              "avg_win_r": null,
+              "avg_loss_r": -0.37,
+              "avg_best_r": 0.1,
+              "open_r": 0,
+              "group": "Industrials"
+            },
+            {
+              "total": 1,
+              "pending": 0,
+              "open": 1,
+              "warning": 0,
+              "closed": 0,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 0,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": null,
+              "avg_r": null,
+              "total_r": null,
+              "avg_win_r": null,
+              "avg_loss_r": null,
+              "avg_best_r": 0.98,
+              "open_r": 0.46,
+              "group": "Technology"
+            }
+          ]
+        },
+        "universe": {
+          "label": "Universe",
+          "groups": [
+            {
+              "total": 25,
+              "pending": 4,
+              "open": 14,
+              "warning": 0,
+              "closed": 7,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 7,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.55,
+              "total_r": -3.85,
+              "avg_win_r": null,
+              "avg_loss_r": -0.55,
+              "avg_best_r": 0.19,
+              "open_r": -0.78,
+              "group": "Other NYSE ($10+)"
+            },
+            {
+              "total": 3,
+              "pending": 0,
+              "open": 2,
+              "warning": 0,
+              "closed": 1,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 1,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.37,
+              "total_r": -0.37,
+              "avg_win_r": null,
+              "avg_loss_r": -0.37,
+              "avg_best_r": 0.36,
+              "open_r": -0.11,
+              "group": "S&P 500"
+            },
+            {
+              "total": 1,
+              "pending": 0,
+              "open": 1,
+              "warning": 0,
+              "closed": 0,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 0,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": null,
+              "avg_r": null,
+              "total_r": null,
+              "avg_win_r": null,
+              "avg_loss_r": null,
+              "avg_best_r": 0.98,
+              "open_r": 0.46,
+              "group": "Nasdaq-100"
+            },
+            {
+              "total": 1,
+              "pending": 1,
+              "open": 0,
+              "warning": 0,
+              "closed": 0,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 0,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": null,
+              "avg_r": null,
+              "total_r": null,
+              "avg_win_r": null,
+              "avg_loss_r": null,
+              "avg_best_r": null,
+              "open_r": 0,
+              "group": "S&P 500 + Nasdaq-100"
+            }
+          ]
         }
       }
     },
@@ -929,7 +1402,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "BH-1h-202612141600",
@@ -984,7 +1458,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "OHI-1h-202612141600",
@@ -1039,7 +1514,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "PD-1h-202612141600",
@@ -1094,7 +1570,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "SNDA-1d-202612141600",
@@ -1149,7 +1626,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "BH.A-1h-202612141530",
@@ -1213,7 +1691,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "MMS-1h-202612141530",
@@ -1268,7 +1747,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "RKT-1h-202612141430",
@@ -1323,7 +1803,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "YUM-1h-202612141430",
@@ -1433,7 +1914,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "CUZ-1h-202612141430",
@@ -1488,7 +1970,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "DOLE-1h-202612141430",
@@ -1543,7 +2026,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "GVA-1h-202612141430",
@@ -1598,7 +2082,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "CWT-1h-202612141130",
@@ -1653,7 +2138,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "SHOP-1h-202612111600",
@@ -1688,7 +2174,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 2.67,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Technology",
         "universe": "NDX",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1708,7 +2194,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "AWR-1d-202612111600",
@@ -1772,7 +2259,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "LOAR-1d-202612111600",
@@ -1835,7 +2323,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "SXT-1d-202612111600",
@@ -1890,7 +2379,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "PRSU-1w-202612111600",
@@ -1945,7 +2435,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "UNFI-1w-202612111600",
@@ -2009,7 +2500,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "VAC-1w-202612111600",
@@ -2064,7 +2556,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "CNK-1w-202612111600",
@@ -2119,7 +2612,8 @@
         "below_breakout": false,
         "exit_time": null,
         "exit_price": null,
-        "exit_reason": null
+        "exit_reason": null,
+        "sector_checked": true
       },
       {
         "id": "ALV-1d-202612111600",
@@ -2174,7 +2668,8 @@
         "below_breakout": false,
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 118.52,
-        "exit_reason": "Closed back below breakout"
+        "exit_reason": "Closed back below breakout",
+        "sector_checked": true
       },
       {
         "id": "CPA-1d-202612111600",
@@ -2229,7 +2724,8 @@
         "below_breakout": false,
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 153.24,
-        "exit_reason": "Closed back below breakout"
+        "exit_reason": "Closed back below breakout",
+        "sector_checked": true
       },
       {
         "id": "PRG-1d-202612111600",
@@ -2284,7 +2780,8 @@
         "below_breakout": false,
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 43.4,
-        "exit_reason": "Closed back below breakout"
+        "exit_reason": "Closed back below breakout",
+        "sector_checked": true
       },
       {
         "id": "SPHR-1d-202612111600",
@@ -2339,7 +2836,8 @@
         "below_breakout": false,
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 144.87,
-        "exit_reason": "Closed back below breakout"
+        "exit_reason": "Closed back below breakout",
+        "sector_checked": true
       },
       {
         "id": "MSGK-1w-202612111600",
@@ -2394,7 +2892,8 @@
         "below_breakout": false,
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 323.02,
-        "exit_reason": "Closed back below breakout"
+        "exit_reason": "Closed back below breakout",
+        "sector_checked": true
       },
       {
         "id": "LHX-1h-202612141430",
@@ -2429,7 +2928,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 1.49,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Industrials",
         "universe": "SP500",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2449,7 +2948,8 @@
         "below_breakout": false,
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 265.99,
-        "exit_reason": "Closed back below breakout"
+        "exit_reason": "Closed back below breakout",
+        "sector_checked": true
       },
       {
         "id": "CRS-1h-202612141430",
@@ -2504,7 +3004,8 @@
         "below_breakout": false,
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 315.76,
-        "exit_reason": "Closed back below breakout"
+        "exit_reason": "Closed back below breakout",
+        "sector_checked": true
       },
       {
         "id": "HEI-1h-202612141430",
@@ -2559,7 +3060,8 @@
         "below_breakout": false,
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 364.89,
-        "exit_reason": "Closed back below breakout"
+        "exit_reason": "Closed back below breakout",
+        "sector_checked": true
       }
     ]
   },
@@ -12828,15 +13330,6 @@
       "confirmed": "True",
       "ret_5b_pct": "2.36",
       "ret_latest_pct": "1.69"
-    },
-    {
-      "timestamp": "2026-12-11 15:45:00-0500",
-      "timeframe": "15m",
-      "symbol": "META",
-      "close": "687.48",
-      "confirmed": "True",
-      "ret_5b_pct": "-1.13",
-      "ret_latest_pct": "-4.13"
     }
   ]
 }

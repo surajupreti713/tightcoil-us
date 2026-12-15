@@ -34,7 +34,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 2.67,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Technology",
    "universe": "NDX",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -54,7 +54,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "ALV-1d-202612111600",
@@ -109,7 +110,8 @@
    "below_breakout": false,
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 118.52,
-   "exit_reason": "Closed back below breakout"
+   "exit_reason": "Closed back below breakout",
+   "sector_checked": true
   },
   {
    "id": "AWR-1d-202612111600",
@@ -173,7 +175,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "CPA-1d-202612111600",
@@ -228,7 +231,8 @@
    "below_breakout": false,
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 153.24,
-   "exit_reason": "Closed back below breakout"
+   "exit_reason": "Closed back below breakout",
+   "sector_checked": true
   },
   {
    "id": "LOAR-1d-202612111600",
@@ -291,7 +295,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "PRG-1d-202612111600",
@@ -346,7 +351,8 @@
    "below_breakout": false,
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 43.4,
-   "exit_reason": "Closed back below breakout"
+   "exit_reason": "Closed back below breakout",
+   "sector_checked": true
   },
   {
    "id": "SPHR-1d-202612111600",
@@ -401,7 +407,8 @@
    "below_breakout": false,
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 144.87,
-   "exit_reason": "Closed back below breakout"
+   "exit_reason": "Closed back below breakout",
+   "sector_checked": true
   },
   {
    "id": "SXT-1d-202612111600",
@@ -456,7 +463,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "MSGK-1w-202612111600",
@@ -511,7 +519,8 @@
    "below_breakout": false,
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 323.02,
-   "exit_reason": "Closed back below breakout"
+   "exit_reason": "Closed back below breakout",
+   "sector_checked": true
   },
   {
    "id": "PRSU-1w-202612111600",
@@ -566,7 +575,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "UNFI-1w-202612111600",
@@ -630,7 +640,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "VAC-1w-202612111600",
@@ -685,7 +696,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "CNK-1w-202612111600",
@@ -740,7 +752,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "CWT-1h-202612141130",
@@ -795,7 +808,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "LHX-1h-202612141430",
@@ -830,7 +844,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 1.49,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Industrials",
    "universe": "SP500",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -850,7 +864,8 @@
    "below_breakout": false,
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 265.99,
-   "exit_reason": "Closed back below breakout"
+   "exit_reason": "Closed back below breakout",
+   "sector_checked": true
   },
   {
    "id": "RKT-1h-202612141430",
@@ -905,7 +920,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "YUM-1h-202612141430",
@@ -1015,7 +1031,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "CRS-1h-202612141430",
@@ -1070,7 +1087,8 @@
    "below_breakout": false,
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 315.76,
-   "exit_reason": "Closed back below breakout"
+   "exit_reason": "Closed back below breakout",
+   "sector_checked": true
   },
   {
    "id": "CUZ-1h-202612141430",
@@ -1125,7 +1143,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "DOLE-1h-202612141430",
@@ -1180,7 +1199,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "GVA-1h-202612141430",
@@ -1235,7 +1255,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "HEI-1h-202612141430",
@@ -1290,7 +1311,8 @@
    "below_breakout": false,
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 364.89,
-   "exit_reason": "Closed back below breakout"
+   "exit_reason": "Closed back below breakout",
+   "sector_checked": true
   },
   {
    "id": "BH.A-1h-202612141530",
@@ -1354,7 +1376,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "MMS-1h-202612141530",
@@ -1409,7 +1432,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "CPRT-1h-202612141600",
@@ -1464,7 +1488,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "BH-1h-202612141600",
@@ -1519,7 +1544,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "OHI-1h-202612141600",
@@ -1574,7 +1600,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "PD-1h-202612141600",
@@ -1629,7 +1656,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   },
   {
    "id": "SNDA-1d-202612141600",
@@ -1684,7 +1712,8 @@
    "below_breakout": false,
    "exit_time": null,
    "exit_price": null,
-   "exit_reason": null
+   "exit_reason": null,
+   "sector_checked": true
   }
  ]
 }
