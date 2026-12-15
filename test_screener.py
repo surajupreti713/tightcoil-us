@@ -2165,3 +2165,58 @@ def test_trade_ledger_breakdowns_by_market_and_earnings():
     bd = tl.compute_stats(trades)["breakdowns"]
     assert [g["group"] for g in bd["market"]["groups"]] == ["Healthy", "Weak", "n/a"]
     assert [g["group"] for g in bd["earnings"]["groups"]] == ["Within 7 days", "None within 7 days", "n/a"]
+
+
+def _weekly_closes(last_monday, closes):
+    """Weekly bars (Monday-dated, like Yahoo) ending with the week of ``last_monday``."""
+    import pandas as pd
+
+    idx = pd.date_range(end=pd.Timestamp(last_monday, tz="America/New_York"), periods=len(closes), freq="7D")
+    return pd.DataFrame({"open": closes, "high": closes, "low": closes, "close": closes, "volume": 1000}, index=idx)
+
+
+def test_trade_ledger_weekly_trades_exit_on_weekly_close_below_21ema():
+    import datetime as dt
+    import trade_ledger as tl
+
+    # Weekly trigger for the week of 2026-11-30 (closes Fri 2026-12-04); entry Monday 2026-12-07 open.
+    row = _ledger_row(tf="1w", ts="2026-11-30 00:00:00-05:00", close=101.0, brk=100.0, stop=90.0)
+    weekly = _weekly_closes("2026-11-30", [100.0] * 40)  # prior weeks flat at 100 -> 21 EMA = 100
+
+    def run(days, now):
+        ledger = {"trades": []}
+        tl.register_triggers(ledger, [row], now)
+        t = ledger["trades"][0]
+        tl.update_trade(t, _ledger_bars(days), now, weekly=weekly)
+        return t
+
+    # Mid-week close below the breakout and big rally: no failed exit, no 2R target for 1W.
+    t = run({"2026-12-07": [(101.0, 101.2, 100.5, 101.0)] * 6 + [(99.5, 99.6, 99.0, 99.2)],
+             "2026-12-08": [(99.2, 125.0, 99.0, 124.0)] + _flat_day(124.0)[:6]},
+            dt.datetime(2026, 12, 8, 17, 0, tzinfo=ET))
+    assert t["status"] == "OPEN" and t["target"] is None and t["exit_rule"] == "weekly_ema21"
+    assert t["max_sessions"] == tl.WEEKLY_MAX_SESSIONS and t["below_breakout"] is False
+
+    # Friday closes below the weekly 21 EMA (prior EMA 100, week close 98 -> EMA ~99.8): exit at Friday's close.
+    days = {f"2026-12-{d:02d}": _flat_day(100.5) for d in (7, 8, 9, 10)}
+    days["2026-12-11"] = _flat_day(100.5)[:6] + [(100.0, 100.1, 97.9, 98.0)]
+    t = run(days, dt.datetime(2026, 12, 11, 17, 0, tzinfo=ET))
+    assert t["status"] == "EMA_EXIT" and t["exit_price"] == 98.0 and t["exit_reason"].startswith("Week closed below")
+    assert t["weekly_ema21"] < 100.0
+
+    # Same dip on Thursday only (Friday recovers): still open, flagged during Thursday's dip.
+    days = {f"2026-12-{d:02d}": _flat_day(100.5) for d in (7, 8, 9)}
+    days["2026-12-10"] = _flat_day(98.0)
+    t = run(days, dt.datetime(2026, 12, 10, 17, 0, tzinfo=ET))
+    assert t["status"] == "OPEN" and t["below_ema"] is True
+
+    # The coil-low safety stop still applies intraday.
+    t = run({"2026-12-07": [(101.0, 101.2, 89.0, 89.5)]}, dt.datetime(2026, 12, 7, 17, 0, tzinfo=ET))
+    assert t["status"] == "STOPPED" and t["exit_price"] == 90.0
+
+    # 1D trades keep the breakout rules.
+    ledger = {"trades": []}
+    tl.register_triggers(ledger, [_ledger_row(tf="1d", ts="2026-12-04 00:00:00-05:00")], dt.datetime(2026, 12, 8, 17, 0, tzinfo=ET))
+    d1 = ledger["trades"][0]
+    tl.update_trade(d1, _ledger_bars({"2026-12-07": _flat_day(101.0)}), dt.datetime(2026, 12, 8, 17, 0, tzinfo=ET))
+    assert d1["exit_rule"] == "breakout" and d1["target"] is not None

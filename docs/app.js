@@ -812,7 +812,7 @@
               <div class="m-kv"><span>Entry</span>${r.entry_price != null ? fmtNum(r.entry_price) : "next open"}</div>
               <div class="m-kv"><span>R now / exit</span>${fmtR(r.r_multiple)}</div>
               <div class="m-kv"><span>Stop</span>${fmtNum(r.stop)}</div>
-              <div class="m-kv"><span>2R Target</span>${fmtNum(r.target)}</div>
+              <div class="m-kv"><span>${isTrendTrade(r) ? "Exit rule" : "2R Target"}</span>${tradeTargetHtml(r)}</div>
               <div class="m-kv"><span>Last / Exit</span>${fmtNum(r.last_or_exit)}</div>
             </div>
             ${["PENDING", "OPEN"].includes(r.status) ? `<div class="m-card-foot"><div></div>${buyButtonHtml(r)}</div>` : ""}
@@ -1140,8 +1140,20 @@
     STOPPED: ["tag-hit-sl", "Stopped out"],
     FAILED: ["tag-hit-sl", "Failed breakout"],
     EXPIRED: ["tag-closed", "Expired"],
+    EMA_EXIT: ["tag-closed", "21 EMA exit"],
     SKIPPED: ["tag-closed", "Skipped"],
   };
+
+  // 1W trades exit on a weekly close below the weekly 21 EMA instead of at a 2R target.
+  function isTrendTrade(t) {
+    return t && t.exit_rule === "weekly_ema21";
+  }
+
+  function tradeTargetHtml(t) {
+    if (!isTrendTrade(t)) return fmtNum(t.target);
+    const ema = t.weekly_ema21 != null ? `<div class="cell-sub">21 EMA ${esc(fmtNum(t.weekly_ema21))}</div>` : "";
+    return `<span title="No fixed target: exits when a week closes below the weekly 21 EMA">Weekly 21 EMA</span>${ema}`;
+  }
 
   function fmtR(v) {
     const n = Number(v);
@@ -1153,10 +1165,13 @@
     const st = String(t.status || "PENDING").toUpperCase();
     const [cls, label] = TRADE_STATUS_TAGS[st] || ["tag-closed", st];
     const maxS = (state.summary && state.summary.trades && state.summary.trades.max_sessions) || 20;
-    const suffix = st === "OPEN" ? ` D${t.sessions_held || 1}/${maxS}` : "";
+    const suffix = st === "OPEN" ? ` D${t.sessions_held || 1}/${t.max_sessions || maxS}` : "";
     let html = `<span class="tag ${cls}" title="${esc(t.exit_reason || "")}">${esc(label + suffix)}</span>`;
     if (st === "OPEN" && t.below_breakout) {
       html += ` <span class="tag tag-warn" title="Last price is back below the breakout level ${esc(fmtNum(t.breakout_level))}. The trade fails if the session closes there.">Below breakout</span>`;
+    }
+    if (st === "OPEN" && t.below_ema) {
+      html += ` <span class="tag tag-warn" title="Last price is below the weekly 21 EMA (${esc(fmtNum(t.weekly_ema21))}). The trade exits if the week closes there.">Below weekly 21 EMA</span>`;
     }
     return html;
   }
@@ -1352,7 +1367,7 @@
     const signed = (v, unit) => (v == null ? "-" : `${v > 0 ? "+" : ""}${fmtNum(v)}${unit}`);
     const cards = [
       { label: "Open Trades", val: st.open ?? 0, tag: "LIVE", bg: "bg-cyan", cls: "", sub: `${st.pending ?? 0} pending entry · ${st.warning ?? 0} below breakout` },
-      { label: "Win Rate", val: st.win_rate_pct != null ? `${fmtNum(st.win_rate_pct, 1)}%` : "-", tag: "CLOSED", bg: "bg-mint", cls: "pos", sub: `${st.closed ?? 0} closed · ${(st.by_status || {}).TARGET ?? 0} target / ${(st.by_status || {}).STOPPED ?? 0} stop / ${(st.by_status || {}).FAILED ?? 0} failed` },
+      { label: "Win Rate", val: st.win_rate_pct != null ? `${fmtNum(st.win_rate_pct, 1)}%` : "-", tag: "CLOSED", bg: "bg-mint", cls: "pos", sub: `${st.closed ?? 0} closed · ${(st.by_status || {}).TARGET ?? 0} target / ${(st.by_status || {}).STOPPED ?? 0} stop / ${(st.by_status || {}).FAILED ?? 0} failed${(st.by_status || {}).EMA_EXIT ? ` / ${st.by_status.EMA_EXIT} 21 EMA` : ""}` },
       { label: "Avg R per Trade", val: signed(st.avg_r, "R"), tag: "AVG", bg: "bg-yellow", cls: Number(st.avg_r) >= 0 ? "pos" : "neg", sub: `Total ${signed(st.total_r, "R")} on closed trades` },
       { label: "Open P/L", val: signed(st.open_r, "R"), tag: "OPEN", bg: "bg-coral", cls: Number(st.open_r) >= 0 ? "pos" : "neg", sub: "Unrealized, summed over open trades" },
     ];
@@ -1370,7 +1385,7 @@
     const trades = tradeRows();
     const fn = (k) => (r) => (r[k] == null || r[k] === "" ? null : Number(r[k]));
     const fstr = (k) => (r) => String(r[k] ?? "");
-    const statusOrder = { OPEN: 0, PENDING: 1, TARGET: 2, STOPPED: 3, FAILED: 4, EXPIRED: 5, SKIPPED: 6 };
+    const statusOrder = { OPEN: 0, PENDING: 1, TARGET: 2, STOPPED: 3, FAILED: 4, EXPIRED: 5, EMA_EXIT: 5, SKIPPED: 6 };
     renderTable(
       "forwardTradesTable",
       "forward",
@@ -1390,7 +1405,7 @@
         { label: "Breakout", render: (r) => fmtNum(r.breakout_level), sort: fn("breakout_level") },
         { label: "Entry", render: (r) => (r.entry_price != null ? `${fmtNum(r.entry_price)}<div class="cell-sub">${esc(fmtSignalTime(r.entry_time))}</div>` : '<span class="muted-dash">next bar open</span>'), sort: fn("entry_price") },
         { label: "Stop", render: (r) => fmtNum(r.stop), sort: fn("stop") },
-        { label: "2R Target", render: (r) => fmtNum(r.target), sort: fn("target") },
+        { label: "Target", render: tradeTargetHtml, sort: fn("target") },
         { label: "Last / Exit", render: (r) => fmtNum(r.last_or_exit), sort: fn("last_or_exit") },
         { label: "R", render: (r) => fmtR(r.r_multiple), sort: fn("r_multiple") },
         { label: "Best R", render: (r) => fmtR(r.mfe_r), sort: fn("mfe_r") },
@@ -1485,7 +1500,7 @@
     const cols = key === "signals"
       ? Array.from(sigKeys)
       : key === "forward"
-      ? ["symbol", "status", "trigger_tf", "timeframes", "trigger_ts", "signal_close", "breakout_level", "stop", "entry_time", "entry_price", "risk_pct", "target", "last_price", "exit_time", "exit_price", "exit_reason", "r_multiple", "pct_return", "mfe_r", "mae_r", "sessions_held", "below_breakout", "readiness_score", "rvol_ratio", "coil_tag", "sector", "universe"]
+      ? ["symbol", "status", "trigger_tf", "timeframes", "trigger_ts", "signal_close", "breakout_level", "stop", "entry_time", "entry_price", "risk_pct", "target", "last_price", "exit_time", "exit_price", "exit_reason", "r_multiple", "pct_return", "mfe_r", "mae_r", "sessions_held", "below_breakout", "exit_rule", "weekly_ema21", "below_ema", "readiness_score", "rvol_ratio", "coil_tag", "sector", "universe"]
       : ["symbol", "universe", "sector", "timeframe", "status_label", "close", "pct_change", "breakout_level", "stop", "target_2r", "target_3r", "risk_pct", "rsi14", "rs_spy_pct", "dist_to_breakout_pct", "coil_width_pct", "coil_dry_vol", "rvol_ratio", "readiness_score", "confluence", "setup"];
     const escapeCsv = (v) => {
       const s = String(Array.isArray(v) ? v.join(";") : (v ?? ""));
@@ -2061,8 +2076,8 @@
     const items = (state.summary && state.summary.trades && state.summary.trades.items) || [];
     const events = new Map();
     for (const t of items) {
-      if (["FAILED", "STOPPED", "TARGET"].includes(t.status)) events.set(`${t.id}|${t.status}`, t);
-      else if (t.status === "OPEN" && t.below_breakout) events.set(`${t.id}|BELOW|${String(t.last_time || "").slice(0, 10)}`, t);
+      if (["FAILED", "STOPPED", "TARGET", "EMA_EXIT"].includes(t.status)) events.set(`${t.id}|${t.status}`, t);
+      else if (t.status === "OPEN" && (t.below_breakout || t.below_ema)) events.set(`${t.id}|BELOW|${String(t.last_time || "").slice(0, 10)}`, t);
     }
     let prev = null;
     try { prev = JSON.parse(localStorage.getItem(SEEN_TRADE_KEY) || "null"); } catch (e) {}
@@ -2071,8 +2086,9 @@
     const prevSet = new Set(prev);
     const fresh = Array.from(events.entries()).filter(([k]) => !prevSet.has(k)).map(([, t]) => t);
     if (!fireAlerts || !state.notifyEnabled || !fresh.length || typeof Notification === "undefined" || Notification.permission !== "granted") return;
-    const words = { FAILED: "failed breakout", STOPPED: "stopped out", TARGET: "hit 2R target", OPEN: "back below breakout" };
-    const body = fresh.slice(0, 4).map((t) => `${t.symbol} ${words[t.status] || t.status} (${fmtNum(t.r_multiple)}R)`).join(", ");
+    const words = { FAILED: "failed breakout", STOPPED: "stopped out", TARGET: "hit 2R target", EMA_EXIT: "closed the week below the 21 EMA", OPEN: "back below breakout" };
+    const word = (t) => (t.status === "OPEN" && t.below_ema ? "below weekly 21 EMA" : words[t.status] || t.status);
+    const body = fresh.slice(0, 4).map((t) => `${t.symbol} ${word(t)} (${fmtNum(t.r_multiple)}R)`).join(", ");
     new Notification(`Tight-Coil: ${fresh.length} trade update(s)`, { body });
   }
 
@@ -2480,7 +2496,7 @@
       tf: t.trigger_tf,
       buy_price: buy,
       stop: t.stop,
-      target: t.target != null ? t.target : (buy != null && t.stop != null && buy > t.stop ? Math.round((buy + 2 * (buy - t.stop)) * 100) / 100 : null),
+      target: t.target != null ? t.target : isTrendTrade(t) ? null : (buy != null && t.stop != null && buy > t.stop ? Math.round((buy + 2 * (buy - t.stop)) * 100) / 100 : null),
       breakout_level: t.breakout_level,
     };
   }

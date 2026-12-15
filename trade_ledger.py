@@ -13,6 +13,9 @@ Every breakout the site reports becomes (at most) one tracked trade per stock:
     - TARGET:  a bar trades at/above entry + 2R.
     - FAILED:  a session closes back below the breakout level (exit at that close).
     - EXPIRED: still open after ``max_sessions`` sessions (exit at that session's close).
+* 1W trades use a trend exit instead (backtested best for weekly signals): the coil-low stop stays as an intraday
+  safety stop, but there is no 2R target and no daily failed-breakout exit. The trade ends when a week closes
+  below the weekly 21 EMA (EMA_EXIT, exit at that Friday close) or after ``WEEKLY_MAX_SESSIONS`` sessions.
 * A stock with a PENDING/OPEN trade never opens a second one; extra triggers (e.g. 1H and 1D) are attached to it.
 
 The ledger lives in ``trades_ledger.json`` (committed by the workflow) and is only written by ``export_site.py``.
@@ -28,7 +31,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 
 import pandas as pd
 
-from providers import session_bounds, to_et
+from providers import is_trading_day, session_bounds, to_et
 from screener import CONFIG, bar_close_dt, drop_open_bar, evaluate_latest_bar
 
 log = logging.getLogger(__name__)
@@ -36,8 +39,12 @@ log = logging.getLogger(__name__)
 LEDGER_VERSION = 1
 DEFAULT_MAX_SESSIONS = 20
 TARGET_R = 2.0
+WEEKLY_MAX_SESSIONS = 120
+WEEKLY_EMA_SPAN = 21
+#: Exit rule per trigger timeframe: "breakout" = 2R target + failed-breakout + 20 sessions; "weekly_ema21" = trend exit.
+EXIT_RULES = {"1h": "breakout", "1d": "breakout", "1w": "weekly_ema21"}
 ACTIVE = ("PENDING", "OPEN")
-CLOSED = ("TARGET", "STOPPED", "FAILED", "EXPIRED")
+CLOSED = ("TARGET", "STOPPED", "FAILED", "EXPIRED", "EMA_EXIT")
 TERMINAL = CLOSED + ("SKIPPED",)
 TF_ORDER = {"1h": 0, "1d": 1, "1w": 2}
 #: Bump to make the ledger retry sector lookups for trades still marked "Other" (2 = bundled sector map).
@@ -196,11 +203,47 @@ def _is_session_last_bar(ts: pd.Timestamp, cfg: Dict[str, Any]) -> bool:
         return ts.hour >= 15
 
 
+def _is_week_last_session(d: dt.date) -> bool:
+    """True if ``d`` is the last trading day of its calendar week (Friday, or Thursday before a Friday holiday)."""
+    nxt = d + dt.timedelta(days=1)
+    while not is_trading_day(nxt):
+        nxt += dt.timedelta(days=1)
+    return nxt.isocalendar()[:2] != d.isocalendar()[:2]
+
+
+def _weekly_ema_at(weekly: Optional[pd.DataFrame], d: dt.date, week_close: float,
+                   span: int = WEEKLY_EMA_SPAN) -> Optional[float]:
+    """Weekly EMA for the week containing ``d``, using closed prior weeks plus this week's close ``week_close``.
+
+    Matches the scanner's ``close.ewm(span, adjust=False)`` on weekly bars, without relying on whether the
+    data provider has already finalised the current week's bar.
+    """
+    if weekly is None or weekly.empty or "close" not in weekly:
+        return None
+    monday = d - dt.timedelta(days=d.weekday())
+    dates = pd.Index([pd.Timestamp(x).date() for x in weekly.index])
+    prior = weekly["close"][dates < monday].dropna()
+    if len(prior) < span:
+        return None
+    prev = float(prior.ewm(span=span, adjust=False).mean().iloc[-1])
+    return prev + 2.0 / (span + 1.0) * (float(week_close) - prev)
+
+
 def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt.datetime,
-                 cfg: Dict[str, Any] = CONFIG, max_sessions: int = DEFAULT_MAX_SESSIONS) -> Dict[str, Any]:
-    """Advance one trade's lifecycle using closed 1h bars. Closed trades are frozen."""
+                 cfg: Dict[str, Any] = CONFIG, max_sessions: int = DEFAULT_MAX_SESSIONS,
+                 weekly: Optional[pd.DataFrame] = None) -> Dict[str, Any]:
+    """Advance one trade's lifecycle using closed 1h bars. Closed trades are frozen.
+
+    1W trades (``EXIT_RULES``) use the weekly 21 EMA trend exit and need ``weekly`` bars for it.
+    """
     if trade.get("status") in TERMINAL:
         return trade
+    rule = EXIT_RULES.get(str(trade.get("trigger_tf", "")).lower(), "breakout")
+    trend = rule == "weekly_ema21"
+    if trend:
+        max_sessions = WEEKLY_MAX_SESSIONS
+    trade["exit_rule"] = rule
+    trade["max_sessions"] = max_sessions
     if bars_1h is None or bars_1h.empty:
         return trade
     df = drop_open_bar(bars_1h, "1h", now=now, cfg=cfg)
@@ -224,10 +267,10 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
         return trade
 
     risk = entry - stop
-    target = entry + TARGET_R * risk
+    target = float("inf") if trend else entry + TARGET_R * risk
     trade["risk_per_share"] = round(risk, 4)
     trade["risk_pct"] = round(risk / entry * 100.0, 2)
-    trade["target"] = round(target, 2)
+    trade["target"] = None if trend else round(target, 2)
 
     hi_max = entry
     lo_min = entry
@@ -253,7 +296,18 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
             break
         hi_max = max(hi_max, hi)
         lo_min = min(lo_min, lo)
-        if _is_session_last_bar(ts, cfg):
+        if trend and _is_session_last_bar(ts, cfg):
+            if _is_week_last_session(d):
+                ema = _weekly_ema_at(weekly, d, cl)
+                if ema is not None:
+                    trade["weekly_ema21"] = round(ema, 2)
+                    if cl < ema:
+                        status, exit_px, exit_ts, reason = "EMA_EXIT", cl, ts, "Week closed below weekly 21 EMA"
+                        break
+            if len(sessions) >= max_sessions:
+                status, exit_px, exit_ts, reason = "EXPIRED", cl, ts, f"Time exit after {max_sessions} sessions"
+                break
+        elif _is_session_last_bar(ts, cfg):
             if cl < brk:
                 status, exit_px, exit_ts, reason = "FAILED", cl, ts, "Closed back below breakout"
                 break
@@ -271,7 +325,15 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     trade["pct_return"] = round((last_px / entry - 1.0) * 100.0, 2)
     trade["mfe_r"] = round((hi_max - entry) / risk, 2)
     trade["mae_r"] = round((lo_min - entry) / risk, 2)
-    trade["below_breakout"] = bool(status == "OPEN" and last_px < brk)
+    if trend:
+        # Warn when the week so far is below the weekly 21 EMA: the trade exits if Friday closes there.
+        live_ema = _weekly_ema_at(weekly, pd.Timestamp(last_ts).date(), last_px) if status == "OPEN" else None
+        if live_ema is not None:
+            trade["weekly_ema21"] = round(live_ema, 2)
+        trade["below_ema"] = bool(live_ema is not None and last_px < live_ema)
+        trade["below_breakout"] = False
+    else:
+        trade["below_breakout"] = bool(status == "OPEN" and last_px < brk)
     if exit_ts is not None:
         trade["exit_time"] = _iso(exit_ts)
         trade["exit_price"] = round(float(exit_px), 2)
@@ -383,6 +445,7 @@ def ledger_view(ledger: Dict[str, Any], max_closed: int = 200) -> Dict[str, Any]
     done.sort(key=lambda t: str(t.get("exit_time") or t.get("trigger_close_et")), reverse=True)
     active.sort(key=lambda t: str(t.get("trigger_close_et")), reverse=True)
     return {"stats": compute_stats(trades), "max_sessions": DEFAULT_MAX_SESSIONS, "target_r": TARGET_R,
+            "weekly_max_sessions": WEEKLY_MAX_SESSIONS, "exit_rules": EXIT_RULES,
             "curve": running_total(trades), "items": active + done[:max_closed]}
 
 
@@ -504,6 +567,13 @@ def update_ledger(ledger_path: Path, breakout_rows: List[Dict[str, Any]], provid
         except Exception as exc:
             log.debug("Trade ledger: no 1h bars for %s: %s", trade["symbol"], exc)
             continue
-        update_trade(trade, bars, now, cfg)
+        weekly = None
+        if EXIT_RULES.get(str(trade.get("trigger_tf", "")).lower()) == "weekly_ema21":
+            try:
+                weekly = provider.fetch_ohlcv(trade["symbol"], "1w", lookback_days=int(lookback_map.get("1w", 1800)),
+                                              refresh_cache=False)
+            except Exception as exc:
+                log.debug("Trade ledger: no 1w bars for %s: %s", trade["symbol"], exc)
+        update_trade(trade, bars, now, cfg, weekly=weekly)
     save_ledger(ledger_path, ledger)
     return ledger_view(ledger)

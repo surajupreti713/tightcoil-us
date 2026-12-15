@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261215us" />
+  <link rel="stylesheet" href="style.css?v=20261215us2" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -451,7 +451,7 @@
                 <div class="sec-title-col">
                   <p class="sec-eyebrow"><span class="idx-chip bg-mint">TRADES</span>Every Buy Trigger, Tracked to the Exit</p>
                   <h2>Triggered Trades</h2>
-                  <p class="sec-sub">Each breakout becomes one trade per stock. The plan is saved at the trigger; entry is the next bar's open, the stop is the coil low and the target is 2R. A trade ends at the stop, the target, a session close back below the breakout, or after 20 sessions.</p>
+                  <p class="sec-sub">Each breakout becomes one trade per stock. The plan is saved at the trigger; entry is the next bar's open, the stop is the coil low and the target is 2R. 1H and 1D trades end at the stop, the target, a session close back below the breakout, or after 20 sessions. 1W trades have no target: they end at the stop or when a week closes below the weekly 21 EMA (up to 120 sessions).</p>
                 </div>
                 <span class="sec-rule" aria-hidden="true"></span>
                 <div class="sec-meta-right">
@@ -765,6 +765,6 @@
     <div id="drawerBody" class="drawer-body"></div>
   </aside>
 
-  <script src="app.js?v=20261215us"></script>
+  <script src="app.js?v=20261215us2"></script>
 </body>
 </html>
