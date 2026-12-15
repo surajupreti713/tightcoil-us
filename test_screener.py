@@ -2042,6 +2042,27 @@ def test_trade_ledger_breakdowns_group_by_setup():
     assert {g["group"] for g in bd["universe"]["groups"]} == {"Other NYSE ($10+)", "S&P 500"}
 
 
+def test_trade_ledger_running_total_in_exit_order():
+    import trade_ledger as tl
+
+    def t(sym, status, r, exit_time, tf="1h"):
+        return {"symbol": sym, "status": status, "r_multiple": r, "exit_time": exit_time, "trigger_tf": tf,
+                "trigger_close_et": exit_time}
+
+    trades = [
+        t("BBB", "TARGET", 2.0, "2026-12-10T11:30:00-05:00"),
+        t("AAA", "FAILED", -0.5, "2026-12-09T16:00:00-05:00", tf="1d"),
+        t("CCC", "STOPPED", -1.0, "2026-12-11T10:30:00-05:00"),
+        t("DDD", "OPEN", 0.4, None),
+        t("EEE", "SKIPPED", None, "2026-12-09T10:30:00-05:00"),
+    ]
+    curve = tl.running_total(trades)
+    assert [p["symbol"] for p in curve] == ["AAA", "BBB", "CCC"]
+    assert [p["total_r"] for p in curve] == [-0.5, 1.5, 0.5]
+    assert curve[0]["tf"] == "1d" and curve[1]["status"] == "TARGET"
+    assert tl.ledger_view({"trades": trades})["curve"] == curve
+
+
 def test_trade_ledger_fills_missing_sectors_once(tmp_path):
     import datetime as dt
     import trade_ledger as tl

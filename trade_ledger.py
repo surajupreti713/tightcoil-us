@@ -369,7 +369,20 @@ def ledger_view(ledger: Dict[str, Any], max_closed: int = 200) -> Dict[str, Any]
     done.sort(key=lambda t: str(t.get("exit_time") or t.get("trigger_close_et")), reverse=True)
     active.sort(key=lambda t: str(t.get("trigger_close_et")), reverse=True)
     return {"stats": compute_stats(trades), "max_sessions": DEFAULT_MAX_SESSIONS, "target_r": TARGET_R,
-            "items": active + done[:max_closed]}
+            "curve": running_total(trades), "items": active + done[:max_closed]}
+
+
+def running_total(trades: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Every closed trade (skipped ones excluded) in exit order with the running total of R, for the chart."""
+    closed = [t for t in trades if t["status"] in CLOSED and t.get("r_multiple") is not None and t.get("exit_time")]
+    closed.sort(key=lambda t: (str(t["exit_time"]), str(t.get("trigger_close_et")), t["symbol"]))
+    total = 0.0
+    out: List[Dict[str, Any]] = []
+    for t in closed:
+        total += float(t["r_multiple"])
+        out.append({"symbol": t["symbol"], "tf": t["trigger_tf"], "status": t["status"],
+                    "exit_time": t["exit_time"], "r": float(t["r_multiple"]), "total_r": round(total, 2)})
+    return out
 
 
 def backfill_rows_from_signals_log(csv_path: Path, provider: Any, lookback_map: Dict[str, int],

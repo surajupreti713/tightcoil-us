@@ -151,6 +151,9 @@ Every breakout the site reports becomes a tracked trade in `trades_ledger.json` 
 - The first run back-fills the ledger from recent logged breakouts that still re-qualify on current data.
 - **Results by setup:** win rate, average R, total R and best R grouped by timeframe, readiness score, relative volume
   at trigger, coil (tight/wide), sector and universe, shown under *Results by Setup* on the Track Record tab.
+- **Running total of R:** every closed trade in the order it closed, adding up its R, with a dashed end point that
+  counts open trades as if they closed now. Filter by timeframe; hover a point for the trade. Shown under
+  *Running Total of R* on the Track Record tab.
 
 The site logs its breakouts to `site_signals_log.csv`. The local dashboard and `screener.py` write `signals_log.csv`,
 which is git-ignored, so local scans never mix into the site's results.

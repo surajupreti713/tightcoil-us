@@ -37,6 +37,7 @@
     forwardTf: "ALL",
     tradeStatus: "ALL",
     breakdownDim: "timeframe",
+    curveTf: "ALL",
     notifyEnabled: false,
     lastFocusedEl: null,
   };
@@ -1213,6 +1214,130 @@
     table.innerHTML = `${head}<tbody>${body}</tbody>`;
   }
 
+  function niceTicks(lo, hi, count) {
+    const span = hi - lo || 1;
+    const raw = span / Math.max(1, count);
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((v) => v >= raw) || raw;
+    const out = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(Math.round(v * 100) / 100);
+    return out;
+  }
+
+  function renderRunningTotal(tv) {
+    const box = document.getElementById("curveChart");
+    const subEl = document.getElementById("curveSub");
+    if (!box) return;
+    const tf = state.curveTf;
+    // Re-add R within the chosen timeframe: the server's total_r runs over all timeframes.
+    let run = 0;
+    const pts = ((tv && tv.curve) || [])
+      .filter((p) => tf === "ALL" || p.tf === tf)
+      .map((p) => { run += Number(p.r); return Object.assign({}, p, { total_r: Math.round(run * 100) / 100 }); });
+    const openTrades = ((tv && tv.items) || []).filter((t) => t.status === "OPEN" && t.r_multiple != null && (tf === "ALL" || t.trigger_tf === tf));
+    const openR = openTrades.reduce((a, t) => a + Number(t.r_multiple), 0);
+    const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmtNum(Math.abs(v))}R`;
+
+    if (!pts.length) {
+      box.innerHTML = `<div class="empty-state-box" style="margin:16px;"><strong>No closed trades yet${tf !== "ALL" ? ` on ${esc(tf.toUpperCase())}` : ""}</strong><div>The line starts once a trade hits its target or stop, fails, or expires.${openTrades.length ? ` ${openTrades.length} open trade${openTrades.length === 1 ? " is" : "s are"} at ${esc(signed(openR))} right now.` : ""}</div></div>`;
+      if (subEl) subEl.textContent = "Every closed trade in the order it closed, adding up the R each one made or lost.";
+      return;
+    }
+
+    // Running total starts at 0 before the first trade; the optional last point adds open trades' unrealized R.
+    const totals = [0].concat(pts.map((p) => p.total_r));
+    let peak = 0, worst = 0;
+    totals.forEach((v) => { peak = Math.max(peak, v); worst = Math.min(worst, v - peak); });
+    const last = totals[totals.length - 1];
+    const withOpen = openTrades.length ? Math.round((last + openR) * 100) / 100 : null;
+    if (subEl) {
+      subEl.textContent = `${pts.length} closed trade${pts.length === 1 ? "" : "s"} · total ${signed(last)} · worst drop from a high ${signed(worst)}` +
+        (withOpen != null ? ` · ${signed(withOpen)} counting ${openTrades.length} open` : "");
+    }
+
+    if (!box.clientWidth) return; // hidden tab: drawn when it becomes visible
+    const W = Math.max(300, box.clientWidth);
+    const H = W < 560 ? 220 : 280;
+    const m = { t: 22, r: withOpen != null ? 76 : 56, b: 30, l: 44 };
+    const n = totals.length - 1 + (withOpen != null ? 1 : 0);
+    const vals = totals.concat(withOpen != null ? [withOpen] : []);
+    let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+    const pad = Math.max(0.5, (hi - lo) * 0.08);
+    lo -= pad; hi += pad;
+    const ticks = niceTicks(lo, hi, 4);
+    lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+    const x = (i) => m.l + (i / Math.max(1, n)) * (W - m.l - m.r);
+    const y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+
+    const grid = ticks.map((v) => `<line class="curve-grid${v === 0 ? " curve-zero" : ""}" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/>` +
+      `<text class="curve-axis" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${v > 0 ? "+" : ""}${v}R</text>`).join("");
+    const xTicks = niceTicks(0, totals.length - 1, Math.min(6, totals.length - 1)).filter((i) => Number.isInteger(i) && i > 0 && x(i) - m.l > 64);
+    const xAxis = xTicks.map((i) => `<text class="curve-axis" x="${x(i)}" y="${H - 10}" text-anchor="middle">${i}</text>`).join("") +
+      `<text class="curve-axis" x="${m.l}" y="${H - 10}" text-anchor="start">trade #</text>`;
+
+    const path = totals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+    const area = `${path}L${x(totals.length - 1).toFixed(1)},${y(0).toFixed(1)}L${x(0).toFixed(1)},${y(0).toFixed(1)}Z`;
+    const showDots = pts.length <= 60;
+    const dots = showDots ? pts.map((p, i) => `<circle class="curve-dot ${p.r > 0 ? "win" : "loss"}" cx="${x(i + 1)}" cy="${y(p.total_r)}" r="4"/>`).join("") : "";
+    let tail = "";
+    if (withOpen != null) {
+      tail = `<path class="curve-open" d="M${x(totals.length - 1)},${y(last)}L${x(n)},${y(withOpen)}"/>` +
+        `<circle class="curve-open-dot" cx="${x(n)}" cy="${y(withOpen)}" r="4"/>` +
+        `<text class="curve-label muted" x="${x(n) + 8}" y="${y(withOpen)}">${esc(signed(withOpen))}<tspan x="${x(n) + 8}" dy="13">w/ open</tspan></text>`;
+    }
+    // Closed total sits on the side away from the dashed open tail (or to the right when there is none).
+    const lastLabel = withOpen == null
+      ? `<text class="curve-label" x="${x(n) + 8}" y="${y(last) + 4}">${esc(signed(last))}</text>`
+      : `<text class="curve-label" x="${x(totals.length - 1) + 6}" y="${withOpen <= last ? y(last) - 10 : y(last) + 20}">${esc(signed(last))}</text>`;
+
+    box.innerHTML = `<svg class="curve-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Running total of R over ${pts.length} closed trades, now ${esc(signed(last))}">
+        ${grid}${xAxis}
+        <path class="curve-area ${last >= 0 ? "pos" : "neg"}" d="${area}"/>
+        <path class="curve-line" d="${path}"/>
+        ${dots}${tail}${lastLabel}
+        <line class="curve-cross" id="curveCross" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" style="display:none"/>
+        <circle class="curve-hover-dot" id="curveHoverDot" r="5" style="display:none"/>
+        <rect class="curve-hit" x="${m.l}" y="0" width="${W - m.l - m.r + 20}" height="${H}"/>
+      </svg><div class="curve-tip" id="curveTip" style="display:none"></div>`;
+
+    const svg = box.querySelector("svg");
+    const cross = box.querySelector("#curveCross");
+    const hdot = box.querySelector("#curveHoverDot");
+    const tip = box.querySelector("#curveTip");
+    const hide = () => { cross.style.display = hdot.style.display = tip.style.display = "none"; };
+    const show = (clientX) => {
+      const rect = svg.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const i = Math.max(1, Math.min(n, Math.round(((px - m.l) / (W - m.l - m.r)) * n)));
+      let cx, cy, html;
+      if (i <= pts.length) {
+        const p = pts[i - 1];
+        cx = x(i); cy = y(p.total_r);
+        html = `<div class="curve-tip-head"><strong>#${i} ${esc(p.symbol)}</strong> <span class="muted">${esc(String(p.tf).toUpperCase())}</span></div>
+          <div>${esc(TRADE_STATUS_TAGS[p.status] ? TRADE_STATUS_TAGS[p.status][1] : p.status)} <span class="${p.r > 0 ? "pos" : "neg"}">${esc(signed(p.r))}</span></div>
+          <div>Running total <strong>${esc(signed(p.total_r))}</strong></div>
+          <div class="muted">Closed ${esc(fmtSignalTime(p.exit_time))}</div>`;
+      } else {
+        cx = x(n); cy = y(withOpen);
+        html = `<div class="curve-tip-head"><strong>Now, counting open trades</strong></div>
+          <div>${openTrades.length} open at <span class="${openR >= 0 ? "pos" : "neg"}">${esc(signed(Math.round(openR * 100) / 100))}</span></div>
+          <div>Total if closed now <strong>${esc(signed(withOpen))}</strong></div>`;
+      }
+      cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.style.display = "";
+      hdot.setAttribute("cx", cx); hdot.setAttribute("cy", cy); hdot.style.display = "";
+      tip.innerHTML = html;
+      tip.style.display = "";
+      const tw = tip.offsetWidth;
+      tip.style.left = `${cx + 12 + tw > W ? cx - 12 - tw : cx + 12}px`;
+      tip.style.top = `${Math.max(4, Math.min(H - tip.offsetHeight - 4, cy - tip.offsetHeight / 2))}px`;
+    };
+    const hit = box.querySelector(".curve-hit");
+    hit.addEventListener("mousemove", (e) => show(e.clientX));
+    hit.addEventListener("mouseleave", hide);
+    hit.addEventListener("touchstart", (e) => { if (e.touches[0]) show(e.touches[0].clientX); }, { passive: true });
+    hit.addEventListener("touchmove", (e) => { if (e.touches[0]) show(e.touches[0].clientX); }, { passive: true });
+  }
+
   function renderOutcomesView() {
     const out = state.summary && state.summary.signal_outcomes;
     const tv = state.summary && state.summary.trades;
@@ -1275,6 +1400,7 @@
     );
     renderMobileCards("forwardTradesMobileCards", "forward", state.renderedRows.forward, "No triggered trades", "Try ALL timeframes or All statuses.");
 
+    renderRunningTotal(tv);
     renderBreakdownTable(st.breakdowns || {});
 
     if (!out || !out.evaluated_signals) {
@@ -2106,6 +2232,27 @@
         renderOutcomesView();
       });
     });
+
+    document.querySelectorAll("#curveTfTabs .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.curveTf = btn.getAttribute("data-ctf") || "ALL";
+        document.querySelectorAll("#curveTfTabs .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        renderRunningTotal(state.summary && state.summary.trades);
+      });
+    });
+
+    // Redraw the running-total chart when its box changes width (window resize, or the tab becoming visible).
+    const curveBox = document.getElementById("curveChart");
+    if (curveBox && typeof ResizeObserver !== "undefined") {
+      let curveW = 0, curveTimer = null;
+      new ResizeObserver((entries) => {
+        const w = Math.round(entries[0].contentRect.width);
+        if (!w || w === curveW) return;
+        curveW = w;
+        clearTimeout(curveTimer);
+        curveTimer = setTimeout(() => renderRunningTotal(state.summary && state.summary.trades), 100);
+      }).observe(curveBox);
+    }
 
     document.querySelectorAll("#tradeStatusTabs .seg-btn").forEach((btn) => {
       btn.addEventListener("click", () => {

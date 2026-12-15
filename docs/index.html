@@ -456,6 +456,26 @@
 
               <div class="outcomes-bento-grid" id="outcomesBento"></div>
 
+              <!-- Running Total of R -->
+              <div class="forward-head">
+                <div class="sec-title-col">
+                  <p class="sec-eyebrow"><span class="idx-chip bg-mint">CURVE</span>Running Total</p>
+                  <h3>Running Total of R</h3>
+                  <p class="sec-sub" id="curveSub">Every closed trade in the order it closed, adding up the R each one made or lost.</p>
+                </div>
+                <div class="forward-controls">
+                  <div class="segmented segmented-sm" id="curveTfTabs" role="group" aria-label="Running total timeframe">
+                    <button type="button" class="seg-btn active" data-ctf="ALL">ALL</button>
+                    <button type="button" class="seg-btn" data-ctf="1w">1W</button>
+                    <button type="button" class="seg-btn" data-ctf="1d">1D</button>
+                    <button type="button" class="seg-btn" data-ctf="1h">1H</button>
+                  </div>
+                </div>
+              </div>
+              <div class="card-frame curve-frame">
+                <div class="curve-box" id="curveChart"><div class="skeleton skeleton-row"></div></div>
+              </div>
+
               <!-- 7-Day Forward Testing Trade Ledger -->
               <div class="forward-head">
                 <div class="sec-title-col">
