@@ -2063,3 +2063,17 @@ def test_trade_ledger_fills_missing_sectors_once(tmp_path):
     assert view["items"][0]["sector"] == "Industrials"
     tl.update_ledger(path, [], NoBars(), {}, now, sector_resolver=resolver)
     assert calls == [["ABC"]]
+
+
+def test_resolve_sectors_prefers_bundled_map_over_cached_failures(tmp_path):
+    import json
+    import export_site
+
+    bundled = json.loads(export_site.BUNDLED_SECTORS_FILE.read_text(encoding="utf-8"))
+    sym = next(k for k, v in bundled.items() if v != "Other")
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    (cache_dir / "sectors.json").write_text(json.dumps({sym: "Other", "ZZZTEST": "Energy"}), encoding="utf-8")
+    out = export_site._resolve_sectors([sym, "ZZZTEST"], cache_dir, provider=object())
+    assert out[sym] == bundled[sym]
+    assert out["ZZZTEST"] == "Energy"

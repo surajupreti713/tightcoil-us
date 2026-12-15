@@ -40,6 +40,8 @@ ACTIVE = ("PENDING", "OPEN")
 CLOSED = ("TARGET", "STOPPED", "FAILED", "EXPIRED")
 TERMINAL = CLOSED + ("SKIPPED",)
 TF_ORDER = {"1h": 0, "1d": 1, "1w": 2}
+#: Bump to make the ledger retry sector lookups for trades still marked "Other" (2 = bundled sector map).
+SECTOR_CHECK_VERSION = 2
 
 
 def _r2(v: Optional[float]) -> Optional[float]:
@@ -455,14 +457,15 @@ def update_ledger(ledger_path: Path, breakout_rows: List[Dict[str, Any]], provid
     if created:
         log.info("Trade ledger: %d new trades (%s)", len(created), ", ".join(created[:10]))
     missing_sector = sorted({t["symbol"] for t in ledger["trades"]
-                             if (not t.get("sector") or t["sector"] == "Other") and not t.get("sector_checked")})
+                             if (not t.get("sector") or t["sector"] == "Other")
+                             and t.get("sector_checked") != SECTOR_CHECK_VERSION})
     if missing_sector and sector_resolver is not None:
         try:
             found = sector_resolver(missing_sector)
             for t in ledger["trades"]:
                 if t["symbol"] in missing_sector:
                     t["sector"] = found.get(t["symbol"]) or t.get("sector") or "Other"
-                    t["sector_checked"] = True
+                    t["sector_checked"] = SECTOR_CHECK_VERSION
         except Exception as exc:
             log.warning("Trade ledger: sector lookup failed: %s", exc)
     for trade in ledger["trades"]:

@@ -155,6 +155,9 @@ Every breakout the site reports becomes a tracked trade in `trades_ledger.json` 
 The site logs its breakouts to `site_signals_log.csv`. The local dashboard and `screener.py` write `signals_log.csv`,
 which is git-ignored, so local scans never mix into the site's results.
 
+Sectors come from the bundled `universe/sectors.json`, because Yahoo rejects company-info lookups from GitHub's
+servers. Refresh it occasionally on your own machine with `python scripts/build_sectors.py` and commit the result.
+
 ## Tests
 
 ```bash

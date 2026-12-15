@@ -72,6 +72,7 @@ log = logging.getLogger("export_site")
 SITE_URL = os.environ.get("SITE_URL", "").strip()
 
 DEFAULT_TIMEFRAMES: Tuple[str, ...] = ("1w", "1d", "1h")
+BUNDLED_SECTORS_FILE = Path(__file__).resolve().parent / "universe" / "sectors.json"
 DEFAULT_CHART_BARS = 120
 DEFAULT_NEAR_MISS_LIMIT = 20
 DEFAULT_SIGNALS_TAIL = 60
@@ -634,16 +635,25 @@ def _resolve_sectors(
     provider: Any,
     max_lookups: int = 180,
 ) -> Dict[str, str]:
-    """Load cached sector names from ``cache/sectors.json`` and fetch missing ones via yfinance."""
+    """Resolve sectors from the bundled ``universe/sectors.json``, then ``cache/sectors.json``, then yfinance.
+
+    Yahoo rejects company-info lookups from GitHub Actions runners, so the bundled map (built locally with
+    ``scripts/build_sectors.py``) is the main source on CI. Failed lookups are not cached, so they are retried.
+    """
     sector_map: Dict[str, str] = {}
-    cache_file = (cache_dir / "sectors.json") if cache_dir is not None else None
-    if cache_file is not None and cache_file.exists():
+    for src in (BUNDLED_SECTORS_FILE, (cache_dir / "sectors.json") if cache_dir is not None else None):
+        if src is None or not src.exists():
+            continue
         try:
-            loaded = json.loads(cache_file.read_text(encoding="utf-8"))
+            loaded = json.loads(src.read_text(encoding="utf-8"))
             if isinstance(loaded, dict):
-                sector_map = {str(k).upper(): str(v) for k, v in loaded.items() if v}
+                for k, v in loaded.items():
+                    key = str(k).upper()
+                    if v and (v != "Other" or key not in sector_map):
+                        sector_map[key] = str(v)
         except Exception:
-            sector_map = {}
+            continue
+    cache_file = (cache_dir / "sectors.json") if cache_dir is not None else None
 
     missing = [s for s in symbols if s not in sector_map]
     if missing and isinstance(provider, (YFinanceProvider, AlpacaProvider)):
@@ -660,8 +670,7 @@ def _resolve_sectors(
                     sector_map[sym] = sec
                     dirty = True
                 except Exception:
-                    sector_map[sym] = "Other"
-                    dirty = True
+                    continue
             if dirty and cache_file is not None:
                 try:
                     cache_file.parent.mkdir(parents=True, exist_ok=True)
