@@ -5,6 +5,7 @@
   const POS_STORAGE_KEY = "tightcoil-us-pos-helper";
   const NOTIFY_STORAGE_KEY = "tightcoil-us-notify";
   const SEEN_BK_KEY = "tightcoil-us-seen-breakouts";
+  const SEEN_TRADE_KEY = "tightcoil-us-seen-trade-events";
   const LAST_GOOD_KEY = "tightcoil-us-last-good-time";
   const STARRED_STORAGE_KEY = "tightcoil-us-starred";
 
@@ -34,6 +35,7 @@
     sort: {},
     renderedRows: { breakouts: [], watchlist: [], near_misses: [], signals: [], forward: [] },
     forwardTf: "ALL",
+    tradeStatus: "ALL",
     notifyEnabled: false,
     lastFocusedEl: null,
   };
@@ -798,17 +800,17 @@
             <div class="m-card-top">
               <div style="display:flex;align-items:center;gap:6px;">
                 <button type="button" class="star-btn${isStarred ? " starred" : ""}" data-star="${sym}" aria-pressed="${isStarred ? "true" : "false"}" aria-label="Star ${sym}">${isStarred ? "&#9733;" : "&#9734;"}</button>
-                <strong>${sym} (${esc(String(r.timeframe || "").toUpperCase())})</strong>
+                <strong>${sym} (${esc(tradeTfLabel(r))})</strong>
               </div>
-              ${fmtOutcomeTag(r)}
+              <div>${fmtTradeStatus(r)}</div>
             </div>
             <div class="m-card-grid">
-              <div class="m-kv"><span>Date</span>${esc(r.date || "-")}</div>
-              <div class="m-kv"><span>Price</span>${fmtNum(r.price)}</div>
-              <div class="m-kv"><span>% Gain (7D)</span>${r.gain_7d_pct != null ? fmtPct(r.gain_7d_pct) : "-"}</div>
-              <div class="m-kv"><span>SL</span>${fmtNum(r.sl)}</div>
-              <div class="m-kv"><span>Target</span>${fmtNum(r.target)}</div>
-              <div class="m-kv"><span>Peak 7D%</span>${r.peak_7d_pct != null ? fmtPct(r.peak_7d_pct) : "-"}</div>
+              <div class="m-kv"><span>Triggered</span>${esc(fmtSignalTime(r.trigger_ts))}</div>
+              <div class="m-kv"><span>Entry</span>${r.entry_price != null ? fmtNum(r.entry_price) : "next open"}</div>
+              <div class="m-kv"><span>R now / exit</span>${fmtR(r.r_multiple)}</div>
+              <div class="m-kv"><span>Stop</span>${fmtNum(r.stop)}</div>
+              <div class="m-kv"><span>2R Target</span>${fmtNum(r.target)}</div>
+              <div class="m-kv"><span>Last / Exit</span>${fmtNum(r.last_or_exit)}</div>
             </div>
           </div>`;
         }
@@ -1127,39 +1129,72 @@
     return esc(val);
   }
 
-  function fmtOutcomeTag(r) {
-    const out = String(r.outcome || "PENDING").toUpperCase();
-    const daySuffix = r.hit_day ? ` (D${r.hit_day})` : "";
-    if (out === "TARGET HIT") return `<span class="tag tag-hit-target">TARGET HIT${esc(daySuffix)}</span>`;
-    if (out === "SL HIT") return `<span class="tag tag-hit-sl">SL HIT${esc(daySuffix)}</span>`;
-    if (out.startsWith("TRACKING")) return `<span class="tag tag-tracking">${esc(out)}</span>`;
-    if (out === "CLOSED 7D") return `<span class="tag tag-closed">CLOSED 7D</span>`;
-    return `<span class="tag tag-fno">${esc(out)}</span>`;
+  // ---- Triggered Trades ledger (summary.trades) ----
+  const TRADE_STATUS_TAGS = {
+    PENDING: ["tag-fno", "Pending entry"],
+    OPEN: ["tag-tracking", "Open"],
+    TARGET: ["tag-hit-target", "Target hit"],
+    STOPPED: ["tag-hit-sl", "Stopped out"],
+    FAILED: ["tag-hit-sl", "Failed breakout"],
+    EXPIRED: ["tag-closed", "Expired"],
+    SKIPPED: ["tag-closed", "Skipped"],
+  };
+
+  function fmtR(v) {
+    const n = Number(v);
+    if (v == null || v === "" || !Number.isFinite(n)) return '<span class="muted-dash">&ndash;</span>';
+    return `<span class="${n >= 0 ? "pos" : "neg"}">${n > 0 ? "+" : ""}${n.toFixed(2)}R</span>`;
+  }
+
+  function fmtTradeStatus(t) {
+    const st = String(t.status || "PENDING").toUpperCase();
+    const [cls, label] = TRADE_STATUS_TAGS[st] || ["tag-closed", st];
+    const maxS = (state.summary && state.summary.trades && state.summary.trades.max_sessions) || 20;
+    const suffix = st === "OPEN" ? ` D${t.sessions_held || 1}/${maxS}` : "";
+    let html = `<span class="tag ${cls}" title="${esc(t.exit_reason || "")}">${esc(label + suffix)}</span>`;
+    if (st === "OPEN" && t.below_breakout) {
+      html += ` <span class="tag tag-warn" title="Last price is back below the breakout level ${esc(fmtNum(t.breakout_level))}. The trade fails if the session closes there.">Below breakout</span>`;
+    }
+    return html;
+  }
+
+  function tradeTfLabel(t) {
+    return (t.timeframes || [t.trigger_tf]).map((x) => String(x).toUpperCase()).join("+");
+  }
+
+  function tradeRows() {
+    const tv = state.summary && state.summary.trades;
+    const items = (tv && tv.items) || [];
+    const q = state.search.trim().toUpperCase();
+    return items
+      .map((t) => Object.assign({}, t, { timeframe: t.trigger_tf, last_or_exit: t.exit_price ?? t.last_price }))
+      .filter((t) => {
+        if (state.forwardTf !== "ALL" && !(t.timeframes || []).includes(state.forwardTf)) return false;
+        const active = t.status === "OPEN" || t.status === "PENDING";
+        if (state.tradeStatus === "ACTIVE" && !active) return false;
+        if (state.tradeStatus === "CLOSED" && active) return false;
+        if (state.starredOnly && !state.starred.has(String(t.symbol).toUpperCase())) return false;
+        if (q && !String(t.symbol).toUpperCase().includes(q)) return false;
+        return true;
+      });
   }
 
   function renderOutcomesView() {
     const out = state.summary && state.summary.signal_outcomes;
+    const tv = state.summary && state.summary.trades;
     const countEl = document.getElementById("outcomesCount");
     const bentoEl = document.getElementById("outcomesBento");
     const tableEl = document.getElementById("outcomesTable");
     if (!bentoEl || !tableEl) return;
 
-    if (!out || !out.evaluated_signals) {
-      if (countEl) countEl.textContent = "0";
-      bentoEl.innerHTML = "";
-      tableEl.innerHTML = '<tbody><tr><td class="empty-row"><div class="empty-state-box"><strong>No historical signal outcomes yet</strong><div>Forward returns accumulate automatically as logged signals advance across sessions.</div></div></td></tr></tbody>';
-      renderTable("forwardTradesTable", "forward", [], [{ label: "Stock Name", render: () => "-" }], "No forward trades logged yet", "Breakout triggers in signals_log.csv will track for 7 days here.");
-      renderMobileCards("forwardTradesMobileCards", "forward", [], "No forward trades logged yet", "Triggers track here for 7 days.");
-      return;
-    }
-    const ov = out.overall || {};
-    if (countEl) countEl.textContent = String(out.evaluated_signals || 0);
-
+    const st = (tv && tv.stats) || {};
+    if (countEl) countEl.textContent = String(st.total || 0);
+    const signed = (v, unit) => (v == null ? "-" : `${v > 0 ? "+" : ""}${fmtNum(v)}${unit}`);
     const cards = [
-      { label: "Tracked Trades", val: out.evaluated_signals ?? 0, tag: "7D", bg: "bg-cyan", cls: "", sub: `${ov.target_hits ?? 0} Target / ${ov.sl_hits ?? 0} SL` },
-      { label: "7D Win Rate", val: ov.win_rate_7d_pct != null ? `${fmtNum(ov.win_rate_7d_pct, 1)}%` : "-", tag: "HIT", bg: "bg-mint", cls: "pos", sub: "Target hit or >0% at Day 7" },
-      { label: "Avg 7D % Gain", val: ov.avg_gain_7d_pct != null ? `${ov.avg_gain_7d_pct > 0 ? "+" : ""}${fmtNum(ov.avg_gain_7d_pct)}%` : "-", tag: "AVG", bg: "bg-yellow", cls: Number(ov.avg_gain_7d_pct) >= 0 ? "pos" : "neg", sub: "Close after up to 7 sessions" },
-      { label: "Avg Peak 7D%", val: ov.avg_peak_7d_pct != null ? `${ov.avg_peak_7d_pct > 0 ? "+" : ""}${fmtNum(ov.avg_peak_7d_pct)}%` : "-", tag: "PEAK", bg: "bg-coral", cls: "pos", sub: `10b MaxDD: ${ov.avg_mdd_10b_pct != null ? `${fmtNum(ov.avg_mdd_10b_pct)}%` : "-"}` },
+      { label: "Open Trades", val: st.open ?? 0, tag: "LIVE", bg: "bg-cyan", cls: "", sub: `${st.pending ?? 0} pending entry · ${st.warning ?? 0} below breakout` },
+      { label: "Win Rate", val: st.win_rate_pct != null ? `${fmtNum(st.win_rate_pct, 1)}%` : "-", tag: "CLOSED", bg: "bg-mint", cls: "pos", sub: `${st.closed ?? 0} closed · ${(st.by_status || {}).TARGET ?? 0} target / ${(st.by_status || {}).STOPPED ?? 0} stop / ${(st.by_status || {}).FAILED ?? 0} failed` },
+      { label: "Avg R per Trade", val: signed(st.avg_r, "R"), tag: "AVG", bg: "bg-yellow", cls: Number(st.avg_r) >= 0 ? "pos" : "neg", sub: `Total ${signed(st.total_r, "R")} on closed trades` },
+      { label: "Open P/L", val: signed(st.open_r, "R"), tag: "OPEN", bg: "bg-coral", cls: Number(st.open_r) >= 0 ? "pos" : "neg", sub: "Unrealized, summed over open trades" },
     ];
     bentoEl.innerHTML = cards
       .map(
@@ -1172,17 +1207,10 @@
       )
       .join("");
 
-    // Render 7-Day Forward Testing Trade Ledger
-    const q = state.search.trim().toUpperCase();
-    const rawTrades = out.forward_trades || [];
-    const trades = rawTrades.filter((t) => {
-      if (state.forwardTf !== "ALL" && String(t.timeframe).toLowerCase() !== state.forwardTf) return false;
-      if (state.starredOnly && !state.starred.has(String(t.symbol).toUpperCase())) return false;
-      if (q && !String(t.symbol).toUpperCase().includes(q)) return false;
-      return true;
-    });
+    const trades = tradeRows();
     const fn = (k) => (r) => (r[k] == null || r[k] === "" ? null : Number(r[k]));
     const fstr = (k) => (r) => String(r[k] ?? "");
+    const statusOrder = { OPEN: 0, PENDING: 1, TARGET: 2, STOPPED: 3, FAILED: 4, EXPIRED: 5, SKIPPED: 6 };
     renderTable(
       "forwardTradesTable",
       "forward",
@@ -1197,21 +1225,26 @@
           },
           sort: fstr("symbol"),
         },
-        { label: "TF", render: (r) => esc(String(r.timeframe || "").toUpperCase()), sort: fstr("timeframe") },
-        { label: "Date", render: (r) => esc(r.date || "-"), sort: fstr("timestamp") },
-        { label: "Price", render: (r) => fmtNum(r.price), sort: fn("price") },
-        { label: "% Gain (7D)", render: (r) => (r.gain_7d_pct != null ? fmtPct(r.gain_7d_pct) : '<span class="muted-dash">Day 0</span>'), sort: fn("gain_7d_pct") },
-        { label: "Peak 7D%", render: (r) => (r.peak_7d_pct != null ? fmtPct(r.peak_7d_pct) : "-"), sort: fn("peak_7d_pct") },
-        { label: "SL", render: (r) => fmtNum(r.sl), sort: fn("sl") },
-        { label: "Target", render: (r) => fmtNum(r.target), sort: fn("target") },
-        { label: "Days", render: (r) => `${esc(r.days_tracked ?? 0)}/7`, sort: fn("days_tracked") },
-        { label: "Status", render: fmtOutcomeTag, sort: fstr("outcome") },
+        { label: "TF", render: (r) => esc(tradeTfLabel(r)), sort: fstr("trigger_tf") },
+        { label: "Triggered", render: (r) => esc(fmtSignalTime(r.trigger_ts)), sort: fstr("trigger_close_et") },
+        { label: "Breakout", render: (r) => fmtNum(r.breakout_level), sort: fn("breakout_level") },
+        { label: "Entry", render: (r) => (r.entry_price != null ? `${fmtNum(r.entry_price)}<div class="cell-sub">${esc(fmtSignalTime(r.entry_time))}</div>` : '<span class="muted-dash">next bar open</span>'), sort: fn("entry_price") },
+        { label: "Stop", render: (r) => fmtNum(r.stop), sort: fn("stop") },
+        { label: "2R Target", render: (r) => fmtNum(r.target), sort: fn("target") },
+        { label: "Last / Exit", render: (r) => fmtNum(r.last_or_exit), sort: fn("last_or_exit") },
+        { label: "R", render: (r) => fmtR(r.r_multiple), sort: fn("r_multiple") },
+        { label: "Best R", render: (r) => fmtR(r.mfe_r), sort: fn("mfe_r") },
+        { label: "Status", render: fmtTradeStatus, sort: (r) => statusOrder[r.status] ?? 9 },
       ],
-      "No 7-day forward trades match this filter",
-      "Clear symbol search or select ALL timeframes."
+      "No triggered trades match this filter",
+      "Breakouts become trades automatically. Try ALL timeframes or All statuses."
     );
-    renderMobileCards("forwardTradesMobileCards", "forward", state.renderedRows.forward, "No 7-day forward trades", "Try selecting ALL timeframes.");
+    renderMobileCards("forwardTradesMobileCards", "forward", state.renderedRows.forward, "No triggered trades", "Try ALL timeframes or All statuses.");
 
+    if (!out || !out.evaluated_signals) {
+      tableEl.innerHTML = '<tbody><tr><td class="empty-row"><div class="empty-state-box">Waiting for logged signals to gain forward bars.</div></td></tr></tbody>';
+      return;
+    }
     const tfRows = Object.entries(out.by_timeframe || {});
     if (!tfRows.length) {
       tableEl.innerHTML = '<tbody><tr><td class="empty-row"><div class="empty-state-box">Waiting for logged signals to gain forward bars.</div></td></tr></tbody>';
@@ -1289,7 +1322,7 @@
     const cols = key === "signals"
       ? Array.from(sigKeys)
       : key === "forward"
-      ? ["symbol", "timeframe", "date", "price", "gain_7d_pct", "peak_7d_pct", "dd_7d_pct", "sl", "target", "risk_pct", "days_tracked", "hit_day", "outcome"]
+      ? ["symbol", "status", "trigger_tf", "timeframes", "trigger_ts", "signal_close", "breakout_level", "stop", "entry_time", "entry_price", "risk_pct", "target", "last_price", "exit_time", "exit_price", "exit_reason", "r_multiple", "pct_return", "mfe_r", "mae_r", "sessions_held", "below_breakout", "readiness_score", "rvol_ratio", "coil_tag", "sector", "universe"]
       : ["symbol", "universe", "sector", "timeframe", "status_label", "close", "pct_change", "breakout_level", "stop", "target_2r", "target_3r", "risk_pct", "rsi14", "rs_spy_pct", "dist_to_breakout_pct", "coil_width_pct", "coil_dry_vol", "rvol_ratio", "readiness_score", "confluence", "setup"];
     const escapeCsv = (v) => {
       const s = String(Array.isArray(v) ? v.join(";") : (v ?? ""));
@@ -1856,6 +1889,27 @@
       }).join(", ");
       new Notification(`Tight-Coil: ${fresh.length} new breakout(s)`, { body: sample });
     }
+    checkTradeNotifications(fireAlerts);
+  }
+
+  // Alert on trade events: a failed breakout, a stop or target hit, or an open trade slipping below its breakout.
+  function checkTradeNotifications(fireAlerts) {
+    const items = (state.summary && state.summary.trades && state.summary.trades.items) || [];
+    const events = new Map();
+    for (const t of items) {
+      if (["FAILED", "STOPPED", "TARGET"].includes(t.status)) events.set(`${t.id}|${t.status}`, t);
+      else if (t.status === "OPEN" && t.below_breakout) events.set(`${t.id}|BELOW|${String(t.last_time || "").slice(0, 10)}`, t);
+    }
+    let prev = null;
+    try { prev = JSON.parse(localStorage.getItem(SEEN_TRADE_KEY) || "null"); } catch (e) {}
+    try { localStorage.setItem(SEEN_TRADE_KEY, JSON.stringify(Array.from(events.keys()))); } catch (e) {}
+    if (!Array.isArray(prev)) return;
+    const prevSet = new Set(prev);
+    const fresh = Array.from(events.entries()).filter(([k]) => !prevSet.has(k)).map(([, t]) => t);
+    if (!fireAlerts || !state.notifyEnabled || !fresh.length || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const words = { FAILED: "failed breakout", STOPPED: "stopped out", TARGET: "hit 2R target", OPEN: "back below breakout" };
+    const body = fresh.slice(0, 4).map((t) => `${t.symbol} ${words[t.status] || t.status} (${fmtNum(t.r_multiple)}R)`).join(", ");
+    new Notification(`Tight-Coil: ${fresh.length} trade update(s)`, { body });
   }
 
   // ---- Navigation & Synced Filters ----
@@ -2006,6 +2060,14 @@
         document.querySelectorAll("#tfTabs .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
         state.selectedSymbol = null;
         renderTables();
+      });
+    });
+
+    document.querySelectorAll("#tradeStatusTabs .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.tradeStatus = btn.getAttribute("data-tstatus") || "ALL";
+        document.querySelectorAll("#tradeStatusTabs .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        renderOutcomesView();
       });
     });
 

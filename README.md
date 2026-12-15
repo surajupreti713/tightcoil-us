@@ -140,6 +140,16 @@ python export_site.py --output-dir docs/data --include-nyse --min-price 10   # a
 python -m http.server 8765 -d docs                    # open http://localhost:8765
 ```
 
+### Triggered Trades (Track Record)
+
+Every breakout the site reports becomes a tracked trade in `trades_ledger.json` (`trade_ledger.py`), committed by the workflow:
+
+- **One trade per stock.** If a stock already has an open or pending trade, later triggers (for example 1H then 1D) are attached to it instead of opening a second trade.
+- **Plan saved at trigger time:** breakout level, stop (coil low), signal close, readiness, volume, coil width, sector and universe.
+- **Next-bar entry:** the open of the first 1h bar after the trigger bar closes (next hour for 1H, next session for 1D, next week for 1W). Risk R = entry - stop; target = entry + 2R. A trade that opens at or below the stop is marked Skipped.
+- **Lifecycle:** Pending -> Open -> Target hit / Stopped out / Failed breakout (a session closes back below the breakout level) / Expired (20 sessions). Stop wins if stop and target are touched in the same bar. Open trades trading below the breakout level are flagged.
+- The first run back-fills the ledger from recent `signals_log.csv` breakouts that still re-qualify on current data.
+
 ## Tests
 
 ```bash

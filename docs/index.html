@@ -441,15 +441,15 @@
             <section class="sec-block">
               <header class="sec-head">
                 <div class="sec-title-col">
-                  <p class="sec-eyebrow"><span class="idx-chip bg-mint">STATS</span>Historical Follow-Through</p>
-                  <h2>Signal Track Record</h2>
-                  <p class="sec-sub">Live post-breakout forward returns computed from <code>signals_log.csv</code> (non-faded signals).</p>
+                  <p class="sec-eyebrow"><span class="idx-chip bg-mint">TRADES</span>Every Buy Trigger, Tracked to the Exit</p>
+                  <h2>Triggered Trades</h2>
+                  <p class="sec-sub">Each breakout becomes one trade per stock. The plan is saved at the trigger; entry is the next bar's open, the stop is the coil low and the target is 2R. A trade ends at the stop, the target, a session close back below the breakout, or after 20 sessions.</p>
                 </div>
                 <span class="sec-rule" aria-hidden="true"></span>
                 <div class="sec-meta-right">
                   <div class="sec-big-count">
                     <span class="mono-num" id="outcomesCount">0</span>
-                    <span class="label-mono">evaluated</span>
+                    <span class="label-mono">trades</span>
                   </div>
                 </div>
               </header>
@@ -459,10 +459,15 @@
               <!-- 7-Day Forward Testing Trade Ledger -->
               <div class="forward-head">
                 <div class="sec-title-col">
-                  <p class="sec-eyebrow"><span class="idx-chip bg-yellow">7D FWD</span>Every Triggered Stock (7 Sessions)</p>
-                  <h3>7-Day Forward Testing Ledger</h3>
+                  <p class="sec-eyebrow"><span class="idx-chip bg-yellow">LEDGER</span>Open &amp; Closed Trades</p>
+                  <h3>Trade Ledger</h3>
                 </div>
                 <div class="forward-controls">
+                  <div class="segmented segmented-sm" id="tradeStatusTabs" role="group" aria-label="Trade status">
+                    <button type="button" class="seg-btn active" data-tstatus="ALL">All</button>
+                    <button type="button" class="seg-btn" data-tstatus="ACTIVE">Open</button>
+                    <button type="button" class="seg-btn" data-tstatus="CLOSED">Closed</button>
+                  </div>
                   <div class="segmented segmented-sm" id="forwardTfTabs" role="group" aria-label="Forward trade timeframe">
                     <button type="button" class="seg-btn active" data-ftf="ALL">ALL</button>
                     <button type="button" class="seg-btn" data-ftf="1w">1W</button>

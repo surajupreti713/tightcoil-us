@@ -1885,3 +1885,130 @@ def test_nyse_universe_parser_tags_and_price_prefilter(tmp_path: Path, monkeypat
     assert stub.prefetched == ["CHEAP", "THIN", "GOOD"]  # index names are left to the scan's own gate
     assert kept == ["AAPL", "JPM", "GOOD"]
     assert new_counts["ExtendedLiquid"] == 1 and new_counts["ExtendedDropped"] == 2 and new_counts["TotalUnique"] == 3
+
+
+# ---- Triggered-trade ledger ----
+
+def _ledger_bars(days):
+    """days: {"2026-12-08": [(o, h, l, c), ...]} -> 1h bars at 09:30, 10:30 ... (ET)."""
+    import pandas as pd
+
+    idx, rows = [], []
+    for day, bars in days.items():
+        for i, (o, h, l, c) in enumerate(bars):
+            idx.append(pd.Timestamp(f"{day} {9 + i}:30", tz="America/New_York"))
+            rows.append({"open": o, "high": h, "low": l, "close": c, "volume": 1000})
+    return pd.DataFrame(rows, index=pd.DatetimeIndex(idx))
+
+
+def _ledger_row(sym="ABC", tf="1h", ts="2026-12-07 14:30:00-05:00", close=101.0, brk=100.0, stop=98.0):
+    return {"symbol": sym, "timeframe": tf, "timestamp": ts, "close": close, "breakout_level": brk, "stop": stop,
+            "risk_pct": 2.0, "readiness_score": 4, "sector": "Tech", "universe": "SP500"}
+
+
+def _flat_day(px=101.0):
+    return [(px, px + 0.2, px - 0.2, px)] * 7
+
+
+def test_trade_ledger_one_trade_per_stock_and_no_duplicates():
+    import datetime as dt
+    import trade_ledger as tl
+
+    now = dt.datetime(2026, 12, 8, 17, 0, tzinfo=ET)
+    ledger = {"trades": []}
+    rows = [_ledger_row(tf="1d", ts="2026-12-07 00:00:00-05:00"), _ledger_row(tf="1h")]
+    created = tl.register_triggers(ledger, rows, now)
+    assert len(created) == 1 and len(ledger["trades"]) == 1
+    t = ledger["trades"][0]
+    # The 1h bar (closes 15:30) triggers before the daily bar (closes 16:00), so it owns the trade.
+    assert t["trigger_tf"] == "1h" and sorted(t["timeframes"]) == ["1d", "1h"]
+    assert t["breakout_level"] == 100.0 and t["stop"] == 98.0 and t["status"] == "PENDING"
+    assert tl.register_triggers(ledger, rows, now) == []
+    assert len(ledger["trades"][0]["trigger_keys"]) == 2
+
+
+def test_trade_ledger_next_bar_entry_and_target():
+    import datetime as dt
+    import trade_ledger as tl
+
+    now = dt.datetime(2026, 12, 8, 17, 0, tzinfo=ET)
+    ledger = {"trades": []}
+    tl.register_triggers(ledger, [_ledger_row()], now)
+    t = ledger["trades"][0]
+    bars = _ledger_bars({
+        "2026-12-07": _flat_day(99.5)[:5] + [(101.0, 101.5, 100.5, 101.2), (101.5, 101.8, 101.0, 101.6)],
+        "2026-12-08": [(102.0, 104.0, 101.8, 103.5), (103.5, 108.0, 103.0, 107.0)] + _flat_day(107.0)[:5],
+    })
+    tl.update_trade(t, bars, now)
+    # Trigger bar 14:30 closes 15:30 -> entry is the 15:30 bar's open, 101.5; risk 3.5, target 108.5.
+    assert t["entry_price"] == 101.5 and t["target"] == 108.5
+    assert t["status"] == "OPEN" and t["sessions_held"] == 2
+    bars2 = _ledger_bars({
+        "2026-12-07": _flat_day(99.5)[:5] + [(101.0, 101.5, 100.5, 101.2), (101.5, 101.8, 101.0, 101.6)],
+        "2026-12-08": [(102.0, 104.0, 101.8, 103.5), (103.5, 109.0, 103.0, 108.8)] + _flat_day(108.8)[:5],
+    })
+    tl.update_trade(t, bars2, now)
+    assert t["status"] == "TARGET" and t["exit_price"] == 108.5 and t["r_multiple"] == 2.0
+    frozen = dict(t)
+    tl.update_trade(t, _ledger_bars({"2026-12-07": _flat_day(50.0)}), now)
+    assert t == frozen
+
+
+def test_trade_ledger_stop_failed_skipped_and_pending():
+    import datetime as dt
+    import trade_ledger as tl
+
+    now = dt.datetime(2026, 12, 8, 17, 0, tzinfo=ET)
+    day7 = _flat_day(99.5)[:5] + [(101.0, 101.5, 100.5, 101.2)]
+
+    # Stop and target touched in the same bar -> conservative: stopped.
+    ledger = {"trades": []}
+    tl.register_triggers(ledger, [_ledger_row()], now)
+    t = ledger["trades"][0]
+    tl.update_trade(t, _ledger_bars({"2026-12-07": day7 + [(101.0, 110.0, 97.0, 100.5)]}), now)
+    assert t["status"] == "STOPPED" and t["exit_price"] == 98.0 and t["r_multiple"] == -1.0
+
+    # Session closes back below the breakout level -> failed at that close.
+    ledger = {"trades": []}
+    tl.register_triggers(ledger, [_ledger_row()], now)
+    t = ledger["trades"][0]
+    tl.update_trade(t, _ledger_bars({"2026-12-07": day7 + [(101.0, 101.4, 99.0, 99.6)]}), now)
+    assert t["status"] == "FAILED" and t["exit_price"] == 99.6 and t["exit_reason"].startswith("Closed back below")
+
+    # Intraday dip below breakout (not yet a session close) -> still open, flagged.
+    ledger = {"trades": []}
+    tl.register_triggers(ledger, [_ledger_row(ts="2026-12-08 10:30:00-05:00")], now)
+    t = ledger["trades"][0]
+    tl.update_trade(t, _ledger_bars({"2026-12-08": [(100.5, 101, 100, 100.8)] * 2 + [(101.0, 101.2, 99.4, 99.6)]}),
+                    dt.datetime(2026, 12, 8, 12, 40, tzinfo=ET))
+    assert t["status"] == "OPEN" and t["below_breakout"] is True
+
+    # Opens at/below the stop -> skipped; no bars after the trigger yet -> pending.
+    ledger = {"trades": []}
+    tl.register_triggers(ledger, [_ledger_row(), _ledger_row(sym="XYZ", ts="2026-12-07 15:30:00-05:00")], now)
+    t, p = ledger["trades"]
+    tl.update_trade(t, _ledger_bars({"2026-12-07": day7 + [(97.5, 98.5, 97.0, 98.0)]}), now)
+    assert t["status"] == "SKIPPED" and t["r_multiple"] is None
+    tl.update_trade(p, _ledger_bars({"2026-12-07": day7 + [(101.0, 101.5, 100.5, 101.2)]}), now)
+    assert p["status"] == "PENDING"
+
+    stats = tl.compute_stats(ledger["trades"])
+    assert stats["skipped"] == 1 and stats["pending"] == 1 and stats["closed"] == 0
+
+
+def test_trade_ledger_new_trade_only_after_previous_exit():
+    import datetime as dt
+    import trade_ledger as tl
+
+    now = dt.datetime(2026, 12, 9, 17, 0, tzinfo=ET)
+    ledger = {"trades": []}
+    tl.register_triggers(ledger, [_ledger_row()], now)
+    t = ledger["trades"][0]
+    day7 = _flat_day(99.5)[:5] + [(101.0, 101.5, 100.5, 101.2), (101.0, 101.4, 99.0, 99.6)]
+    tl.update_trade(t, _ledger_bars({"2026-12-07": day7}), now)
+    assert t["status"] == "FAILED"
+    # A trigger whose bar closed before that exit is ignored; a later one opens a new trade.
+    assert tl.register_triggers(ledger, [_ledger_row(tf="1d", ts="2026-12-07 00:00:00-05:00")], now) == []
+    assert len(tl.register_triggers(ledger, [_ledger_row(ts="2026-12-09 10:30:00-05:00")], now)) == 1
+    view = tl.ledger_view(ledger)
+    assert view["items"][0]["status"] == "PENDING" and view["stats"]["by_status"]["FAILED"] == 1

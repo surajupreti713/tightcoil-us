@@ -64,6 +64,7 @@ from screener import (
     run_scan_once,
     send_telegram_alert,
 )
+from trade_ledger import update_ledger
 
 log = logging.getLogger("export_site")
 
@@ -1448,6 +1449,27 @@ def run_export(
 
     signals_tail = _read_recent_signals(signals_csv)
     signal_outcomes = compute_signal_outcomes(signals_csv, signals_tail, provider, lookback_map, cfg=cfg)
+
+    # Triggered-trade ledger: one tracked trade per stock, plan frozen at trigger, next-bar entry.
+    trades_view: Dict[str, Any] = {}
+    try:
+        breakout_rows = [row for tf in tf_list for row in tf_summary[tf]["breakouts"] if not row.get("is_forming")]
+        ledger_meta = {
+            sym: {"universe": universe_tags.get(sym), "sector": sector_map.get(sym)}
+            for sym in set(universe_tags) | set(sector_map)
+        }
+        trades_view = update_ledger(
+            root / str(cfg.get("trades_ledger_json", "trades_ledger.json")),
+            breakout_rows,
+            provider,
+            lookback_map,
+            now,
+            cfg=cfg,
+            signals_csv=signals_csv,
+            meta=ledger_meta,
+        )
+    except Exception as exc:
+        log.warning("Trade ledger update failed: %s", exc)
     sector_counts = [
         {"sector": sec, "count": cnt}
         for sec, cnt in sorted(sector_counter.items(), key=lambda x: (-x[1], x[0]))
@@ -1482,6 +1504,7 @@ def run_export(
         "sector_counts": sector_counts,
         "early_entries": early_entries,
         "signal_outcomes": signal_outcomes,
+        "trades": trades_view,
         "rules": build_rules_metadata(cfg),
         "results": tf_summary,
         "recent_signals": signals_tail,
