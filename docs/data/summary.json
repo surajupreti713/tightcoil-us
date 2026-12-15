@@ -1,7 +1,7 @@
 {
-  "generated_at_et": "2026-12-14 19:43 ET",
-  "generated_at_utc": "2026-12-15T00:43:01Z",
-  "generated_iso": "2026-12-14T19:43:01.780996-05:00",
+  "generated_at_et": "2026-12-14 20:04 ET",
+  "generated_at_utc": "2026-12-15T01:04:00Z",
+  "generated_iso": "2026-12-14T20:04:00.085179-05:00",
   "daily_summary_date": "2026-12-14",
   "market_open": false,
   "is_holiday": false,
@@ -30,18 +30,38 @@
   ],
   "chart_symbols": 119,
   "error_count": 304,
-  "scan_elapsed_s": 221.06,
+  "scan_elapsed_s": 146.36,
   "sector_counts": [
     {
-      "sector": "Consumer Discretionary",
-      "count": 1
+      "sector": "Real Estate",
+      "count": 5
     },
     {
-      "sector": "Real Estate",
-      "count": 1
+      "sector": "Consumer Discretionary",
+      "count": 3
+    },
+    {
+      "sector": "Industrials",
+      "count": 2
     },
     {
       "sector": "Technology",
+      "count": 2
+    },
+    {
+      "sector": "Utilities",
+      "count": 2
+    },
+    {
+      "sector": "Communication",
+      "count": 1
+    },
+    {
+      "sector": "Consumer Staples",
+      "count": 1
+    },
+    {
+      "sector": "Health Care",
       "count": 1
     }
   ],
@@ -49,7 +69,7 @@
     {
       "symbol": "OHI",
       "universe": "NYSE",
-      "sector": "Other",
+      "sector": "Real Estate",
       "trigger_tf": "1h",
       "trigger_tfs": [
         "1h"
@@ -1162,30 +1182,96 @@
           "label": "Sector",
           "groups": [
             {
-              "total": 27,
-              "pending": 5,
-              "open": 15,
+              "total": 9,
+              "pending": 1,
+              "open": 3,
               "warning": 0,
-              "closed": 7,
+              "closed": 5,
               "skipped": 0,
               "by_status": {
                 "TARGET": 0,
                 "STOPPED": 0,
-                "FAILED": 7,
+                "FAILED": 5,
                 "EXPIRED": 0
               },
               "win_rate_pct": 0.0,
-              "avg_r": -0.55,
-              "total_r": -3.85,
+              "avg_r": -0.58,
+              "total_r": -2.9,
               "avg_win_r": null,
-              "avg_loss_r": -0.55,
-              "avg_best_r": 0.2,
-              "open_r": -0.85,
-              "group": "Other"
+              "avg_loss_r": -0.58,
+              "avg_best_r": 0.17,
+              "open_r": 0.05,
+              "group": "Industrials"
             },
             {
-              "total": 1,
+              "total": 6,
+              "pending": 1,
+              "open": 4,
+              "warning": 0,
+              "closed": 1,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 1,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.68,
+              "total_r": -0.68,
+              "avg_win_r": null,
+              "avg_loss_r": -0.68,
+              "avg_best_r": 0.25,
+              "open_r": -0.47,
+              "group": "Consumer Discretionary"
+            },
+            {
+              "total": 3,
               "pending": 0,
+              "open": 1,
+              "warning": 0,
+              "closed": 2,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 2,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": 0.0,
+              "avg_r": -0.32,
+              "total_r": -0.64,
+              "avg_win_r": null,
+              "avg_loss_r": -0.32,
+              "avg_best_r": 0.1,
+              "open_r": 0.09,
+              "group": "Communication"
+            },
+            {
+              "total": 2,
+              "pending": 0,
+              "open": 2,
+              "warning": 0,
+              "closed": 0,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 0,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": null,
+              "avg_r": null,
+              "total_r": null,
+              "avg_win_r": null,
+              "avg_loss_r": null,
+              "avg_best_r": 0.29,
+              "open_r": 0.35,
+              "group": "Consumer Staples"
+            },
+            {
+              "total": 2,
+              "pending": 1,
               "open": 1,
               "warning": 0,
               "closed": 0,
@@ -1201,35 +1287,35 @@
               "total_r": null,
               "avg_win_r": null,
               "avg_loss_r": null,
-              "avg_best_r": 0.61,
-              "open_r": -0.04,
-              "group": "Consumer Discretionary"
+              "avg_best_r": 0.12,
+              "open_r": 0.07,
+              "group": "Health Care"
             },
             {
-              "total": 1,
-              "pending": 0,
-              "open": 0,
+              "total": 2,
+              "pending": 1,
+              "open": 1,
               "warning": 0,
-              "closed": 1,
+              "closed": 0,
               "skipped": 0,
               "by_status": {
                 "TARGET": 0,
                 "STOPPED": 0,
-                "FAILED": 1,
+                "FAILED": 0,
                 "EXPIRED": 0
               },
-              "win_rate_pct": 0.0,
-              "avg_r": -0.37,
-              "total_r": -0.37,
+              "win_rate_pct": null,
+              "avg_r": null,
+              "total_r": null,
               "avg_win_r": null,
-              "avg_loss_r": -0.37,
-              "avg_best_r": 0.1,
-              "open_r": 0,
-              "group": "Industrials"
+              "avg_loss_r": null,
+              "avg_best_r": 0.38,
+              "open_r": -0.64,
+              "group": "Real Estate"
             },
             {
-              "total": 1,
-              "pending": 0,
+              "total": 2,
+              "pending": 1,
               "open": 1,
               "warning": 0,
               "closed": 0,
@@ -1248,6 +1334,72 @@
               "avg_best_r": 0.98,
               "open_r": 0.46,
               "group": "Technology"
+            },
+            {
+              "total": 2,
+              "pending": 0,
+              "open": 2,
+              "warning": 0,
+              "closed": 0,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 0,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": null,
+              "avg_r": null,
+              "total_r": null,
+              "avg_win_r": null,
+              "avg_loss_r": null,
+              "avg_best_r": 0.21,
+              "open_r": -0.28,
+              "group": "Utilities"
+            },
+            {
+              "total": 1,
+              "pending": 0,
+              "open": 1,
+              "warning": 0,
+              "closed": 0,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 0,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": null,
+              "avg_r": null,
+              "total_r": null,
+              "avg_win_r": null,
+              "avg_loss_r": null,
+              "avg_best_r": 0.37,
+              "open_r": -0.07,
+              "group": "Financials"
+            },
+            {
+              "total": 1,
+              "pending": 0,
+              "open": 1,
+              "warning": 0,
+              "closed": 0,
+              "skipped": 0,
+              "by_status": {
+                "TARGET": 0,
+                "STOPPED": 0,
+                "FAILED": 0,
+                "EXPIRED": 0
+              },
+              "win_rate_pct": null,
+              "avg_r": null,
+              "total_r": null,
+              "avg_win_r": null,
+              "avg_loss_r": null,
+              "avg_best_r": 0.24,
+              "open_r": 0.01,
+              "group": "Materials"
             }
           ]
         },
@@ -1382,7 +1534,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 2.6,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Industrials",
         "universe": "SP500+NDX",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1403,7 +1555,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "BH-1h-202612141600",
@@ -1438,7 +1590,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 3.04,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Consumer Discretionary",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1459,7 +1611,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "OHI-1h-202612141600",
@@ -1494,7 +1646,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 1.01,
         "setup": "wedge",
-        "sector": "Other",
+        "sector": "Real Estate",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1515,7 +1667,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "PD-1h-202612141600",
@@ -1550,7 +1702,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 3.41,
         "setup": "wedge",
-        "sector": "Other",
+        "sector": "Technology",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1571,7 +1723,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "SNDA-1d-202612141600",
@@ -1606,7 +1758,7 @@
         "coil_tag": "WIDE",
         "coil_width_pct": 10.86,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Health Care",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1627,7 +1779,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "BH.A-1h-202612141530",
@@ -1671,7 +1823,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 2.67,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Consumer Discretionary",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1692,7 +1844,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "MMS-1h-202612141530",
@@ -1727,7 +1879,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 1.22,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Industrials",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1748,7 +1900,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "RKT-1h-202612141430",
@@ -1783,7 +1935,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 3.02,
         "setup": "wedge",
-        "sector": "Other",
+        "sector": "Financials",
         "universe": "SP500",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1804,7 +1956,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "YUM-1h-202612141430",
@@ -1894,7 +2046,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 3.42,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Health Care",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1915,7 +2067,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "CUZ-1h-202612141430",
@@ -1950,7 +2102,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 2.05,
         "setup": "wedge",
-        "sector": "Other",
+        "sector": "Real Estate",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1971,7 +2123,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "DOLE-1h-202612141430",
@@ -2006,7 +2158,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 2.09,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Consumer Staples",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2027,7 +2179,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "GVA-1h-202612141430",
@@ -2062,7 +2214,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 2.73,
         "setup": "wedge",
-        "sector": "Other",
+        "sector": "Industrials",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2083,7 +2235,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "CWT-1h-202612141130",
@@ -2118,7 +2270,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 1.11,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Utilities",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2139,7 +2291,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "SHOP-1h-202612111600",
@@ -2239,7 +2391,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 3.46,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Utilities",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2260,7 +2412,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "LOAR-1d-202612111600",
@@ -2303,7 +2455,7 @@
         "coil_tag": "WIDE",
         "coil_width_pct": 11.41,
         "setup": "wedge",
-        "sector": "Other",
+        "sector": "Industrials",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2324,7 +2476,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "SXT-1d-202612111600",
@@ -2359,7 +2511,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 5.04,
         "setup": "wedge",
-        "sector": "Other",
+        "sector": "Materials",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2380,7 +2532,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "PRSU-1w-202612111600",
@@ -2415,7 +2567,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 11.23,
         "setup": "wedge",
-        "sector": "Other",
+        "sector": "Consumer Discretionary",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2436,7 +2588,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "UNFI-1w-202612111600",
@@ -2480,7 +2632,7 @@
         "coil_tag": "WIDE",
         "coil_width_pct": 15.56,
         "setup": "wedge",
-        "sector": "Other",
+        "sector": "Consumer Staples",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2501,7 +2653,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "VAC-1w-202612111600",
@@ -2536,7 +2688,7 @@
         "coil_tag": "WIDE",
         "coil_width_pct": 13.95,
         "setup": "wedge",
-        "sector": "Other",
+        "sector": "Consumer Discretionary",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2557,7 +2709,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "CNK-1w-202612111600",
@@ -2592,7 +2744,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 10.83,
         "setup": "wedge",
-        "sector": "Other",
+        "sector": "Communication",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2613,7 +2765,7 @@
         "exit_time": null,
         "exit_price": null,
         "exit_reason": null,
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "ALV-1d-202612111600",
@@ -2648,7 +2800,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 4.95,
         "setup": "wedge",
-        "sector": "Other",
+        "sector": "Consumer Discretionary",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2669,7 +2821,7 @@
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 118.52,
         "exit_reason": "Closed back below breakout",
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "CPA-1d-202612111600",
@@ -2704,7 +2856,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 5.66,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Industrials",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2725,7 +2877,7 @@
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 153.24,
         "exit_reason": "Closed back below breakout",
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "PRG-1d-202612111600",
@@ -2760,7 +2912,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 4.94,
         "setup": "wedge",
-        "sector": "Other",
+        "sector": "Industrials",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2781,7 +2933,7 @@
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 43.4,
         "exit_reason": "Closed back below breakout",
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "SPHR-1d-202612111600",
@@ -2816,7 +2968,7 @@
         "coil_tag": "WIDE",
         "coil_width_pct": 11.21,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Communication",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2837,7 +2989,7 @@
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 144.87,
         "exit_reason": "Closed back below breakout",
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "MSGK-1w-202612111600",
@@ -2872,7 +3024,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 9.95,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Communication",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -2893,7 +3045,7 @@
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 323.02,
         "exit_reason": "Closed back below breakout",
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "LHX-1h-202612141430",
@@ -2984,7 +3136,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 2.35,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Industrials",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -3005,7 +3157,7 @@
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 315.76,
         "exit_reason": "Closed back below breakout",
-        "sector_checked": true
+        "sector_checked": 2
       },
       {
         "id": "HEI-1h-202612141430",
@@ -3040,7 +3192,7 @@
         "coil_tag": "TIGHT",
         "coil_width_pct": 1.57,
         "setup": "horizontal",
-        "sector": "Other",
+        "sector": "Industrials",
         "universe": "NYSE",
         "earnings_days": null,
         "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -3061,7 +3213,7 @@
         "exit_time": "2026-12-14T15:30:00-05:00",
         "exit_price": 364.89,
         "exit_reason": "Closed back below breakout",
-        "sector_checked": true
+        "sector_checked": 2
       }
     ]
   },
@@ -3207,11 +3359,11 @@
         {
           "symbol": "PRSU",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
-          "status": "triggered_75h_ago",
-          "status_label": "Triggered 75h ago",
+          "status": "triggered_76h_ago",
+          "status_label": "Triggered 76h ago",
           "is_forming": false,
           "confirmed": true,
           "setup": "wedge",
@@ -3272,11 +3424,11 @@
         {
           "symbol": "CNK",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Communication",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
-          "status": "triggered_75h_ago",
-          "status_label": "Triggered 75h ago",
+          "status": "triggered_76h_ago",
+          "status_label": "Triggered 76h ago",
           "is_forming": false,
           "confirmed": true,
           "setup": "wedge",
@@ -3337,11 +3489,11 @@
         {
           "symbol": "MSGK",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Communication",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
-          "status": "triggered_75h_ago",
-          "status_label": "Triggered 75h ago",
+          "status": "triggered_76h_ago",
+          "status_label": "Triggered 76h ago",
           "is_forming": false,
           "confirmed": true,
           "setup": "horizontal",
@@ -3402,11 +3554,11 @@
         {
           "symbol": "AWR",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Utilities",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
-          "status": "triggered_75h_ago",
-          "status_label": "Triggered 75h ago",
+          "status": "triggered_76h_ago",
+          "status_label": "Triggered 76h ago",
           "is_forming": false,
           "confirmed": true,
           "setup": "horizontal",
@@ -3467,11 +3619,11 @@
         {
           "symbol": "VAC",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
-          "status": "triggered_75h_ago",
-          "status_label": "Triggered 75h ago",
+          "status": "triggered_76h_ago",
+          "status_label": "Triggered 76h ago",
           "is_forming": false,
           "confirmed": true,
           "setup": "wedge",
@@ -3532,11 +3684,11 @@
         {
           "symbol": "UNFI",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Staples",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
-          "status": "triggered_75h_ago",
-          "status_label": "Triggered 75h ago",
+          "status": "triggered_76h_ago",
+          "status_label": "Triggered 76h ago",
           "is_forming": false,
           "confirmed": true,
           "setup": "wedge",
@@ -3599,7 +3751,7 @@
         {
           "symbol": "TXNM",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Utilities",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
           "status": "confirmed",
@@ -3667,7 +3819,7 @@
         {
           "symbol": "ELAN",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Health Care",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
           "status": "confirmed",
@@ -4075,7 +4227,7 @@
         {
           "symbol": "GRND",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Technology",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
           "status": "confirmed",
@@ -4209,7 +4361,7 @@
         {
           "symbol": "ALH",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
           "status": "confirmed",
@@ -4276,7 +4428,7 @@
         {
           "symbol": "ALV",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
           "status": "confirmed",
@@ -4410,7 +4562,7 @@
         {
           "symbol": "CXT",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
           "status": "confirmed",
@@ -4611,7 +4763,7 @@
         {
           "symbol": "GPGI",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
           "status": "confirmed",
@@ -4678,7 +4830,7 @@
         {
           "symbol": "GVA",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
           "status": "confirmed",
@@ -4812,7 +4964,7 @@
         {
           "symbol": "HEI",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
           "status": "confirmed",
@@ -4879,7 +5031,7 @@
         {
           "symbol": "HEI.A",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
           "status": "confirmed",
@@ -5013,7 +5165,7 @@
         {
           "symbol": "IDT",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Communication",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
           "status": "confirmed",
@@ -5080,7 +5232,7 @@
         {
           "symbol": "IMAX",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Communication",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
           "status": "confirmed",
@@ -5147,7 +5299,7 @@
         {
           "symbol": "LOAR",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1w",
           "timestamp": "2026-12-07 00:00:00-05:00",
           "status": "confirmed",
@@ -5290,7 +5442,7 @@
         {
           "symbol": "SNDA",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Health Care",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "triggered_today",
@@ -5355,7 +5507,7 @@
         {
           "symbol": "BH.A",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "triggered_today",
@@ -5420,7 +5572,7 @@
         {
           "symbol": "LOAR",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "triggered_today",
@@ -5623,7 +5775,7 @@
         {
           "symbol": "TXNM",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Utilities",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -5691,7 +5843,7 @@
         {
           "symbol": "CWT",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Utilities",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -5759,7 +5911,7 @@
         {
           "symbol": "NATL",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Technology",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -5827,7 +5979,7 @@
         {
           "symbol": "AMH",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -5963,7 +6115,7 @@
         {
           "symbol": "OHI",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6032,7 +6184,7 @@
         {
           "symbol": "JAN",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6100,7 +6252,7 @@
         {
           "symbol": "MICC",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Staples",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6168,7 +6320,7 @@
         {
           "symbol": "NYT",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Communication",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6236,7 +6388,7 @@
         {
           "symbol": "AHR",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6304,7 +6456,7 @@
         {
           "symbol": "ALH",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6372,7 +6524,7 @@
         {
           "symbol": "VSTS",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6442,7 +6594,7 @@
         {
           "symbol": "KNSL",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Financials",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6509,7 +6661,7 @@
         {
           "symbol": "LTC",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6576,7 +6728,7 @@
         {
           "symbol": "TAK",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Health Care",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6643,7 +6795,7 @@
         {
           "symbol": "AMGN",
           "universe": "SP500+NDX",
-          "sector": "Other",
+          "sector": "Health Care",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6710,7 +6862,7 @@
         {
           "symbol": "ANF",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6777,7 +6929,7 @@
         {
           "symbol": "ARDT",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Health Care",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6844,7 +6996,7 @@
         {
           "symbol": "BH",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6911,7 +7063,7 @@
         {
           "symbol": "EROK",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Energy",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -6978,7 +7130,7 @@
         {
           "symbol": "HAE",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Health Care",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -7045,7 +7197,7 @@
         {
           "symbol": "HNGE",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Health Care",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -7112,7 +7264,7 @@
         {
           "symbol": "IMAX",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Communication",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -7179,7 +7331,7 @@
         {
           "symbol": "KNTK",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Energy",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -7246,7 +7398,7 @@
         {
           "symbol": "LMT",
           "universe": "SP500",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -7313,7 +7465,7 @@
         {
           "symbol": "LNG",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Energy",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -7380,7 +7532,7 @@
         {
           "symbol": "MO",
           "universe": "SP500",
-          "sector": "Other",
+          "sector": "Consumer Staples",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -7447,7 +7599,7 @@
         {
           "symbol": "SARO",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -7648,7 +7800,7 @@
         {
           "symbol": "VZ",
           "universe": "SP500",
-          "sector": "Other",
+          "sector": "Communication",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -7715,7 +7867,7 @@
         {
           "symbol": "YUMC",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1d",
           "timestamp": "2026-12-14 00:00:00-05:00",
           "status": "confirmed",
@@ -7791,11 +7943,11 @@
         {
           "symbol": "BH",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
-          "status": "triggered_3h_ago",
-          "status_label": "Triggered 3h ago",
+          "status": "triggered_4h_ago",
+          "status_label": "Triggered 4h ago",
           "is_forming": false,
           "confirmed": true,
           "setup": "horizontal",
@@ -7854,11 +8006,11 @@
         {
           "symbol": "PD",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Technology",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
-          "status": "triggered_3h_ago",
-          "status_label": "Triggered 3h ago",
+          "status": "triggered_4h_ago",
+          "status_label": "Triggered 4h ago",
           "is_forming": false,
           "confirmed": true,
           "setup": "wedge",
@@ -7917,11 +8069,11 @@
         {
           "symbol": "OHI",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
-          "status": "triggered_3h_ago",
-          "status_label": "Triggered 3h ago",
+          "status": "triggered_4h_ago",
+          "status_label": "Triggered 4h ago",
           "is_forming": false,
           "confirmed": true,
           "setup": "wedge",
@@ -7980,11 +8132,11 @@
         {
           "symbol": "CPRT",
           "universe": "SP500+NDX",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
-          "status": "triggered_3h_ago",
-          "status_label": "Triggered 3h ago",
+          "status": "triggered_4h_ago",
+          "status_label": "Triggered 4h ago",
           "is_forming": false,
           "confirmed": true,
           "setup": "horizontal",
@@ -8045,7 +8197,7 @@
         {
           "symbol": "ARX",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Financials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -8111,7 +8263,7 @@
         {
           "symbol": "HAE",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Health Care",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -8176,7 +8328,7 @@
         {
           "symbol": "NATL",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Technology",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -8308,7 +8460,7 @@
         {
           "symbol": "ALH",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -8374,7 +8526,7 @@
         {
           "symbol": "FPI",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -8440,7 +8592,7 @@
         {
           "symbol": "PEN",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Health Care",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -8506,7 +8658,7 @@
         {
           "symbol": "SNN",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Health Care",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -8572,7 +8724,7 @@
         {
           "symbol": "NTST",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -8637,7 +8789,7 @@
         {
           "symbol": "MSI",
           "universe": "SP500",
-          "sector": "Other",
+          "sector": "Technology",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -8703,7 +8855,7 @@
         {
           "symbol": "VTR",
           "universe": "SP500",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -8769,7 +8921,7 @@
         {
           "symbol": "THC",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Health Care",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -8835,7 +8987,7 @@
         {
           "symbol": "AMH",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -8901,7 +9053,7 @@
         {
           "symbol": "JAN",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -8967,7 +9119,7 @@
         {
           "symbol": "RGR",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -9033,7 +9185,7 @@
         {
           "symbol": "IDT",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Communication",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -9098,7 +9250,7 @@
         {
           "symbol": "WPC",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -9164,7 +9316,7 @@
         {
           "symbol": "AHR",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -9295,7 +9447,7 @@
         {
           "symbol": "QSR",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -9361,7 +9513,7 @@
         {
           "symbol": "HAWK",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -9493,7 +9645,7 @@
         {
           "symbol": "SNPS",
           "universe": "SP500+NDX",
-          "sector": "Other",
+          "sector": "Technology",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -9559,7 +9711,7 @@
         {
           "symbol": "GVA",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -9625,7 +9777,7 @@
         {
           "symbol": "BNL",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -9822,7 +9974,7 @@
         {
           "symbol": "VZ",
           "universe": "SP500",
-          "sector": "Other",
+          "sector": "Communication",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -9954,7 +10106,7 @@
         {
           "symbol": "FER",
           "universe": "NDX",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -10020,7 +10172,7 @@
         {
           "symbol": "SARO",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -10086,7 +10238,7 @@
         {
           "symbol": "UDR",
           "universe": "SP500",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -10152,7 +10304,7 @@
         {
           "symbol": "VMRK",
           "universe": "SP500",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -10218,7 +10370,7 @@
         {
           "symbol": "IMAX",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Communication",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -10284,7 +10436,7 @@
         {
           "symbol": "YUMC",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -10349,7 +10501,7 @@
         {
           "symbol": "CW",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -10415,7 +10567,7 @@
         {
           "symbol": "RBC",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -10481,7 +10633,7 @@
         {
           "symbol": "NYT",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Communication",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -10612,7 +10764,7 @@
         {
           "symbol": "RKT",
           "universe": "SP500",
-          "sector": "Other",
+          "sector": "Financials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -10678,7 +10830,7 @@
         {
           "symbol": "HDB",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Financials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -10744,7 +10896,7 @@
         {
           "symbol": "SXT",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Materials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -10810,7 +10962,7 @@
         {
           "symbol": "HEI.A",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -10876,7 +11028,7 @@
         {
           "symbol": "ZTO",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -10942,7 +11094,7 @@
         {
           "symbol": "DPZ",
           "universe": "SP500",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11074,7 +11226,7 @@
         {
           "symbol": "ALG",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11140,7 +11292,7 @@
         {
           "symbol": "MICC",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Staples",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11206,7 +11358,7 @@
         {
           "symbol": "CACI",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Technology",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11272,7 +11424,7 @@
         {
           "symbol": "CUZ",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11338,7 +11490,7 @@
         {
           "symbol": "BCO",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11404,7 +11556,7 @@
         {
           "symbol": "GRDN",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Health Care",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11470,7 +11622,7 @@
         {
           "symbol": "ANF",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11536,7 +11688,7 @@
         {
           "symbol": "GMED",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Health Care",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11602,7 +11754,7 @@
         {
           "symbol": "ARLO",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11668,7 +11820,7 @@
         {
           "symbol": "TAC",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Utilities",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11736,7 +11888,7 @@
         {
           "symbol": "AN",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11801,7 +11953,7 @@
         {
           "symbol": "BOOT",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11866,7 +12018,7 @@
         {
           "symbol": "CPNG",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11931,7 +12083,7 @@
         {
           "symbol": "RBLX",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Communication",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -11996,7 +12148,7 @@
         {
           "symbol": "SAM",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Staples",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -12061,7 +12213,7 @@
         {
           "symbol": "TME",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Communication",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -12126,7 +12278,7 @@
         {
           "symbol": "UVV",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Staples",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -12191,7 +12343,7 @@
         {
           "symbol": "VNO",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -12256,7 +12408,7 @@
         {
           "symbol": "CTRI",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Utilities",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -12321,7 +12473,7 @@
         {
           "symbol": "AVEX",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -12387,7 +12539,7 @@
         {
           "symbol": "NHI",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Real Estate",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -12453,7 +12605,7 @@
         {
           "symbol": "RHLD",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -12519,7 +12671,7 @@
         {
           "symbol": "UHAL.B",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -12585,7 +12737,7 @@
         {
           "symbol": "ABG",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Consumer Discretionary",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -12717,7 +12869,7 @@
         {
           "symbol": "AD",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Communication",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -12783,7 +12935,7 @@
         {
           "symbol": "AMTM",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -12915,7 +13067,7 @@
         {
           "symbol": "ATEN",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Technology",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",
@@ -12981,7 +13133,7 @@
         {
           "symbol": "ATI",
           "universe": "NYSE",
-          "sector": "Other",
+          "sector": "Industrials",
           "timeframe": "1h",
           "timestamp": "2026-12-14 15:30:00-05:00",
           "status": "confirmed",

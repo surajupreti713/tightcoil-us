@@ -90,7 +90,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 4.95,
    "setup": "wedge",
-   "sector": "Other",
+   "sector": "Consumer Discretionary",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -111,7 +111,7 @@
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 118.52,
    "exit_reason": "Closed back below breakout",
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "AWR-1d-202612111600",
@@ -155,7 +155,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 3.46,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Utilities",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -176,7 +176,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "CPA-1d-202612111600",
@@ -211,7 +211,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 5.66,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Industrials",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -232,7 +232,7 @@
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 153.24,
    "exit_reason": "Closed back below breakout",
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "LOAR-1d-202612111600",
@@ -275,7 +275,7 @@
    "coil_tag": "WIDE",
    "coil_width_pct": 11.41,
    "setup": "wedge",
-   "sector": "Other",
+   "sector": "Industrials",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -296,7 +296,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "PRG-1d-202612111600",
@@ -331,7 +331,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 4.94,
    "setup": "wedge",
-   "sector": "Other",
+   "sector": "Industrials",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -352,7 +352,7 @@
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 43.4,
    "exit_reason": "Closed back below breakout",
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "SPHR-1d-202612111600",
@@ -387,7 +387,7 @@
    "coil_tag": "WIDE",
    "coil_width_pct": 11.21,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Communication",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -408,7 +408,7 @@
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 144.87,
    "exit_reason": "Closed back below breakout",
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "SXT-1d-202612111600",
@@ -443,7 +443,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 5.04,
    "setup": "wedge",
-   "sector": "Other",
+   "sector": "Materials",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -464,7 +464,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "MSGK-1w-202612111600",
@@ -499,7 +499,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 9.95,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Communication",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -520,7 +520,7 @@
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 323.02,
    "exit_reason": "Closed back below breakout",
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "PRSU-1w-202612111600",
@@ -555,7 +555,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 11.23,
    "setup": "wedge",
-   "sector": "Other",
+   "sector": "Consumer Discretionary",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -576,7 +576,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "UNFI-1w-202612111600",
@@ -620,7 +620,7 @@
    "coil_tag": "WIDE",
    "coil_width_pct": 15.56,
    "setup": "wedge",
-   "sector": "Other",
+   "sector": "Consumer Staples",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -641,7 +641,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "VAC-1w-202612111600",
@@ -676,7 +676,7 @@
    "coil_tag": "WIDE",
    "coil_width_pct": 13.95,
    "setup": "wedge",
-   "sector": "Other",
+   "sector": "Consumer Discretionary",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -697,7 +697,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "CNK-1w-202612111600",
@@ -732,7 +732,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 10.83,
    "setup": "wedge",
-   "sector": "Other",
+   "sector": "Communication",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -753,7 +753,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "CWT-1h-202612141130",
@@ -788,7 +788,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 1.11,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Utilities",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -809,7 +809,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "LHX-1h-202612141430",
@@ -900,7 +900,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 3.02,
    "setup": "wedge",
-   "sector": "Other",
+   "sector": "Financials",
    "universe": "SP500",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -921,7 +921,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "YUM-1h-202612141430",
@@ -1011,7 +1011,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 3.42,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Health Care",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1032,7 +1032,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "CRS-1h-202612141430",
@@ -1067,7 +1067,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 2.35,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Industrials",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1088,7 +1088,7 @@
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 315.76,
    "exit_reason": "Closed back below breakout",
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "CUZ-1h-202612141430",
@@ -1123,7 +1123,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 2.05,
    "setup": "wedge",
-   "sector": "Other",
+   "sector": "Real Estate",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1144,7 +1144,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "DOLE-1h-202612141430",
@@ -1179,7 +1179,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 2.09,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Consumer Staples",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1200,7 +1200,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "GVA-1h-202612141430",
@@ -1235,7 +1235,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 2.73,
    "setup": "wedge",
-   "sector": "Other",
+   "sector": "Industrials",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1256,7 +1256,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "HEI-1h-202612141430",
@@ -1291,7 +1291,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 1.57,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Industrials",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1312,7 +1312,7 @@
    "exit_time": "2026-12-14T15:30:00-05:00",
    "exit_price": 364.89,
    "exit_reason": "Closed back below breakout",
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "BH.A-1h-202612141530",
@@ -1356,7 +1356,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 2.67,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Consumer Discretionary",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1377,7 +1377,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "MMS-1h-202612141530",
@@ -1412,7 +1412,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 1.22,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Industrials",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1433,7 +1433,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "CPRT-1h-202612141600",
@@ -1468,7 +1468,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 2.6,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Industrials",
    "universe": "SP500+NDX",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1489,7 +1489,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "BH-1h-202612141600",
@@ -1524,7 +1524,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 3.04,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Consumer Discretionary",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1545,7 +1545,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "OHI-1h-202612141600",
@@ -1580,7 +1580,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 1.01,
    "setup": "wedge",
-   "sector": "Other",
+   "sector": "Real Estate",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1601,7 +1601,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "PD-1h-202612141600",
@@ -1636,7 +1636,7 @@
    "coil_tag": "TIGHT",
    "coil_width_pct": 3.41,
    "setup": "wedge",
-   "sector": "Other",
+   "sector": "Technology",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1657,7 +1657,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   },
   {
    "id": "SNDA-1d-202612141600",
@@ -1692,7 +1692,7 @@
    "coil_tag": "WIDE",
    "coil_width_pct": 10.86,
    "setup": "horizontal",
-   "sector": "Other",
+   "sector": "Health Care",
    "universe": "NYSE",
    "earnings_days": null,
    "recorded_at": "2026-12-14T19:29:40.200114-05:00",
@@ -1713,7 +1713,7 @@
    "exit_time": null,
    "exit_price": null,
    "exit_reason": null,
-   "sector_checked": true
+   "sector_checked": 2
   }
  ]
 }
