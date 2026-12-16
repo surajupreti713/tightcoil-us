@@ -327,6 +327,14 @@
 "volume": 152,
 "checked": "2026-12-16"
 },
+"BCH": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 15,
+"volume": 0,
+"checked": "2026-12-16"
+},
 "BEAM": {
 "rating": "monthly",
 "weekly": false,
@@ -501,6 +509,14 @@
 "expirations_28d": 1,
 "open_interest": 13,
 "volume": 0,
+"checked": "2026-12-16"
+},
+"CCI": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 30175,
+"volume": 375,
 "checked": "2026-12-16"
 },
 "CCTG": {
@@ -1695,6 +1711,14 @@
 "volume": 2513,
 "checked": "2026-12-16"
 },
+"NEO": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 195,
+"volume": 0,
+"checked": "2026-12-16"
+},
 "NET": {
 "rating": "good",
 "weekly": true,
@@ -2325,6 +2349,14 @@
 "expirations_28d": 1,
 "open_interest": 3783,
 "volume": 761,
+"checked": "2026-12-16"
+},
+"TEVA": {
+"rating": "good",
+"weekly": true,
+"expirations_28d": 4,
+"open_interest": 53068,
+"volume": 68,
 "checked": "2026-12-16"
 },
 "TGLS": {
