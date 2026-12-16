@@ -2349,3 +2349,70 @@ def test_pullback_ledger_buys_at_the_9ema_touch(tmp_path):
     view2 = ps.update_pullback_ledger(tmp_path / "pb2.json", [setup2], _Prov(), {"1h": 180},
                                       dt.datetime(2026, 12, 9, 17, 0, tzinfo=ET))
     assert view2["items"][0]["status"] == "SKIPPED"
+
+
+def _base_daily(touch):
+    """A long uptrend to a peak, a ~20% base, a recovery to a new high just above the peak, two dip days, then
+    (optionally) a dip to the 21 EMA."""
+    import numpy as np
+    import pandas as pd
+
+    closes = list(np.linspace(50, 100, 181)) + list(np.linspace(100, 80, 26)[1:]) + list(np.linspace(80, 101, 41)[1:])
+    rows = [dict(open=x - 0.2, high=x + 0.4, low=x - 0.4, close=x, volume=1000.0) for x in closes]
+    last = closes[-1]
+    for k in range(2):
+        rows.append(dict(open=last - 0.5, high=last - 0.3, low=last - 1.5, close=last - 1.0 - k, volume=1000.0))
+    df = pd.DataFrame(rows, index=pd.bdate_range("2026-01-02", periods=len(rows), tz="America/New_York"))
+    if touch:
+        e21 = float(df["close"].ewm(span=21, adjust=False).mean().iloc[-1])
+        df.loc[df.index[-1] + pd.offsets.BDay(1)] = dict(open=last - 2, high=last - 1.8, low=e21 - 0.1,
+                                                         close=e21 + 0.3, volume=1000.0)
+    return df
+
+
+def test_base_pullback_scan_watch_then_trigger():
+    import datetime as dt
+    import pullback_scan as ps
+
+    df = _base_daily(touch=False)
+    now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
+    w = ps.scan_base_symbol(df, "ABC", now)
+    assert w["status"] == "WATCH" and w["kind"] == "BASE"
+    assert 12 <= w["base_depth_pct"] <= 35 and w["base_weeks"] >= 6
+    assert w["stop"] < w["buy_level"] and w["sessions_left"] == ps.BASE_WINDOW - 2
+
+    df = _base_daily(touch=True)
+    now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
+    t = ps.scan_base_symbol(df, "ABC", now)
+    assert t["status"] == "TRIGGERED" and t["trigger_date"] == str(df.index[-1].date())
+    assert t["entry"] == t["buy_level"] and t["target_2r"] == round(t["entry"] + 2 * (t["entry"] - t["stop"]), 2)
+
+    # No base (a straight uptrend) -> no setup.
+    import numpy as np
+    import pandas as pd
+    straight = pd.DataFrame({"open": np.linspace(50, 120, 260), "high": np.linspace(50.4, 120.4, 260),
+                             "low": np.linspace(49.6, 119.6, 260), "close": np.linspace(50, 120, 260), "volume": 1000.0},
+                            index=pd.bdate_range("2026-01-02", periods=260, tz="America/New_York"))
+    assert ps.scan_base_symbol(straight, "ABC", now) is None
+
+
+def test_base_pullback_trades_use_their_own_ledger(tmp_path):
+    import datetime as dt
+    import pullback_scan as ps
+
+    setup = {"symbol": "ABC", "status": "TRIGGERED", "trigger_date": "2026-12-08", "sessions_since_trigger": 0,
+             "entry": 123.0, "buy_level": 123.0, "stop": 118.0, "risk_pct": 4.07, "base_peak": 120.0,
+             "base_depth_pct": 20.0, "base_weeks": 13.0, "peak_date": "2026-09-01", "local_high": 126.0,
+             "high_date": "2026-12-03"}
+    bars = _ledger_bars({"2026-12-08": [(125.0, 125.2, 122.9, 123.5)] + [(123.5, 124.5, 123.2, 124.0)] * 6})
+
+    class _Prov:
+        def fetch_ohlcv(self, sym, tf, lookback_days=0, refresh_cache=False):
+            return bars
+
+    view = ps.update_pullback_ledger(tmp_path / "base.json", [setup], _Prov(), {"1h": 180},
+                                     dt.datetime(2026, 12, 8, 17, 0, tzinfo=ET), kind="BASE")
+    t = view["items"][0]
+    assert t["setup_kind"] == "BASE" and t["setup"] == "BASE_PULLBACK" and t["base_depth_pct"] == 20.0
+    assert t["status"] == "OPEN" and t["entry_price"] == 123.0 and t["exit_rule"] == "pullback_2r"
+    assert "event_date" not in t or t["event_date"] is None

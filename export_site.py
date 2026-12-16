@@ -1459,6 +1459,15 @@ def run_export(
                  sum(1 for r in pullback_setups if r["status"] == "TRIGGERED"), len(daily_syms))
     except Exception as exc:
         log.warning("Pullback scan failed: %s", exc)
+    base_setups: List[Dict[str, Any]] = []
+    try:
+        base_setups = pullback_scan.scan(provider, sorted({ev.symbol for ev in results_by_tf.get("1d", [])}), now,
+                                         int(lookback_map.get("1d", 500)), cfg, scanner=pullback_scan.scan_base_symbol)
+        chart_targets.update(r["symbol"] for r in base_setups)
+        log.info("Base pullback scan: %d setups (%d triggered)", len(base_setups),
+                 sum(1 for r in base_setups if r["status"] == "TRIGGERED"))
+    except Exception as exc:
+        log.warning("Base pullback scan failed: %s", exc)
 
     sector_map = _resolve_sectors(sorted(chart_targets), cache_dir, provider)
     high_52w_map = _resolve_high52w_map(provider, sorted(chart_targets), lookback_days=int(lookback_map.get("1d", 365)))
@@ -1684,6 +1693,9 @@ def run_export(
     except Exception as exc:
         log.warning("Trade ledger update failed: %s", exc)
     pullbacks_view: Dict[str, Any] = {}
+    for r in base_setups:
+        r["sector"] = sector_map.get(r["symbol"], "Other")
+        r["universe"] = universe_tags.get(r["symbol"], "US")
     try:
         for r in pullback_setups:
             r["sector"] = sector_map.get(r["symbol"], "Other")
@@ -1703,6 +1715,17 @@ def run_export(
     except Exception as exc:
         log.warning("Pullback ledger update failed: %s", exc)
         pullbacks_view = {"setups": pullback_setups}
+    pullbacks_view["base_setups"] = base_setups
+    try:
+        pullbacks_view["base_trades"] = pullback_scan.update_pullback_ledger(
+            root / str(cfg.get("base_pullbacks_ledger_json", "base_pullbacks_ledger.json")),
+            base_setups, provider, lookback_map, now, cfg=cfg,
+            meta={sym: {"universe": universe_tags.get(sym), "sector": sector_map.get(sym)}
+                  for sym in {r["symbol"] for r in base_setups}},
+            kind="BASE",
+        )
+    except Exception as exc:
+        log.warning("Base pullback ledger update failed: %s", exc)
     sector_counts = [
         {"sector": sec, "count": cnt}
         for sec, cnt in sorted(sector_counter.items(), key=lambda x: (-x[1], x[0]))

@@ -248,8 +248,8 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     """
     if trade.get("status") in TERMINAL:
         return trade
-    # Volume-event pullback trades (pullback_scan.py): buy at the 9 EMA touch, 2R target, no failed-breakout exit.
-    rule = ("pullback_2r" if trade.get("setup_kind") == "VOLEV"
+    # Pullback trades (pullback_scan.py): buy at the EMA touch, 2R target, no failed-breakout exit.
+    rule = ("pullback_2r" if trade.get("setup_kind") in ("VOLEV", "BASE")
             else EXIT_RULES.get(str(trade.get("trigger_tf", "")).lower(), "breakout"))
     trend = rule in TREND_RULES
     if trend:

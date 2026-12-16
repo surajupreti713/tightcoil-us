@@ -94,7 +94,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in docs/data site_signals_log.csv trades_ledger.json pullbacks_ledger.json sp500_symbols.txt nasdaq100_symbols.txt; do
+          for f in docs/data site_signals_log.csv trades_ledger.json pullbacks_ledger.json base_pullbacks_ledger.json sp500_symbols.txt nasdaq100_symbols.txt; do
             [ -e "$f" ] && git add "$f"
           done
           if git diff --cached --quiet; then

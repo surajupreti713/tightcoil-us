@@ -191,6 +191,21 @@ A second, daily setup, scanned over every stock with daily data (`pullback_scan.
 - Backtest (`scripts/backtest_pullbacks.py`, S&P 500 + Nasdaq-100, 2018-2026, 2R exit): about 44% winners and
   +0.9% per trade, versus about +0.2% for random entries in uptrending stocks; stronger from 2024 on.
 
+### Base pullbacks (Pullbacks tab, second section)
+
+Also daily, also in `pullback_scan.py` (`scan_base_symbol`):
+
+- **Base:** the highest high 25-150 sessions back is the prior peak; from it the stock fell 12-35% and took 30+
+  sessions to build the base.
+- **Arm:** a new 20-day high between 5% below and 10% above that peak, with close > 50 EMA > 200 EMA.
+- **Setup:** within 15 sessions of the latest local high (a new high restarts the clock), wait for price to trade
+  down to the daily 21 EMA (yesterday's value). A close below the 50 EMA cancels it.
+- **Trade:** bought at the 21 EMA touch (or the open, if below), stop 1.5x ATR(14) below that level, 2R target,
+  20 sessions. Tracked in its own ledger, `base_pullbacks_ledger.json`, under *Base pullback trades*.
+- Backtest (`scripts/backtest_pullbacks.py`, 2R exit): about 40% winners and +0.3% per trade, the same as a pullback
+  after any new 20-day high in an uptrend, so the base requirement itself added nothing; random uptrend entries
+  made about +0.2%.
+
 The site logs its breakouts to `site_signals_log.csv`. The local dashboard and `screener.py` write `signals_log.csv`,
 which is git-ignored, so local scans never mix into the site's results.
 

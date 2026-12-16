@@ -2105,28 +2105,62 @@
   }
 
 
-  // ---- Volume-event pullbacks (summary.pullbacks) ----
+  // ---- Pullback setups (summary.pullbacks): volume-event pullbacks and base pullbacks ----
   function renderPullbacks() {
     const pb = (state.summary && state.summary.pullbacks) || {};
-    const setupsAll = pb.setups || [];
-    const tv = pb.trades || {};
+    const fmtDay = (d) => (d ? fmtSignalTime(`${d} 00:00`) : "");
+    const t1 = renderPullbackSection({
+      prefix: "pullback",
+      bentoId: "pullbacksBento",
+      countId: "pullbacksCount",
+      setups: pb.setups || [],
+      tradesView: pb.trades || {},
+      src: "pullbacks",
+      levelLabel: "9 EMA",
+      contextLabel: "Event",
+      contextHtml: (r) => `${esc(fmtDay(r.event_date))}<div class="cell-sub">+${esc(fmtNum(r.event_gain_pct, 1))}% on ${esc(fmtNum(r.event_vol_x, 1))}x vol${r.uptrend ? " · uptrend" : ""}</div>`,
+      contextShort: (r) => `${esc(fmtDay(r.event_date))} +${esc(fmtNum(r.event_gain_pct, 1))}%`,
+      contextSort: (r) => String(r.event_date ?? ""),
+      emptyTitle: "No volume pullback setups right now",
+      emptyHint: "Setups appear after a 2x volume up day of 4% or more, until price touches the 9 EMA or 20 sessions pass.",
+    });
+    const t2 = renderPullbackSection({
+      prefix: "basePullback",
+      bentoId: "basePullbacksBento",
+      countId: "basePullbacksCount",
+      setups: pb.base_setups || [],
+      tradesView: pb.base_trades || {},
+      src: "base_pullbacks",
+      levelLabel: "21 EMA",
+      contextLabel: "Base",
+      contextHtml: (r) => `${esc(fmtNum(r.base_depth_pct, 0))}% deep, ${esc(fmtNum(r.base_weeks, 0))} wks<div class="cell-sub">Peak ${esc(fmtNum(r.base_peak))} · high ${esc(fmtNum(r.local_high))} ${esc(fmtDay(r.high_date))}</div>`,
+      contextShort: (r) => `${esc(fmtNum(r.base_depth_pct, 0))}% / ${esc(fmtNum(r.base_weeks, 0))} wks`,
+      contextSort: (r) => (r.base_depth_pct == null ? null : Number(r.base_depth_pct)),
+      emptyTitle: "No base pullback setups right now",
+      emptyHint: "Setups appear when a stock that built a 12-35% base makes a new 20-day high near the old peak.",
+    });
+    const tab = document.getElementById("pullbacksTabCount");
+    if (tab) tab.textContent = t1 + t2 ? String(t1 + t2) : "";
+  }
+
+  // Renders one pullback section; returns how many setups triggered in the last 3 sessions.
+  function renderPullbackSection(o) {
+    const tv = o.tradesView;
     const items = tv.items || [];
     const st = tv.stats || {};
     const q = state.search.trim().toUpperCase();
     const matchQ = (r) => !q || String(r.symbol).toUpperCase().includes(q);
-    const setups = setupsAll.filter((r) => !r.below_stop && matchQ(r)).map((r) => Object.assign({ timeframe: "1d" }, r));
-    const trades = items.filter(matchQ).map((t) => Object.assign({}, t, { timeframe: "1d", _buy_src: "pullbacks", last_or_exit: t.exit_price ?? t.last_price }));
+    const setups = o.setups.filter((r) => !r.below_stop && matchQ(r)).map((r) => Object.assign({ timeframe: "1d" }, r));
+    const trades = items.filter(matchQ).map((t) => Object.assign({}, t, { timeframe: "1d", _buy_src: o.src, last_or_exit: t.exit_price ?? t.last_price }));
     const triggered = setups.filter((r) => r.status === "TRIGGERED").length;
-    const tab = document.getElementById("pullbacksTabCount");
-    if (tab) tab.textContent = triggered ? String(triggered) : "";
-    const countEl = document.getElementById("pullbacksCount");
+    const countEl = document.getElementById(o.countId);
     if (countEl) countEl.textContent = String(setups.length);
-    const bento = document.getElementById("pullbacksBento");
-    if (!bento) return;
+    const bento = document.getElementById(o.bentoId);
+    if (!bento) return triggered;
     const signedR = (v) => (v == null ? "-" : `${v > 0 ? "+" : ""}${fmtNum(v)}R`);
     const cards = [
       { label: "Setups", val: String(setups.length), tag: "WATCH", bg: "bg-cyan", cls: "", sub: `${triggered} triggered in the last 3 sessions` },
-      { label: "Open Trades", val: String(st.open ?? 0), tag: "OPEN", bg: "bg-yellow", cls: "", sub: st.open ? `Open R ${signedR(st.open_r)}` : "No open pullback trades" },
+      { label: "Open Trades", val: String(st.open ?? 0), tag: "OPEN", bg: "bg-yellow", cls: "", sub: st.open ? `Open R ${signedR(st.open_r)}` : "No open trades" },
       { label: "Win Rate", val: st.win_rate_pct != null ? `${fmtNum(st.win_rate_pct, 1)}%` : "-", tag: "CLOSED", bg: "bg-mint", cls: "", sub: `${st.closed ?? 0} closed · ${(st.by_status || {}).TARGET ?? 0} target / ${(st.by_status || {}).STOPPED ?? 0} stop / ${(st.by_status || {}).EXPIRED ?? 0} time` },
       { label: "Total R", val: signedR(st.total_r), tag: "R", bg: "bg-coral", cls: (st.total_r ?? 0) >= 0 ? "pos" : "neg", sub: st.avg_r != null ? `Average ${signedR(st.avg_r)} per trade` : "No closed trades yet" },
     ];
@@ -2142,58 +2176,60 @@
     const fn = (k) => (r) => (r[k] == null ? null : Number(r[k]));
     const fstr = (k) => (r) => String(r[k] ?? "");
     const statusHtml = (r) => r.status === "TRIGGERED"
-      ? `<span class="tag tag-hit-target" title="Traded down to the 9 EMA on ${esc(r.trigger_date)}">Triggered ${esc(fmtSignalTime(`${r.trigger_date} 00:00`))}</span>`
-      : `<span class="tag tag-tracking" title="Waiting for a pullback to the 9 EMA">Watching</span>`;
-    const eventHtml = (r) => `${esc(fmtSignalTime(`${r.event_date} 00:00`))}<div class="cell-sub">+${esc(fmtNum(r.event_gain_pct, 1))}% on ${esc(fmtNum(r.event_vol_x, 1))}x vol${r.uptrend ? " · uptrend" : ""}</div>`;
+      ? `<span class="tag tag-hit-target" title="Traded down to the ${esc(o.levelLabel)} on ${esc(r.trigger_date)}">Triggered ${esc(fmtSignalTime(`${r.trigger_date} 00:00`))}</span>`
+      : `<span class="tag tag-tracking" title="Waiting for a pullback to the ${esc(o.levelLabel)}">Watching</span>`;
     const symHtml = (r) => `<span class="sym-cell"><strong>${esc(r.symbol)}</strong>${earningsBadgeHtml(earningsFor(r.symbol))}</span><div class="cell-sub">${esc(r.sector || "")}</div>`;
-    const buyAt = (r) => (r.status === "TRIGGERED" ? `${fmtNum(r.entry)}<div class="cell-sub">9 EMA ${esc(fmtNum(r.buy_level))}</div>` : `${fmtNum(r.buy_level)}<div class="cell-sub">9 EMA</div>`);
+    const buyAt = (r) => (r.status === "TRIGGERED" ? `${fmtNum(r.entry)}<div class="cell-sub">${esc(o.levelLabel)} ${esc(fmtNum(r.buy_level))}</div>` : `${fmtNum(r.buy_level)}<div class="cell-sub">${esc(o.levelLabel)}</div>`);
     renderTable(
-      "pullbackSetupsTable",
-      "pullback_setups",
+      `${o.prefix}SetupsTable`,
+      `${o.prefix}_setups`,
       setups,
       [
         { label: "Stock Name", render: symHtml, sort: fstr("symbol") },
         { label: "Status", render: statusHtml, sort: (r) => (r.status === "TRIGGERED" ? 0 : 1) },
-        { label: "Event", render: eventHtml, sort: fstr("event_date") },
+        { label: o.contextLabel, render: o.contextHtml, sort: o.contextSort },
         { label: "Buy At", render: buyAt, sort: fn("buy_level") },
         { label: "Last", render: (r) => fmtNum(r.last_close), sort: fn("last_close") },
         { label: "Dist%", render: (r) => fmtPct(r.dist_to_level_pct), sort: fn("dist_to_level_pct") },
         { label: "Stop", render: (r) => fmtNum(r.stop), sort: fn("stop") },
         { label: "Risk%", render: (r) => `${fmtNum(r.risk_pct)}%`, sort: fn("risk_pct") },
         { label: "2R Target", render: (r) => fmtNum(r.target_2r), sort: fn("target_2r") },
-        { label: "Days Left", render: (r) => esc(String(r.sessions_left ?? "-")), sort: fn("sessions_left") },
+        { label: "Days Left", render: (r) => (r.status === "TRIGGERED" ? '<span class="muted-dash">&ndash;</span>' : esc(String(r.sessions_left ?? "-"))), sort: fn("sessions_left") },
       ],
-      "No volume pullback setups right now",
-      "Setups appear after a 2x volume up day of 4% or more, until price touches the 9 EMA or 20 sessions pass."
+      o.emptyTitle,
+      o.emptyHint
     );
-    const sc = document.getElementById("pullbackSetupsCards");
+    const sc = document.getElementById(`${o.prefix}SetupsCards`);
     if (sc) {
       sc.innerHTML = setups.length
         ? setups.map((r) => `
           <div class="m-card" data-symbol="${esc(r.symbol)}" data-tf="1d">
             <div class="m-card-top"><strong>${esc(r.symbol)}</strong><div>${statusHtml(r)}</div></div>
             <div class="m-card-grid">
-              <div class="m-kv"><span>Event</span>${esc(fmtSignalTime(`${r.event_date} 00:00`))} +${esc(fmtNum(r.event_gain_pct, 1))}%</div>
+              <div class="m-kv"><span>${esc(o.contextLabel)}</span>${o.contextShort(r)}</div>
               <div class="m-kv"><span>Buy at</span>${buyAt(r)}</div>
               <div class="m-kv"><span>Last / Dist</span>${fmtNum(r.last_close)} / ${fmtPct(r.dist_to_level_pct)}</div>
               <div class="m-kv"><span>Stop</span>${fmtNum(r.stop)} (${fmtNum(r.risk_pct)}%)</div>
               <div class="m-kv"><span>2R Target</span>${fmtNum(r.target_2r)}</div>
-              <div class="m-kv"><span>Days left</span>${esc(String(r.sessions_left ?? "-"))}</div>
+              <div class="m-kv"><span>Days left</span>${r.status === "TRIGGERED" ? "-" : esc(String(r.sessions_left ?? "-"))}</div>
             </div>
           </div>`).join("")
-        : `<div class="empty-state-box"><strong>No volume pullback setups right now</strong></div>`;
+        : `<div class="empty-state-box"><strong>${esc(o.emptyTitle)}</strong></div>`;
       sc.querySelectorAll(".m-card[data-symbol]").forEach((el) => el.addEventListener("click", () => selectSymbol(el.getAttribute("data-symbol"), "1d", true)));
     }
 
     const statusOrder = { OPEN: 0, PENDING: 1, TARGET: 2, STOPPED: 3, EXPIRED: 4, SKIPPED: 5 };
+    const tradeCtx = (r) => (o.src === "pullbacks"
+      ? (r.event_date ? `${esc(fmtSignalTime(`${r.event_date} 00:00`))}<div class="cell-sub">+${esc(fmtNum(r.event_gain_pct, 1))}% · ${esc(fmtNum(r.event_vol_x, 1))}x vol</div>` : '<span class="muted-dash">&ndash;</span>')
+      : (r.base_depth_pct != null ? `${esc(fmtNum(r.base_depth_pct, 0))}% deep, ${esc(fmtNum(r.base_weeks, 0))} wks` : '<span class="muted-dash">&ndash;</span>'));
     renderTable(
-      "pullbackTradesTable",
-      "pullback_trades",
+      `${o.prefix}TradesTable`,
+      `${o.prefix}_trades`,
       trades,
       [
-        { label: "Stock Name", render: (r) => `<span class="sym-cell"><strong>${esc(r.symbol)}</strong>${earningsBadgeHtml(r.earnings_next)}${buyButtonHtml(r, "pullbacks")}</span>`, sort: fstr("symbol") },
-        { label: "Event", render: (r) => (r.event_date ? `${esc(fmtSignalTime(`${r.event_date} 00:00`))}<div class="cell-sub">+${esc(fmtNum(r.event_gain_pct, 1))}% · ${esc(fmtNum(r.event_vol_x, 1))}x vol</div>` : '<span class="muted-dash">&ndash;</span>'), sort: fstr("event_date") },
-        { label: "Entry", render: (r) => (r.entry_price != null ? `${fmtNum(r.entry_price)}<div class="cell-sub">${esc(fmtSignalTime(r.entry_time))}</div>` : `<span class="muted-dash">at 9 EMA ${esc(fmtNum(r.entry_level))}</span>`), sort: fn("entry_price") },
+        { label: "Stock Name", render: (r) => `<span class="sym-cell"><strong>${esc(r.symbol)}</strong>${earningsBadgeHtml(r.earnings_next)}${buyButtonHtml(r, o.src)}</span>`, sort: fstr("symbol") },
+        { label: o.contextLabel, render: tradeCtx, sort: o.src === "pullbacks" ? fstr("event_date") : fn("base_depth_pct") },
+        { label: "Entry", render: (r) => (r.entry_price != null ? `${fmtNum(r.entry_price)}<div class="cell-sub">${esc(fmtSignalTime(r.entry_time))}</div>` : `<span class="muted-dash">at ${esc(o.levelLabel)} ${esc(fmtNum(r.entry_level))}</span>`), sort: fn("entry_price") },
         { label: "Stop", render: (r) => fmtNum(r.stop), sort: fn("stop") },
         { label: "2R Target", render: (r) => fmtNum(r.target), sort: fn("target") },
         { label: "Last / Exit", render: (r) => fmtNum(r.last_or_exit), sort: fn("last_or_exit") },
@@ -2201,10 +2237,11 @@
         { label: "Best R", render: (r) => fmtR(r.mfe_r), sort: fn("mfe_r") },
         { label: "Status", render: fmtTradeStatus, sort: (r) => statusOrder[r.status] ?? 9 },
       ],
-      "No pullback trades yet",
-      "A trade opens when a setup touches its 9 EMA, buying at that level."
+      "No trades yet",
+      `A trade opens when a setup touches its ${o.levelLabel}, buying at that level.`
     );
-    renderMobileCards("pullbackTradesCards", "forward", trades, "No pullback trades yet", "A trade opens when a setup touches its 9 EMA.");
+    renderMobileCards(`${o.prefix}TradesCards`, "forward", trades, "No trades yet", `A trade opens when a setup touches its ${o.levelLabel}.`);
+    return triggered;
   }
 
 
@@ -2709,8 +2746,10 @@
       e.stopPropagation();
       e.preventDefault();
       if (buy) {
-        const pool = buy.getAttribute("data-buy-src") === "pullbacks"
-          ? ((((state.summary || {}).pullbacks || {}).trades || {}).items || [])
+        const bsrc = buy.getAttribute("data-buy-src");
+        const pbs = (state.summary || {}).pullbacks || {};
+        const pool = bsrc === "pullbacks" ? ((pbs.trades || {}).items || [])
+          : bsrc === "base_pullbacks" ? ((pbs.base_trades || {}).items || [])
           : (((state.summary || {}).trades || {}).items || []);
         const t = pool.find((x) => x.id === buy.getAttribute("data-buy-trade"));
         if (t) openPositionDialog("buy", prefillFromTrade(t));
