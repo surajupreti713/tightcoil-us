@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261216us4" />
+  <link rel="stylesheet" href="style.css?v=20261216us5" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -575,7 +575,7 @@
                 <div class="sec-title-col">
                   <p class="sec-eyebrow"><span class="idx-chip bg-cyan">DAILY</span>Big-Volume Moves, Bought on the First Dip</p>
                   <h2>Volume Pullbacks</h2>
-                  <p class="sec-sub" id="pullbacksRules">A stock jumps 4%+ on at least 2x its average volume (often earnings or news). For the next 20 sessions, the buy is the first pullback to the daily 9 EMA, as long as the event-day low holds. Stop: just under the event-day low. Target: 2R, or exit after 20 sessions.</p>
+                  <p class="sec-sub" id="pullbacksRules">A stock jumps 4%+ on at least 2x its average volume (often earnings or news) and closes above its 9 and 21 EMAs. For the next 20 sessions, the buy is the first pullback to the daily 9 EMA, as long as the event-day low holds. Stop: just under the event-day low; for a gap-up whose 9 EMA is below that low, 1.5x ATR below the buy. Target: 2R, or exit after 20 sessions.</p>
                 </div>
                 <span class="sec-rule" aria-hidden="true"></span>
                 <div class="sec-meta-right">
@@ -849,6 +849,6 @@
     <div id="drawerBody" class="drawer-body"></div>
   </aside>
 
-  <script src="app.js?v=20261216us4"></script>
+  <script src="app.js?v=20261216us5"></script>
 </body>
 </html>

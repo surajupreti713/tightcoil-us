@@ -178,8 +178,13 @@ Every breakout the site reports becomes a tracked trade in `trades_ledger.json` 
 
 A second, daily setup, scanned over every stock with daily data (`pullback_scan.py`):
 
-- **Event day:** volume at least 2x its 50-day average, the stock up 4% or more, and a close in the upper half of the
-  day's range (often earnings or news).
+- **Event day:** volume at least 2x its 50-day average, the stock up 4% or more, a close in the upper half of the
+  day's range (often earnings or news), and a close above the 9 and 21 EMAs. The last rule keeps out bounces inside
+  a downtrend that never got back above the EMA (backtest: same 44% win rate, +0.73% and +0.05R per trade versus
+  +0.93% and +0.03R without it).
+- **Gap-ups:** when the event-day low is still above the 9 EMA at the touch (a big gap, such as ABNB on 6 Nov 2026),
+  the stop is 1.5x ATR(14) below the buy instead, and trading below the event low does not cancel the setup
+  (backtest: 399 such trades, 40% winners, +0.53% per trade; a stop under the pre-gap day's low made +0.22%).
 - **Setup:** for the next 20 sessions, wait for the first pullback to the daily 9 EMA (yesterday's value, so the level
   is known before the open), as long as the event-day low holds. *Watching* rows show the buy level, the stop and the
   sessions left; *Triggered* rows stay listed for 3 sessions after the touch.

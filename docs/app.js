@@ -2228,6 +2228,8 @@
         ? `<span class="tag tag-warn" title="Price is between the 21 and 9 EMA: the buy level (${esc(o.levelLabel)}) is close">In zone</span>`
         : `<span class="tag tag-tracking" title="Waiting for a pullback to the ${esc(o.levelLabel)}">Watching</span>`;
     const statusRank = { TRIGGERED: 0, IN_ZONE: 1, WATCH: 2 };
+    const stopHtml = (r) => fmtNum(r.stop) + (r.stop_kind === "gap_atr"
+      ? '<div class="cell-sub" title="Gap-up: the event-day low is above the 9 EMA, so the stop is 1.5x ATR below the buy">1.5 ATR (gap-up)</div>' : "");
     const adrHtml = (r) => (r.adr_pct != null ? `${esc(fmtNum(r.adr_pct, 1))}%` : '<span class="muted-dash">&ndash;</span>');
     const exitHtml = (r) => (o.exitText ? `<span class="muted">${esc(o.exitText)}</span>` : fmtNum(r.target_2r));
     const symHtml = (r) => `<span class="sym-cell"><strong>${esc(r.symbol)}</strong>${earningsBadgeHtml(earningsFor(r.symbol))}${optionsBadgeHtml(r.symbol)}</span><div class="cell-sub">${esc(r.sector || "")}</div>`;
@@ -2243,7 +2245,7 @@
         { label: "Buy At", render: buyAt, sort: fn("buy_level") },
         { label: "Last", render: (r) => fmtNum(r.last_close), sort: fn("last_close") },
         { label: "Dist%", render: (r) => fmtPct(r.dist_to_level_pct), sort: fn("dist_to_level_pct") },
-        { label: "Stop", render: (r) => fmtNum(r.stop), sort: fn("stop") },
+        { label: "Stop", render: stopHtml, sort: fn("stop") },
         { label: "Risk%", render: (r) => `${fmtNum(r.risk_pct)}%`, sort: fn("risk_pct") },
         { label: "ADR%", render: adrHtml, sort: fn("adr_pct") },
         { label: o.exitText ? "Exit" : "2R Target", render: exitHtml, sort: fn("target_2r") },
@@ -2262,7 +2264,7 @@
               <div class="m-kv"><span>${esc(o.contextLabel)}</span>${o.contextShort(r)}</div>
               <div class="m-kv"><span>Buy at</span>${buyAt(r)}</div>
               <div class="m-kv"><span>Last / Dist</span>${fmtNum(r.last_close)} / ${fmtPct(r.dist_to_level_pct)}</div>
-              <div class="m-kv"><span>Stop</span>${fmtNum(r.stop)} (${fmtNum(r.risk_pct)}%)</div>
+              <div class="m-kv"><span>Stop</span>${fmtNum(r.stop)} (${fmtNum(r.risk_pct)}%)${r.stop_kind === "gap_atr" ? " gap-up" : ""}</div>
               <div class="m-kv"><span>${o.exitText ? "Exit / ADR" : "2R Target / ADR"}</span>${exitHtml(r)} / ${adrHtml(r)}</div>
               <div class="m-kv"><span>Days left</span>${r.status === "TRIGGERED" ? "-" : esc(String(r.sessions_left ?? "-"))}</div>
             </div>
@@ -2283,7 +2285,7 @@
         { label: "Stock Name", render: (r) => `<span class="sym-cell"><strong>${esc(r.symbol)}</strong>${earningsBadgeHtml(r.earnings_next)}${buyButtonHtml(r, o.src)}</span>`, sort: fstr("symbol") },
         { label: o.contextLabel, render: tradeCtx, sort: o.src === "pullbacks" ? fstr("event_date") : fn("base_depth_pct") },
         { label: "Entry", render: (r) => (r.entry_price != null ? `${fmtNum(r.entry_price)}<div class="cell-sub">${esc(fmtSignalTime(r.entry_time))}</div>` : `<span class="muted-dash">at ${esc(o.levelLabel)} ${esc(fmtNum(r.entry_level))}</span>`), sort: fn("entry_price") },
-        { label: "Stop", render: (r) => fmtNum(r.stop), sort: fn("stop") },
+        { label: "Stop", render: stopHtml, sort: fn("stop") },
         { label: o.exitText ? "Exit" : "2R Target", render: tradeTargetHtml, sort: fn("target") },
         { label: "ADR%", render: adrHtml, sort: fn("adr_pct") },
         { label: "Last / Exit", render: (r) => fmtNum(r.last_or_exit), sort: fn("last_or_exit") },

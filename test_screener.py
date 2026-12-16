@@ -2500,3 +2500,44 @@ def test_options_map_is_cached_per_day(tmp_path):
     calls.clear()
     oc.resolve_options_map(["AAA", "BBB"], path, day + dt.timedelta(days=1), fetch=fake, max_lookups=1)
     assert len(calls) == 1  # refresh is capped per run
+
+
+def _volev_frame(closes, event_bar, after):
+    """Daily bars: quiet bars from ``closes``, a 5x-volume event bar (open, high, low, close), then ``after`` bars."""
+    import pandas as pd
+
+    rows = [dict(open=x, high=x * 1.01, low=x * 0.99, close=x, volume=1000.0) for x in closes]
+    o, hi, lo, c = event_bar
+    rows.append(dict(open=o, high=hi, low=lo, close=c, volume=5000.0))
+    rows += [dict(open=o2, high=h2, low=l2, close=c2, volume=1500.0) for o2, h2, l2, c2 in after]
+    return pd.DataFrame(rows, index=pd.bdate_range("2026-01-02", periods=len(rows), tz="America/New_York"))
+
+
+def test_volume_pullback_skips_bounces_below_the_emas():
+    import datetime as dt
+    import numpy as np
+    import pullback_scan as ps
+
+    # A crash to 80, then a +6% high-volume bounce that still closes below the 9 and 21 EMA (like CIEN, Dec 2026).
+    closes = list(np.linspace(150, 100, 140)) + list(np.linspace(98, 80, 6))
+    df = _volev_frame(closes, (80.5, 85.5, 80.2, 84.8), [(83.0, 84.0, 81.0, 83.5)])
+    now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
+    assert ps.scan_symbol(df, "ABC", now) is None
+
+
+def test_volume_pullback_gap_up_uses_an_atr_stop():
+    import datetime as dt
+    import numpy as np
+    import pullback_scan as ps
+
+    # Uptrend to 100, a gap to 108-111 on 5x volume (event low 107 far above the 9 EMA), then a drift down to the EMA.
+    closes = list(np.linspace(50, 100, 140))
+    after = [(110.0, 110.5, 106.0, 106.5), (106.0, 106.5, 103.0, 103.5), (103.0, 103.5, 100.0, 100.8)]
+    df = _volev_frame(closes, (108.0, 111.5, 107.0, 111.0), after)
+    lvl = float(df["close"].ewm(span=9, adjust=False).mean().iloc[-2])  # the touch is on the last bar (low 100)
+    assert df["low"].iloc[-1] <= lvl < 107.0 * ps.STOP_BUFFER  # it trades through the event low to the 9 EMA
+    now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
+    t = ps.scan_symbol(df, "ABC", now)
+    assert t["status"] == "TRIGGERED" and t["stop_kind"] == "gap_atr" and t["trigger_date"] == str(df.index[-1].date())
+    assert t["entry"] == round(lvl, 2) and t["stop"] < t["entry"] < t["event_low"]
+    assert t["target_2r"] == round(t["entry"] + 2 * (t["entry"] - t["stop"]), 2)

@@ -1,11 +1,12 @@
 """Volume-event pullback setup (daily bars), backtested in ``scripts/backtest_pullbacks.py``.
 
-* Event day (a closed daily bar): volume >= 2x its prior 50-day average, close up >= 4% on the day and a close in
-  the upper half of the day's range.
+* Event day (a closed daily bar): volume >= 2x its prior 50-day average, close up >= 4% on the day, a close in
+  the upper half of the day's range, and a close above the 9 and 21 EMAs (a trend setup, not a downtrend bounce).
 * Setup: for up to ``EVENT_WINDOW`` sessions after the event, wait for price to trade down to the 9 EMA (the
   previous day's value, so it is known before the session opens) while the event-day low holds.
 * Trigger: the first touch. The buy is at that 9 EMA level (or the open, if the day opens below it).
-* Stop: just under the event-day low. Target: 2R. Time exit: 20 sessions. No failed-breakout exit.
+* Stop: just under the event-day low. For a gap-up whose 9 EMA is still below that low when touched, the stop is
+  1.5x ATR(14) below the buy level instead (and trading below the event low does not cancel it). Target: 2R. Time exit: 20 sessions. No failed-breakout exit.
 
 Triggered setups become trades in their own ledger (``pullbacks_ledger.json``), separate from breakout trades.
 
@@ -40,6 +41,7 @@ EVENT_VOL_MULT = 2.0
 EVENT_MIN_GAIN = 0.04
 EVENT_MIN_CLOSE_POS = 0.5
 EVENT_WINDOW = 20
+GAP_ATR_MULT = 1.5
 STOP_BUFFER = 0.995
 EMA_SPAN = 9
 REGISTER_MAX_AGE_SESSIONS = 3  # only open ledger trades for touches this recent (first run / missed scans)
@@ -70,20 +72,33 @@ def scan_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetime,
         return None
     c = closed["close"].astype(float)
     ema9 = c.ewm(span=EMA_SPAN, adjust=False).mean().to_numpy()
+    ema21 = c.ewm(span=21, adjust=False).mean().to_numpy()
     ema50 = c.ewm(span=50, adjust=False).mean().to_numpy()
     ema200 = c.ewm(span=200, adjust=False).mean().to_numpy()
     o, h, l, cl, v = (closed[k].to_numpy(float) for k in ("open", "high", "low", "close", "volume"))
     n = len(closed)
     events = np.flatnonzero(_event_mask(closed))
     events = events[events >= n - EVENT_WINDOW]
+    # Trend setups only: the event day must close above its 9 and 21 EMAs, so the later 9 EMA touch is a pullback
+    # from above (not a bounce inside a downtrend that never got back above the EMA).
+    events = np.array([e for e in events if cl[e] > max(ema9[e], ema21[e])], dtype=int)
     if not len(events):
         return None
     avgv = pd.Series(v).shift(1).rolling(50).mean().to_numpy()
+    prev_c = np.r_[np.nan, cl[:-1]]
+    tr = np.nanmax(np.vstack([h - l, np.abs(h - prev_c), np.abs(l - prev_c)]), axis=0)
+    atr = pd.Series(tr).ewm(alpha=1.0 / 14.0, adjust=False).mean().to_numpy()
     dates = closed.index
+
+    def stop_for(lvl: float, ev_stop: float, atr_now: float):
+        """Stop under the event low; for a gap-up whose 9 EMA is below that, 1.5 ATR below the buy level."""
+        return (ev_stop, "event_low") if lvl > ev_stop else (lvl - GAP_ATR_MULT * atr_now, "gap_atr")
+
     # Most recent event first: a newer event restarts the setup.
     for e in events[::-1]:
         ev_low = float(l[e])
-        stop = round(ev_low * STOP_BUFFER, 2)
+        ev_stop = ev_low * STOP_BUFFER
+        stop = round(ev_stop, 2)
         base = {
             "symbol": symbol,
             "event_date": str(pd.Timestamp(dates[e]).date()),
@@ -101,22 +116,22 @@ def scan_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetime,
                 break
             lvl = float(ema9[u - 1])
             if l[u] <= lvl:
-                if lvl <= ev_low * STOP_BUFFER:
-                    state = "BROKEN"
-                else:
-                    state, trig = "TRIGGERED", (u, min(float(o[u]), lvl), lvl)
+                st, kind = stop_for(lvl, ev_stop, float(atr[u - 1]))
+                entry = min(float(o[u]), lvl)
+                state, trig = ("TRIGGERED", (u, entry, lvl, st, kind)) if entry > st else ("BROKEN", None)
                 break
-            if l[u] < ev_low:
-                state = "BROKEN"
+            if l[u] < ev_low and lvl > ev_stop:
+                state = "BROKEN"  # (a gap-up trades down to its 9 EMA through the event low, which is fine)
                 break
         sessions_used = n - (e + 1)
         if state == "WATCH" and forming is not None and len(forming) and sessions_used < EVENT_WINDOW:
             fb = forming.iloc[-1]
             lvl = float(ema9[-1])
-            if float(fb["low"]) <= lvl and lvl > ev_low * STOP_BUFFER:
-                state = "TRIGGERED"
-                trig = (n, min(float(fb["open"]), lvl), lvl)
-            elif float(fb["low"]) < ev_low:
+            if float(fb["low"]) <= lvl:
+                st, kind = stop_for(lvl, ev_stop, float(atr[-1]))
+                entry = min(float(fb["open"]), lvl)
+                state, trig = ("TRIGGERED", (n, entry, lvl, st, kind)) if entry > st else ("BROKEN", None)
+            elif float(fb["low"]) < ev_low and lvl > ev_stop:
                 state = "BROKEN"
         if state in ("EXPIRED", "BROKEN"):
             return None
@@ -127,11 +142,15 @@ def scan_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetime,
                    sessions_left=int(max(0, EVENT_WINDOW - sessions_used)))
         if state == "WATCH":
             lvl = float(ema9[-1])
+            st, kind = stop_for(lvl, ev_stop, float(atr[-1]))
+            stop = round(st, 2)
             out.update(buy_level=round(lvl, 2), dist_to_level_pct=round((last_close / lvl - 1) * 100, 2),
-                       risk_pct=round((lvl - stop) / lvl * 100, 2),
+                       stop=stop, stop_kind=kind, risk_pct=round((lvl - stop) / lvl * 100, 2),
                        target_2r=round(lvl + 2 * (lvl - stop), 2))
         else:
-            u, entry, lvl = trig
+            u, entry, lvl, st, kind = trig
+            stop = round(st, 2)
+            out.update(stop=stop, stop_kind=kind)
             trig_date = (pd.Timestamp(dates[u]).date() if u < n else pd.Timestamp(forming.index[-1]).date())
             out.update(trigger_date=str(trig_date), buy_level=round(lvl, 2), entry=round(entry, 2),
                        sessions_since_trigger=(int(n - 1 - u) + (1 if forming is not None and len(forming) else 0))
@@ -313,7 +332,7 @@ def update_pullback_ledger(ledger_path: Path, setups: List[Dict[str, Any]], prov
                 # The touch happens during the trigger session: walk that session's 1h bars from its open.
                 "trigger_close_et": pd.Timestamp(f"{s['trigger_date']} 09:30", tz="America/New_York").isoformat(),
             })
-            extra = (("event_date", "event_gain_pct", "event_vol_x", "event_low", "uptrend", "adr_pct") if kind == "VOLEV"
+            extra = (("event_date", "event_gain_pct", "event_vol_x", "event_low", "uptrend", "adr_pct", "stop_kind") if kind == "VOLEV"
                      else ("base_peak", "base_depth_pct", "base_weeks", "peak_date", "local_high", "high_date", "adr_pct"))
             t.update({k: s.get(k) for k in extra})
     for trade in ledger["trades"]:
