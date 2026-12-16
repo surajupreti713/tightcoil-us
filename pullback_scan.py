@@ -15,8 +15,11 @@ Base pullback (``scan_base_symbol``), also backtested there:
   building the base. Arm day: a new 20-day high within 5% below / 10% above that peak, with close > 50 EMA > 200 EMA.
 * Setup: within ``BASE_WINDOW`` sessions of the latest local high (a new high restarts the clock), wait for price to
   trade down to the 21 EMA (previous day's value). The setup is cancelled by a close below the 50 EMA.
-* Trigger: the first touch, bought at that level (or the open, if below). Stop: 1.5x ATR(14) below the level.
-  Target: 2R. Time exit: 20 sessions. Ledger: ``base_pullbacks_ledger.json``.
+* Only stocks whose ADR% (20-day average of high/low - 1) is at least ``BASE_MIN_ADR`` qualify.
+* While waiting, a setup whose price is between the 21 and 9 EMA is shown as IN_ZONE (about to reach the buy level).
+* Trigger: the first touch, bought at that level (or the open, if below). Stop: 1.5x ATR(14) below the level, intraday.
+  Exit: a daily close below the 50 EMA (not judged on the buy day), or after 120 sessions; no fixed target.
+  Ledger: ``base_pullbacks_ledger.json``.
 """
 from __future__ import annotations
 
@@ -89,6 +92,7 @@ def scan_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetime,
             "event_low": round(ev_low, 2),
             "stop": stop,
             "uptrend": bool(cl[e] > ema50[e] > ema200[e]),
+            "adr_pct": round(float(_adr_pct(h, l)[-1]), 2),
         }
         state, trig = "WATCH", None
         for u in range(e + 1, n):
@@ -144,6 +148,13 @@ BASE_EMA_SPAN = 21
 BASE_ATR_MULT = 1.5
 BASE_MIN_DEPTH, BASE_MAX_DEPTH = 0.12, 0.35
 BASE_MIN_SESSIONS = 30
+BASE_MIN_ADR = 4.0
+
+
+def _adr_pct(h: np.ndarray, l: np.ndarray, days: int = 20) -> np.ndarray:
+    """Average daily range in %: the mean of (high / low - 1) over ``days`` sessions."""
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return (pd.Series(h / l - 1.0).rolling(days).mean() * 100.0).to_numpy()
 
 
 def scan_base_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetime,
@@ -168,6 +179,7 @@ def scan_base_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetim
     tr = np.nanmax(np.vstack([h - l, np.abs(h - prev_c), np.abs(l - prev_c)]), axis=0)
     atr = pd.Series(tr).ewm(alpha=1.0 / 14.0, adjust=False).mean().to_numpy()
     hh20 = pd.Series(h).rolling(20).max().to_numpy()
+    adr = _adr_pct(h, l)
     dates = closed.index
 
     def base_at(t: int) -> Optional[Dict[str, Any]]:
@@ -214,12 +226,18 @@ def scan_base_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetim
                 trig = (n, min(float(fb["open"]), lvl), lvl, lvl - BASE_ATR_MULT * float(atr[-1]))
         if state not in ("WATCH", "TRIGGERED"):
             return None
+        # ADR% as of the day before the buy (or the latest closed day while waiting).
+        adr_now = float(adr[trig[0] - 1]) if state == "TRIGGERED" else float(adr[-1])
+        if not np.isfinite(adr_now) or adr_now < BASE_MIN_ADR:
+            return None
         last_close = float(forming["close"].iloc[-1]) if has_forming else float(c[-1])
+        if state == "WATCH" and float(e21[-1]) <= last_close <= float(e9[-1]):
+            state = "IN_ZONE"  # between the 21 and 9 EMA: the buy level (21 EMA) is close
         hi_idx_date = dates[last_high] if last_high < n else forming.index[-1]
         out = dict(info, symbol=symbol, kind="BASE", status=state, last_close=round(last_close, 2),
                    local_high=round(hi, 2), high_date=str(pd.Timestamp(hi_idx_date).date()),
-                   ema9=round(float(e9[-1]), 2))
-        if state == "WATCH":
+                   ema9=round(float(e9[-1]), 2), adr_pct=round(adr_now, 2))
+        if state in ("WATCH", "IN_ZONE"):
             lvl = float(e21[-1])
             stop = round(lvl - BASE_ATR_MULT * float(atr[-1]), 2)
             used = (n - 1 - last_high) + (1 if has_forming and last_high < n else 0)
@@ -259,7 +277,8 @@ def scan(provider: Any, symbols: Iterable[str], now: dt.datetime, lookback_days:
             continue
         r["below_stop"] = bool(r["last_close"] < r["stop"])
         rows.append(r)
-    rows.sort(key=lambda r: (r["status"] != "TRIGGERED", r.get("sessions_since_trigger", 0),
+    order = {"TRIGGERED": 0, "IN_ZONE": 1, "WATCH": 2}
+    rows.sort(key=lambda r: (order.get(r["status"], 3), r.get("sessions_since_trigger", 0),
                              abs(r.get("dist_to_level_pct") or 0), r["symbol"]))
     return rows
 
@@ -294,8 +313,8 @@ def update_pullback_ledger(ledger_path: Path, setups: List[Dict[str, Any]], prov
                 # The touch happens during the trigger session: walk that session's 1h bars from its open.
                 "trigger_close_et": pd.Timestamp(f"{s['trigger_date']} 09:30", tz="America/New_York").isoformat(),
             })
-            extra = (("event_date", "event_gain_pct", "event_vol_x", "event_low", "uptrend") if kind == "VOLEV"
-                     else ("base_peak", "base_depth_pct", "base_weeks", "peak_date", "local_high", "high_date"))
+            extra = (("event_date", "event_gain_pct", "event_vol_x", "event_low", "uptrend", "adr_pct") if kind == "VOLEV"
+                     else ("base_peak", "base_depth_pct", "base_weeks", "peak_date", "local_high", "high_date", "adr_pct"))
             t.update({k: s.get(k) for k in extra})
     for trade in ledger["trades"]:
         if trade["status"] in tl.TERMINAL:
@@ -303,9 +322,12 @@ def update_pullback_ledger(ledger_path: Path, setups: List[Dict[str, Any]], prov
         try:
             bars = provider.fetch_ohlcv(trade["symbol"], "1h", lookback_days=int(lookback_map.get("1h", 180)),
                                         refresh_cache=False)
+            # Base trades exit on a daily close below the 50 EMA, so they also need daily bars.
+            daily = (provider.fetch_ohlcv(trade["symbol"], "1d", lookback_days=int(lookback_map.get("1d", 500)),
+                                          refresh_cache=False) if trade.get("setup_kind") == "BASE" else None)
         except Exception as exc:
-            log.debug("Pullback ledger: no 1h bars for %s: %s", trade["symbol"], exc)
+            log.debug("Pullback ledger: no bars for %s: %s", trade["symbol"], exc)
             continue
-        tl.update_trade(trade, bars, now, cfg)
+        tl.update_trade(trade, bars, now, cfg, trend_bars=daily)
     tl.save_ledger(ledger_path, ledger)
     return tl.ledger_view(ledger)

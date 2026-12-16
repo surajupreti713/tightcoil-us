@@ -2358,7 +2358,8 @@ def _base_daily(touch):
     import pandas as pd
 
     closes = list(np.linspace(50, 100, 181)) + list(np.linspace(100, 80, 26)[1:]) + list(np.linspace(80, 101, 41)[1:])
-    rows = [dict(open=x - 0.2, high=x + 0.4, low=x - 0.4, close=x, volume=1000.0) for x in closes]
+    # Daily ranges of about 5% so the stock passes the ADR >= 4% filter.
+    rows = [dict(open=x - 0.2, high=x * 1.025, low=x * 0.975, close=x, volume=1000.0) for x in closes]
     last = closes[-1]
     for k in range(2):
         rows.append(dict(open=last - 0.5, high=last - 0.3, low=last - 1.5, close=last - 1.0 - k, volume=1000.0))
@@ -2374,12 +2375,25 @@ def test_base_pullback_scan_watch_then_trigger():
     import datetime as dt
     import pullback_scan as ps
 
+    # One dip day: still above the 9 EMA -> WATCH.
+    df = _base_daily(touch=False).iloc[:-1]
+    now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
+    w = ps.scan_base_symbol(df, "ABC", now)
+    assert w["status"] == "WATCH" and w["kind"] == "BASE" and w["last_close"] > w["ema9"]
+    assert 12 <= w["base_depth_pct"] <= 35 and w["base_weeks"] >= 6 and w["adr_pct"] >= ps.BASE_MIN_ADR
+
+    # Two dip days: the close is between the 21 EMA (buy level) and the 9 EMA -> IN_ZONE.
     df = _base_daily(touch=False)
     now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
     w = ps.scan_base_symbol(df, "ABC", now)
-    assert w["status"] == "WATCH" and w["kind"] == "BASE"
-    assert 12 <= w["base_depth_pct"] <= 35 and w["base_weeks"] >= 6
+    assert w["status"] == "IN_ZONE" and w["buy_level"] <= w["last_close"] <= w["ema9"]
     assert w["stop"] < w["buy_level"] and w["sessions_left"] == ps.BASE_WINDOW - 2
+
+    # Same chart but a quiet stock (ADR under 4%) -> filtered out.
+    quiet = df.copy()
+    quiet["high"] = quiet[["open", "close"]].max(axis=1) * 1.005
+    quiet["low"] = quiet[["open", "close"]].min(axis=1) * 0.995
+    assert ps.scan_base_symbol(quiet, "ABC", now) is None
 
     df = _base_daily(touch=True)
     now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
@@ -2414,5 +2428,26 @@ def test_base_pullback_trades_use_their_own_ledger(tmp_path):
                                      dt.datetime(2026, 12, 8, 17, 0, tzinfo=ET), kind="BASE")
     t = view["items"][0]
     assert t["setup_kind"] == "BASE" and t["setup"] == "BASE_PULLBACK" and t["base_depth_pct"] == 20.0
-    assert t["status"] == "OPEN" and t["entry_price"] == 123.0 and t["exit_rule"] == "pullback_2r"
+    assert t["status"] == "OPEN" and t["entry_price"] == 123.0 and t["exit_rule"] == "pullback_ema50"
+    assert t["target"] is None and t["max_sessions"] == 120
     assert "event_date" not in t or t["event_date"] is None
+
+
+def test_base_pullback_trade_exits_on_a_close_below_the_50_ema():
+    import datetime as dt
+    import pandas as pd
+    import trade_ledger as tl
+
+    trade = {"id": "x", "symbol": "ABC", "setup_kind": "BASE", "trigger_tf": "1d", "stop": 110.0,
+             "breakout_level": 123.0, "entry_level": 123.0, "trigger_close_et": "2026-12-08T09:30:00-05:00"}
+    # Buy day dips to 123 and closes at 119 (below the 50 EMA of ~120): not judged on the buy day. The next day
+    # closes at 121 (above), the day after at 118 (below) -> exit at that close.
+    bars = _ledger_bars({"2026-12-08": [(125.0, 125.2, 122.9, 123.5)] + [(123.5, 123.6, 118.8, 119.0)] * 6,
+                         "2026-12-09": [(119.0, 121.5, 118.9, 121.0)] * 7,
+                         "2026-12-10": [(121.0, 121.2, 117.9, 118.0)] * 7})
+    daily = pd.DataFrame({"close": [120.0] * 80},
+                         index=pd.bdate_range(end="2026-12-07", periods=80, tz="America/New_York"))
+    tl.update_trade(trade, bars, dt.datetime(2026, 12, 10, 17, 0, tzinfo=ET), trend_bars=daily)
+    assert trade["exit_rule"] == "pullback_ema50" and trade["target"] is None
+    assert trade["status"] == "EMA_EXIT" and trade["exit_price"] == 118.0
+    assert "50 EMA" in trade["exit_reason"] and trade["sessions_held"] == 3

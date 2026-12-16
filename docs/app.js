@@ -1146,15 +1146,21 @@
   };
 
   // 1D / 1W trades exit on a daily / weekly close below that timeframe's 21 EMA instead of at a 2R target.
+  const TREND_EXIT_RULES = { weekly_ema21: 21, daily_ema21: 21, pullback_ema50: 50 };
+
   function isTrendTrade(t) {
-    return !!t && (t.exit_rule === "weekly_ema21" || t.exit_rule === "daily_ema21");
+    return !!t && t.exit_rule in TREND_EXIT_RULES;
   }
 
   function trendWords(t) {
-    return t.exit_rule === "weekly_ema21" ? { tf: "weekly", Tf: "Weekly", period: "week" } : { tf: "daily", Tf: "Daily", period: "day" };
+    const span = TREND_EXIT_RULES[t.exit_rule] || 21;
+    return t.exit_rule === "weekly_ema21"
+      ? { tf: "weekly", Tf: "Weekly", period: "week", span }
+      : { tf: "daily", Tf: "Daily", period: "day", span };
   }
 
   function tradeEma(t) {
+    if (trendWords(t).span === 50) return t.ema50;
     return t.ema21 != null ? t.ema21 : t.weekly_ema21;
   }
 
@@ -1162,8 +1168,8 @@
     if (!isTrendTrade(t)) return fmtNum(t.target);
     const w = trendWords(t);
     const v = tradeEma(t);
-    const ema = v != null ? `<div class="cell-sub">21 EMA ${esc(fmtNum(v))}</div>` : "";
-    return `<span title="No fixed target: exits when a ${w.period} closes below the ${w.tf} 21 EMA">${w.Tf} 21 EMA</span>${ema}`;
+    const ema = v != null ? `<div class="cell-sub">${w.span} EMA ${esc(fmtNum(v))}</div>` : "";
+    return `<span title="No fixed target: exits when a ${w.period} closes below the ${w.tf} ${w.span} EMA">${w.Tf} ${w.span} EMA</span>${ema}`;
   }
 
   function fmtR(v) {
@@ -1183,7 +1189,7 @@
     }
     if (st === "OPEN" && t.below_ema && isTrendTrade(t)) {
       const w = trendWords(t);
-      html += ` <span class="tag tag-warn" title="Last price is below the ${w.tf} 21 EMA (${esc(fmtNum(tradeEma(t)))}). The trade exits if the ${w.period} closes there.">Below ${w.tf} 21 EMA</span>`;
+      html += ` <span class="tag tag-warn" title="Last price is below the ${w.tf} ${w.span} EMA (${esc(fmtNum(tradeEma(t)))}). The trade exits if the ${w.period} closes there.">Below ${w.tf} ${w.span} EMA</span>`;
     }
     return html;
   }
@@ -2087,6 +2093,14 @@
     checkPositionNotifications(fireAlerts);
     const items = (state.summary && state.summary.trades && state.summary.trades.items) || [];
     const events = new Map();
+    const pbs = (state.summary && state.summary.pullbacks) || {};
+    for (const [list, label] of [[pbs.setups || [], "volume pullback"], [pbs.base_setups || [], "base pullback"]]) {
+      for (const r of list) {
+        if (r.below_stop) continue;
+        if (r.status === "TRIGGERED") events.set(`PB|${r.symbol}|${r.trigger_date}|T`, { symbol: r.symbol, _pb: `${label} triggered at ${fmtNum(r.entry)}` });
+        else if (r.status === "IN_ZONE") events.set(`PB|${r.symbol}|${r.high_date}|Z`, { symbol: r.symbol, _pb: `${label} in the 9/21 EMA zone (buy at ${fmtNum(r.buy_level)})` });
+      }
+    }
     for (const t of items) {
       if (["FAILED", "STOPPED", "TARGET", "EMA_EXIT"].includes(t.status)) events.set(`${t.id}|${t.status}`, t);
       else if (t.status === "OPEN" && (t.below_breakout || t.below_ema)) events.set(`${t.id}|BELOW|${String(t.last_time || "").slice(0, 10)}`, t);
@@ -2098,9 +2112,9 @@
     const prevSet = new Set(prev);
     const fresh = Array.from(events.entries()).filter(([k]) => !prevSet.has(k)).map(([, t]) => t);
     if (!fireAlerts || !state.notifyEnabled || !fresh.length || typeof Notification === "undefined" || Notification.permission !== "granted") return;
-    const words = { FAILED: "failed breakout", STOPPED: "stopped out", TARGET: "hit 2R target", EMA_EXIT: "closed below the 21 EMA", OPEN: "back below breakout" };
-    const word = (t) => (t.status === "OPEN" && t.below_ema ? `below ${trendWords(t).tf} 21 EMA` : words[t.status] || t.status);
-    const body = fresh.slice(0, 4).map((t) => `${t.symbol} ${word(t)} (${fmtNum(t.r_multiple)}R)`).join(", ");
+    const words = { FAILED: "failed breakout", STOPPED: "stopped out", TARGET: "hit 2R target", EMA_EXIT: "closed below its EMA exit", OPEN: "back below breakout" };
+    const word = (t) => (t.status === "OPEN" && t.below_ema ? `below ${trendWords(t).tf} ${trendWords(t).span} EMA` : words[t.status] || t.status);
+    const body = fresh.slice(0, 4).map((t) => (t._pb ? `${t.symbol} ${t._pb}` : `${t.symbol} ${word(t)} (${fmtNum(t.r_multiple)}R)`)).join(", ");
     new Notification(`Tight-Coil: ${fresh.length} trade update(s)`, { body });
   }
 
@@ -2132,12 +2146,14 @@
       tradesView: pb.base_trades || {},
       src: "base_pullbacks",
       levelLabel: "21 EMA",
+      hasZone: true,
+      exitText: "Close < 50 EMA",
       contextLabel: "Base",
       contextHtml: (r) => `${esc(fmtNum(r.base_depth_pct, 0))}% deep, ${esc(fmtNum(r.base_weeks, 0))} wks<div class="cell-sub">Peak ${esc(fmtNum(r.base_peak))} · high ${esc(fmtNum(r.local_high))} ${esc(fmtDay(r.high_date))}</div>`,
       contextShort: (r) => `${esc(fmtNum(r.base_depth_pct, 0))}% / ${esc(fmtNum(r.base_weeks, 0))} wks`,
       contextSort: (r) => (r.base_depth_pct == null ? null : Number(r.base_depth_pct)),
       emptyTitle: "No base pullback setups right now",
-      emptyHint: "Setups appear when a stock that built a 12-35% base makes a new 20-day high near the old peak.",
+      emptyHint: "Setups appear when a stock with ADR of 4%+ that built a 12-35% base makes a new 20-day high near the old peak.",
     });
     const tab = document.getElementById("pullbacksTabCount");
     if (tab) tab.textContent = t1 + t2 ? String(t1 + t2) : "";
@@ -2153,15 +2169,16 @@
     const setups = o.setups.filter((r) => !r.below_stop && matchQ(r)).map((r) => Object.assign({ timeframe: "1d" }, r));
     const trades = items.filter(matchQ).map((t) => Object.assign({}, t, { timeframe: "1d", _buy_src: o.src, last_or_exit: t.exit_price ?? t.last_price }));
     const triggered = setups.filter((r) => r.status === "TRIGGERED").length;
+    const inZone = setups.filter((r) => r.status === "IN_ZONE").length;
     const countEl = document.getElementById(o.countId);
     if (countEl) countEl.textContent = String(setups.length);
     const bento = document.getElementById(o.bentoId);
     if (!bento) return triggered;
     const signedR = (v) => (v == null ? "-" : `${v > 0 ? "+" : ""}${fmtNum(v)}R`);
     const cards = [
-      { label: "Setups", val: String(setups.length), tag: "WATCH", bg: "bg-cyan", cls: "", sub: `${triggered} triggered in the last 3 sessions` },
+      { label: "Setups", val: String(setups.length), tag: "WATCH", bg: "bg-cyan", cls: "", sub: `${triggered} triggered in the last 3 sessions${o.hasZone ? ` · ${inZone} in the zone` : ""}` },
       { label: "Open Trades", val: String(st.open ?? 0), tag: "OPEN", bg: "bg-yellow", cls: "", sub: st.open ? `Open R ${signedR(st.open_r)}` : "No open trades" },
-      { label: "Win Rate", val: st.win_rate_pct != null ? `${fmtNum(st.win_rate_pct, 1)}%` : "-", tag: "CLOSED", bg: "bg-mint", cls: "", sub: `${st.closed ?? 0} closed · ${(st.by_status || {}).TARGET ?? 0} target / ${(st.by_status || {}).STOPPED ?? 0} stop / ${(st.by_status || {}).EXPIRED ?? 0} time` },
+      { label: "Win Rate", val: st.win_rate_pct != null ? `${fmtNum(st.win_rate_pct, 1)}%` : "-", tag: "CLOSED", bg: "bg-mint", cls: "", sub: `${st.closed ?? 0} closed · ${(st.by_status || {}).TARGET ?? 0} target / ${(st.by_status || {}).EMA_EXIT ?? 0} EMA exit / ${(st.by_status || {}).STOPPED ?? 0} stop / ${(st.by_status || {}).EXPIRED ?? 0} time` },
       { label: "Total R", val: signedR(st.total_r), tag: "R", bg: "bg-coral", cls: (st.total_r ?? 0) >= 0 ? "pos" : "neg", sub: st.avg_r != null ? `Average ${signedR(st.avg_r)} per trade` : "No closed trades yet" },
     ];
     bento.innerHTML = cards
@@ -2177,7 +2194,12 @@
     const fstr = (k) => (r) => String(r[k] ?? "");
     const statusHtml = (r) => r.status === "TRIGGERED"
       ? `<span class="tag tag-hit-target" title="Traded down to the ${esc(o.levelLabel)} on ${esc(r.trigger_date)}">Triggered ${esc(fmtSignalTime(`${r.trigger_date} 00:00`))}</span>`
-      : `<span class="tag tag-tracking" title="Waiting for a pullback to the ${esc(o.levelLabel)}">Watching</span>`;
+      : r.status === "IN_ZONE"
+        ? `<span class="tag tag-warn" title="Price is between the 21 and 9 EMA: the buy level (${esc(o.levelLabel)}) is close">In zone</span>`
+        : `<span class="tag tag-tracking" title="Waiting for a pullback to the ${esc(o.levelLabel)}">Watching</span>`;
+    const statusRank = { TRIGGERED: 0, IN_ZONE: 1, WATCH: 2 };
+    const adrHtml = (r) => (r.adr_pct != null ? `${esc(fmtNum(r.adr_pct, 1))}%` : '<span class="muted-dash">&ndash;</span>');
+    const exitHtml = (r) => (o.exitText ? `<span class="muted">${esc(o.exitText)}</span>` : fmtNum(r.target_2r));
     const symHtml = (r) => `<span class="sym-cell"><strong>${esc(r.symbol)}</strong>${earningsBadgeHtml(earningsFor(r.symbol))}</span><div class="cell-sub">${esc(r.sector || "")}</div>`;
     const buyAt = (r) => (r.status === "TRIGGERED" ? `${fmtNum(r.entry)}<div class="cell-sub">${esc(o.levelLabel)} ${esc(fmtNum(r.buy_level))}</div>` : `${fmtNum(r.buy_level)}<div class="cell-sub">${esc(o.levelLabel)}</div>`);
     renderTable(
@@ -2186,14 +2208,15 @@
       setups,
       [
         { label: "Stock Name", render: symHtml, sort: fstr("symbol") },
-        { label: "Status", render: statusHtml, sort: (r) => (r.status === "TRIGGERED" ? 0 : 1) },
+        { label: "Status", render: statusHtml, sort: (r) => statusRank[r.status] ?? 3 },
         { label: o.contextLabel, render: o.contextHtml, sort: o.contextSort },
         { label: "Buy At", render: buyAt, sort: fn("buy_level") },
         { label: "Last", render: (r) => fmtNum(r.last_close), sort: fn("last_close") },
         { label: "Dist%", render: (r) => fmtPct(r.dist_to_level_pct), sort: fn("dist_to_level_pct") },
         { label: "Stop", render: (r) => fmtNum(r.stop), sort: fn("stop") },
         { label: "Risk%", render: (r) => `${fmtNum(r.risk_pct)}%`, sort: fn("risk_pct") },
-        { label: "2R Target", render: (r) => fmtNum(r.target_2r), sort: fn("target_2r") },
+        { label: "ADR%", render: adrHtml, sort: fn("adr_pct") },
+        { label: o.exitText ? "Exit" : "2R Target", render: exitHtml, sort: fn("target_2r") },
         { label: "Days Left", render: (r) => (r.status === "TRIGGERED" ? '<span class="muted-dash">&ndash;</span>' : esc(String(r.sessions_left ?? "-"))), sort: fn("sessions_left") },
       ],
       o.emptyTitle,
@@ -2210,7 +2233,7 @@
               <div class="m-kv"><span>Buy at</span>${buyAt(r)}</div>
               <div class="m-kv"><span>Last / Dist</span>${fmtNum(r.last_close)} / ${fmtPct(r.dist_to_level_pct)}</div>
               <div class="m-kv"><span>Stop</span>${fmtNum(r.stop)} (${fmtNum(r.risk_pct)}%)</div>
-              <div class="m-kv"><span>2R Target</span>${fmtNum(r.target_2r)}</div>
+              <div class="m-kv"><span>${o.exitText ? "Exit / ADR" : "2R Target / ADR"}</span>${exitHtml(r)} / ${adrHtml(r)}</div>
               <div class="m-kv"><span>Days left</span>${r.status === "TRIGGERED" ? "-" : esc(String(r.sessions_left ?? "-"))}</div>
             </div>
           </div>`).join("")
@@ -2218,7 +2241,7 @@
       sc.querySelectorAll(".m-card[data-symbol]").forEach((el) => el.addEventListener("click", () => selectSymbol(el.getAttribute("data-symbol"), "1d", true)));
     }
 
-    const statusOrder = { OPEN: 0, PENDING: 1, TARGET: 2, STOPPED: 3, EXPIRED: 4, SKIPPED: 5 };
+    const statusOrder = { OPEN: 0, PENDING: 1, TARGET: 2, EMA_EXIT: 2, STOPPED: 3, EXPIRED: 4, SKIPPED: 5 };
     const tradeCtx = (r) => (o.src === "pullbacks"
       ? (r.event_date ? `${esc(fmtSignalTime(`${r.event_date} 00:00`))}<div class="cell-sub">+${esc(fmtNum(r.event_gain_pct, 1))}% · ${esc(fmtNum(r.event_vol_x, 1))}x vol</div>` : '<span class="muted-dash">&ndash;</span>')
       : (r.base_depth_pct != null ? `${esc(fmtNum(r.base_depth_pct, 0))}% deep, ${esc(fmtNum(r.base_weeks, 0))} wks` : '<span class="muted-dash">&ndash;</span>'));
@@ -2231,7 +2254,8 @@
         { label: o.contextLabel, render: tradeCtx, sort: o.src === "pullbacks" ? fstr("event_date") : fn("base_depth_pct") },
         { label: "Entry", render: (r) => (r.entry_price != null ? `${fmtNum(r.entry_price)}<div class="cell-sub">${esc(fmtSignalTime(r.entry_time))}</div>` : `<span class="muted-dash">at ${esc(o.levelLabel)} ${esc(fmtNum(r.entry_level))}</span>`), sort: fn("entry_price") },
         { label: "Stop", render: (r) => fmtNum(r.stop), sort: fn("stop") },
-        { label: "2R Target", render: (r) => fmtNum(r.target), sort: fn("target") },
+        { label: o.exitText ? "Exit" : "2R Target", render: tradeTargetHtml, sort: fn("target") },
+        { label: "ADR%", render: adrHtml, sort: fn("adr_pct") },
         { label: "Last / Exit", render: (r) => fmtNum(r.last_or_exit), sort: fn("last_or_exit") },
         { label: "R", render: (r) => fmtR(r.r_multiple), sort: fn("r_multiple") },
         { label: "Best R", render: (r) => fmtR(r.mfe_r), sort: fn("mfe_r") },

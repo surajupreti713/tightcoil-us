@@ -195,16 +195,20 @@ A second, daily setup, scanned over every stock with daily data (`pullback_scan.
 
 Also daily, also in `pullback_scan.py` (`scan_base_symbol`):
 
+- **Volatile stocks only:** ADR% (the 20-day average of high/low - 1) must be at least 4%.
 - **Base:** the highest high 25-150 sessions back is the prior peak; from it the stock fell 12-35% and took 30+
   sessions to build the base.
 - **Arm:** a new 20-day high between 5% below and 10% above that peak, with close > 50 EMA > 200 EMA.
 - **Setup:** within 15 sessions of the latest local high (a new high restarts the clock), wait for price to trade
-  down to the daily 21 EMA (yesterday's value). A close below the 50 EMA cancels it.
-- **Trade:** bought at the 21 EMA touch (or the open, if below), stop 1.5x ATR(14) below that level, 2R target,
-  20 sessions. Tracked in its own ledger, `base_pullbacks_ledger.json`, under *Base pullback trades*.
-- Backtest (`scripts/backtest_pullbacks.py`, 2R exit): about 40% winners and +0.3% per trade, the same as a pullback
-  after any new 20-day high in an uptrend, so the base requirement itself added nothing; random uptrend entries
-  made about +0.2%.
+  down to the daily 21 EMA (yesterday's value). A close below the 50 EMA cancels it. While price is between the
+  21 and 9 EMA the setup shows as **In zone** (the buy level is close; a browser notification fires if enabled).
+- **Trade:** bought at the 21 EMA touch (or the open, if below), with an intraday stop 1.5x ATR(14) below that level.
+  Exit on a daily close below the 50 EMA (not judged on the buy day) or after 120 sessions; no fixed target.
+  Tracked in its own ledger, `base_pullbacks_ledger.json`, under *Base pullback trades*.
+- Backtest (S&P 500 + Nasdaq-100, 2018-2026): without the ADR filter and with a 2R target, about 40% winners and
+  +0.3% per trade, no better than any pullback after a new high. With ADR >= 4% and the 50 EMA exit: 324 trades in
+  142 stocks, about 31% winners, +4.6% and +0.63R per trade (+3.8% before 2024, +5.7% from 2024; about +1.6% per
+  trade without the 5 best stocks). Stops are wide, about 7%.
 
 The site logs its breakouts to `site_signals_log.csv`. The local dashboard and `screener.py` write `signals_log.csv`,
 which is git-ignored, so local scans never mix into the site's results.

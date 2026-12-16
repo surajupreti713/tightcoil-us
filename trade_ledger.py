@@ -45,8 +45,10 @@ EMA_SPAN = 21
 #: Exit rule per trigger timeframe: "breakout" = 2R target + failed-breakout + 20 sessions;
 #: "daily_ema21" / "weekly_ema21" = trend exit on a daily / weekly close below that timeframe's 21 EMA.
 EXIT_RULES = {"1h": "breakout", "1d": "daily_ema21", "1w": "weekly_ema21"}
-#: Trend rule -> (bar timeframe the EMA is computed on, word used in exit reasons)
-TREND_RULES = {"daily_ema21": ("1d", "Day", "daily"), "weekly_ema21": ("1w", "Week", "weekly")}
+#: Trend rule -> (bar timeframe the EMA is computed on, words used in exit reasons, EMA span).
+#: "pullback_ema50" is the base-pullback exit: a daily close below the 50 EMA (plus the intraday ATR stop).
+TREND_RULES = {"daily_ema21": ("1d", "Day", "daily", 21), "weekly_ema21": ("1w", "Week", "weekly", 21),
+               "pullback_ema50": ("1d", "Day", "daily", 50)}
 ACTIVE = ("PENDING", "OPEN")
 CLOSED = ("TARGET", "STOPPED", "FAILED", "EXPIRED", "EMA_EXIT")
 TERMINAL = CLOSED + ("SKIPPED",)
@@ -248,13 +250,16 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     """
     if trade.get("status") in TERMINAL:
         return trade
-    # Pullback trades (pullback_scan.py): buy at the EMA touch, 2R target, no failed-breakout exit.
-    rule = ("pullback_2r" if trade.get("setup_kind") in ("VOLEV", "BASE")
+    # Pullback trades (pullback_scan.py) buy intraday at the EMA touch, with no failed-breakout exit. Volume-event
+    # pullbacks take a 2R target; base pullbacks ride until a daily close below the 50 EMA.
+    kind = trade.get("setup_kind")
+    rule = ("pullback_2r" if kind == "VOLEV" else "pullback_ema50" if kind == "BASE"
             else EXIT_RULES.get(str(trade.get("trigger_tf", "")).lower(), "breakout"))
     trend = rule in TREND_RULES
     if trend:
         max_sessions = TREND_MAX_SESSIONS
-        ema_tf, period_word, tf_word = TREND_RULES[rule]
+        ema_tf, period_word, tf_word, span = TREND_RULES[rule]
+        ema_key = "ema21" if span == 21 else f"ema{span}"
         if trend_bars is None and ema_tf == "1w":
             trend_bars = weekly
         trade.pop("weekly_ema21", None)
@@ -272,7 +277,7 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     stop = float(trade["stop"])
     brk = float(trade["breakout_level"])
     intraday_entry = False
-    if rule == "pullback_2r":
+    if kind in ("VOLEV", "BASE"):
         lvl = float(trade["entry_level"])
         trig_day = trig_close.date()
         session = df[[ts.date() == trig_day for ts in df.index]]
@@ -281,7 +286,7 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
             session_over = len(session) < len(df) or to_et(now) >= session_bounds(trig_day)[1]
             if session_over:
                 trade.update({"status": "SKIPPED", "exit_time": _iso(df.index[0]), "exit_price": None,
-                              "exit_reason": "Never traded down to the 9 EMA", "risk_per_share": None, "target": None})
+                              "exit_reason": "Never traded down to the buy level", "risk_per_share": None, "target": None})
             else:
                 trade["status"] = "PENDING"
             return trade
@@ -332,13 +337,14 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
         hi_max = max(hi_max, hi)
         lo_min = min(lo_min, lo)
         if trend and _is_session_last_bar(ts, cfg):
-            if ema_tf == "1d" or _is_week_last_session(d):
-                ema = _ema_at(trend_bars, d, cl, ema_tf)
+            # A trade bought intraday is not judged on its own buy day's close (as in the backtest).
+            if (ema_tf == "1d" or _is_week_last_session(d)) and not (intraday_entry and d == df.index[0].date()):
+                ema = _ema_at(trend_bars, d, cl, ema_tf, span)
                 if ema is not None:
-                    trade["ema21"] = round(ema, 2)
+                    trade[ema_key] = round(ema, 2)
                     if cl < ema:
                         status, exit_px, exit_ts, reason = ("EMA_EXIT", cl, ts,
-                                                            f"{period_word} closed below {tf_word} 21 EMA")
+                                                            f"{period_word} closed below {tf_word} {span} EMA")
                         break
             if len(sessions) >= max_sessions:
                 status, exit_px, exit_ts, reason = "EXPIRED", cl, ts, f"Time exit after {max_sessions} sessions"
@@ -363,9 +369,10 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     trade["mae_r"] = round((lo_min - entry) / risk, 2)
     if trend:
         # Warn when the day / week so far is below its 21 EMA: the trade exits if that period closes there.
-        live_ema = _ema_at(trend_bars, pd.Timestamp(last_ts).date(), last_px, ema_tf) if status == "OPEN" else None
+        live_ema = (_ema_at(trend_bars, pd.Timestamp(last_ts).date(), last_px, ema_tf, span)
+                    if status == "OPEN" else None)
         if live_ema is not None:
-            trade["ema21"] = round(live_ema, 2)
+            trade[ema_key] = round(live_ema, 2)
         trade["below_ema"] = bool(live_ema is not None and last_px < live_ema)
         trade["below_breakout"] = False
     else:
