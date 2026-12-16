@@ -2265,3 +2265,87 @@ def test_trade_ledger_daily_trades_exit_on_daily_close_below_21ema():
     # Coil-low safety stop still applies intraday.
     t = run({"2026-12-07": [(101.0, 101.2, 94.0, 94.5)]}, dt.datetime(2026, 12, 7, 17, 0, tzinfo=ET))
     assert t["status"] == "STOPPED" and t["exit_price"] == 95.0
+
+
+# ---- Volume-event pullbacks ----
+
+def _pullback_daily(touch=True, break_low=False):
+    """~100 rising days, a 2x-volume +5% event day, three quiet days, then (optionally) a dip to the 9 EMA."""
+    import numpy as np
+    import pandas as pd
+
+    idx = pd.bdate_range("2026-07-01", periods=100, tz="America/New_York")
+    close = list(np.linspace(100, 120, 100))
+    rows = [dict(open=c - 0.2, high=c + 0.3, low=c - 0.3, close=c, volume=1000.0) for c in close]
+    prev = close[-1]
+    ev_close = prev * 1.05
+    rows.append(dict(open=prev, high=ev_close, low=prev * 0.998, close=ev_close, volume=3000.0))
+    for _ in range(3):
+        rows.append(dict(open=ev_close, high=ev_close + 0.5, low=ev_close - 0.3, close=ev_close, volume=1200.0))
+    extra = pd.bdate_range(idx[-1].tz_localize(None) + pd.Timedelta(days=1), periods=5 if touch else 4)
+    dates = list(idx) + list(extra.tz_localize("America/New_York"))
+    df = pd.DataFrame(rows, index=pd.DatetimeIndex(dates[:len(rows)]))
+    if touch:
+        ema9 = df["close"].ewm(span=9, adjust=False).mean()
+        lvl = float(ema9.iloc[-1])
+        low = prev * 0.99 if break_low else lvl - 0.05
+        df.loc[pd.DatetimeIndex([dates[len(rows)]])[0]] = dict(open=ev_close - 0.5, high=ev_close, low=low,
+                                                               close=lvl + 0.5, volume=1100.0)
+    return df
+
+
+def test_pullback_scan_watch_then_trigger():
+    import datetime as dt
+    import pullback_scan as ps
+
+    watch_df = _pullback_daily(touch=False)
+    now = dt.datetime.combine(watch_df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
+    w = ps.scan_symbol(watch_df, "ABC", now)
+    assert w["status"] == "WATCH" and w["event_vol_x"] >= 2.0 and w["event_gain_pct"] >= 4.0
+    assert w["stop"] == round(w["event_low"] * ps.STOP_BUFFER, 2) and w["buy_level"] > w["stop"]
+    assert w["sessions_left"] == ps.EVENT_WINDOW - 3
+
+    trig_df = _pullback_daily(touch=True)
+    now = dt.datetime.combine(trig_df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
+    t = ps.scan_symbol(trig_df, "ABC", now)
+    assert t["status"] == "TRIGGERED" and t["trigger_date"] == str(trig_df.index[-1].date())
+    assert t["entry"] == t["buy_level"] and t["target_2r"] == round(t["entry"] + 2 * (t["entry"] - t["stop"]), 2)
+
+    # A day that falls through the 9 EMA and the event low still triggers (bought at the EMA, then stopped).
+    broken = _pullback_daily(touch=True, break_low=True)
+    assert ps.scan_symbol(broken, "ABC", now)["status"] == "TRIGGERED"
+    no_event = watch_df.copy()
+    no_event["volume"] = 1000.0
+    assert ps.scan_symbol(no_event, "ABC", now) is None
+
+
+def test_pullback_ledger_buys_at_the_9ema_touch(tmp_path):
+    import datetime as dt
+    import pullback_scan as ps
+
+    setup = {"symbol": "ABC", "status": "TRIGGERED", "trigger_date": "2026-12-08", "sessions_since_trigger": 0,
+             "entry": 123.0, "buy_level": 123.0, "stop": 118.0, "risk_pct": 4.07, "event_date": "2026-12-03",
+             "event_gain_pct": 5.0, "event_vol_x": 3.0, "event_low": 118.6, "uptrend": True}
+    bars = _ledger_bars({
+        "2026-12-08": [(125.0, 133.5, 124.5, 125.0), (125.0, 125.2, 122.9, 123.5)] + [(123.5, 124.5, 123.2, 124.0)] * 5,
+        "2026-12-09": [(124.0, 126.0, 123.8, 125.5)] * 3 + [(125.5, 133.5, 125.0, 133.2)] + [(133.2, 133.4, 133.0, 133.1)] * 3,
+    })
+
+    class _Prov:
+        def fetch_ohlcv(self, sym, tf, lookback_days=0, refresh_cache=False):
+            return bars
+
+    view = ps.update_pullback_ledger(tmp_path / "pb.json", [setup], _Prov(), {"1h": 180},
+                                     dt.datetime(2026, 12, 9, 17, 0, tzinfo=ET))
+    t = view["items"][0]
+    # Bought at 123.00 on the 10:30 bar (the 09:30 bar's high of 133.5 came before the touch and is ignored).
+    assert t["entry_price"] == 123.0 and t["entry_time"].startswith("2026-12-08T10:30")
+    assert t["target"] == 133.0 and t["status"] == "TARGET" and t["r_multiple"] == 2.0
+    assert t["exit_rule"] == "pullback_2r" and t["setup_kind"] == "VOLEV"
+    assert view["stats"]["closed"] == 1
+
+    # A setup whose session never reaches the level is skipped, not counted.
+    setup2 = dict(setup, symbol="XYZ", buy_level=120.0, entry=120.0)
+    view2 = ps.update_pullback_ledger(tmp_path / "pb2.json", [setup2], _Prov(), {"1h": 180},
+                                      dt.datetime(2026, 12, 9, 17, 0, tzinfo=ET))
+    assert view2["items"][0]["status"] == "SKIPPED"

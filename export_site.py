@@ -65,6 +65,7 @@ from screener import (
     send_telegram_alert,
 )
 from trade_ledger import update_ledger
+import pullback_scan
 
 log = logging.getLogger("export_site")
 
@@ -1448,6 +1449,17 @@ def run_export(
         chart_targets.update(tf_syms)
         rs_by_tf[tf] = _compute_benchmark_rs_for_tf(provider, tf_syms, tf, int(lookback_map.get(tf, 180)))
 
+    # Volume-event pullbacks (daily): scanned over every stock with daily data, charted like scanner rows.
+    pullback_setups: List[Dict[str, Any]] = []
+    try:
+        daily_syms = sorted({ev.symbol for ev in results_by_tf.get("1d", [])})
+        pullback_setups = pullback_scan.scan(provider, daily_syms, now, int(lookback_map.get("1d", 500)), cfg)
+        chart_targets.update(r["symbol"] for r in pullback_setups)
+        log.info("Pullback scan: %d setups (%d triggered) from %d stocks", len(pullback_setups),
+                 sum(1 for r in pullback_setups if r["status"] == "TRIGGERED"), len(daily_syms))
+    except Exception as exc:
+        log.warning("Pullback scan failed: %s", exc)
+
     sector_map = _resolve_sectors(sorted(chart_targets), cache_dir, provider)
     high_52w_map = _resolve_high52w_map(provider, sorted(chart_targets), lookback_days=int(lookback_map.get("1d", 365)))
     # Only with a live data provider (tests use stub providers and must stay offline).
@@ -1671,6 +1683,26 @@ def run_export(
                     t["earnings_next"] = upcoming[t["symbol"]]
     except Exception as exc:
         log.warning("Trade ledger update failed: %s", exc)
+    pullbacks_view: Dict[str, Any] = {}
+    try:
+        for r in pullback_setups:
+            r["sector"] = sector_map.get(r["symbol"], "Other")
+            r["universe"] = universe_tags.get(r["symbol"], "US")
+            r["earnings_days"] = (earnings_map.get(r["symbol"]) or {}).get("days")
+        pb_trades = pullback_scan.update_pullback_ledger(
+            root / str(cfg.get("pullbacks_ledger_json", "pullbacks_ledger.json")),
+            pullback_setups, provider, lookback_map, now, cfg=cfg,
+            meta={sym: {"universe": universe_tags.get(sym), "sector": sector_map.get(sym)}
+                  for sym in {r["symbol"] for r in pullback_setups}},
+        )
+        pullbacks_view = {"setups": pullback_setups, "trades": pb_trades,
+                          "rules": {"vol_mult": pullback_scan.EVENT_VOL_MULT,
+                                    "min_gain_pct": pullback_scan.EVENT_MIN_GAIN * 100,
+                                    "window": pullback_scan.EVENT_WINDOW, "ema": pullback_scan.EMA_SPAN,
+                                    "target_r": tl_target_r()}}
+    except Exception as exc:
+        log.warning("Pullback ledger update failed: %s", exc)
+        pullbacks_view = {"setups": pullback_setups}
     sector_counts = [
         {"sector": sec, "count": cnt}
         for sec, cnt in sorted(sector_counter.items(), key=lambda x: (-x[1], x[0]))
@@ -1706,6 +1738,7 @@ def run_export(
         "early_entries": early_entries,
         "signal_outcomes": signal_outcomes,
         "trades": trades_view,
+        "pullbacks": pullbacks_view,
         "market_check": market_check,
         "earnings_source": "nasdaq" if earnings_calendar is not None else "yfinance",
         "last_prices": _last_prices(results_by_tf),
@@ -1722,6 +1755,12 @@ def run_export(
         elapsed_s,
     )
     return summary_payload
+
+
+def tl_target_r() -> float:
+    from trade_ledger import TARGET_R
+
+    return TARGET_R
 
 
 def within_scan_window(now: dt.datetime) -> bool:

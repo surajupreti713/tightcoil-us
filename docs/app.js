@@ -815,7 +815,7 @@
               <div class="m-kv"><span>${isTrendTrade(r) ? "Exit rule" : "2R Target"}</span>${tradeTargetHtml(r)}</div>
               <div class="m-kv"><span>Last / Exit</span>${fmtNum(r.last_or_exit)}</div>
             </div>
-            ${["PENDING", "OPEN"].includes(r.status) ? `<div class="m-card-foot"><div></div>${buyButtonHtml(r)}</div>` : ""}
+            ${["PENDING", "OPEN"].includes(r.status) ? `<div class="m-card-foot"><div></div>${buyButtonHtml(r, r._buy_src)}</div>` : ""}
           </div>`;
         }
         if (storeKey === "signals") {
@@ -947,6 +947,7 @@
     renderSectorStrip();
     renderMarketCheck();
     renderPositions();
+    renderPullbacks();
     renderEarlyEntryStrip();
     renderKpis(breakouts, watchlist, tfData.evaluated ?? 0);
     syncUrlState();
@@ -2104,6 +2105,109 @@
   }
 
 
+  // ---- Volume-event pullbacks (summary.pullbacks) ----
+  function renderPullbacks() {
+    const pb = (state.summary && state.summary.pullbacks) || {};
+    const setupsAll = pb.setups || [];
+    const tv = pb.trades || {};
+    const items = tv.items || [];
+    const st = tv.stats || {};
+    const q = state.search.trim().toUpperCase();
+    const matchQ = (r) => !q || String(r.symbol).toUpperCase().includes(q);
+    const setups = setupsAll.filter((r) => !r.below_stop && matchQ(r)).map((r) => Object.assign({ timeframe: "1d" }, r));
+    const trades = items.filter(matchQ).map((t) => Object.assign({}, t, { timeframe: "1d", _buy_src: "pullbacks", last_or_exit: t.exit_price ?? t.last_price }));
+    const triggered = setups.filter((r) => r.status === "TRIGGERED").length;
+    const tab = document.getElementById("pullbacksTabCount");
+    if (tab) tab.textContent = triggered ? String(triggered) : "";
+    const countEl = document.getElementById("pullbacksCount");
+    if (countEl) countEl.textContent = String(setups.length);
+    const bento = document.getElementById("pullbacksBento");
+    if (!bento) return;
+    const signedR = (v) => (v == null ? "-" : `${v > 0 ? "+" : ""}${fmtNum(v)}R`);
+    const cards = [
+      { label: "Setups", val: String(setups.length), tag: "WATCH", bg: "bg-cyan", cls: "", sub: `${triggered} triggered in the last 3 sessions` },
+      { label: "Open Trades", val: String(st.open ?? 0), tag: "OPEN", bg: "bg-yellow", cls: "", sub: st.open ? `Open R ${signedR(st.open_r)}` : "No open pullback trades" },
+      { label: "Win Rate", val: st.win_rate_pct != null ? `${fmtNum(st.win_rate_pct, 1)}%` : "-", tag: "CLOSED", bg: "bg-mint", cls: "", sub: `${st.closed ?? 0} closed · ${(st.by_status || {}).TARGET ?? 0} target / ${(st.by_status || {}).STOPPED ?? 0} stop / ${(st.by_status || {}).EXPIRED ?? 0} time` },
+      { label: "Total R", val: signedR(st.total_r), tag: "R", bg: "bg-coral", cls: (st.total_r ?? 0) >= 0 ? "pos" : "neg", sub: st.avg_r != null ? `Average ${signedR(st.avg_r)} per trade` : "No closed trades yet" },
+    ];
+    bento.innerHTML = cards
+      .map((c) => `
+      <div class="bento-cell outcome-tile">
+        <div class="bento-cell-top"><span class="bento-label">${esc(c.label)}</span><span class="bento-tag ${c.bg}">${esc(c.tag)}</span></div>
+        <div class="bento-val ${c.cls}">${esc(c.val)}</div>
+        <div class="bento-sub">${esc(c.sub || "")}</div>
+      </div>`)
+      .join("");
+
+    const fn = (k) => (r) => (r[k] == null ? null : Number(r[k]));
+    const fstr = (k) => (r) => String(r[k] ?? "");
+    const statusHtml = (r) => r.status === "TRIGGERED"
+      ? `<span class="tag tag-hit-target" title="Traded down to the 9 EMA on ${esc(r.trigger_date)}">Triggered ${esc(fmtSignalTime(`${r.trigger_date} 00:00`))}</span>`
+      : `<span class="tag tag-tracking" title="Waiting for a pullback to the 9 EMA">Watching</span>`;
+    const eventHtml = (r) => `${esc(fmtSignalTime(`${r.event_date} 00:00`))}<div class="cell-sub">+${esc(fmtNum(r.event_gain_pct, 1))}% on ${esc(fmtNum(r.event_vol_x, 1))}x vol${r.uptrend ? " · uptrend" : ""}</div>`;
+    const symHtml = (r) => `<span class="sym-cell"><strong>${esc(r.symbol)}</strong>${earningsBadgeHtml(earningsFor(r.symbol))}</span><div class="cell-sub">${esc(r.sector || "")}</div>`;
+    const buyAt = (r) => (r.status === "TRIGGERED" ? `${fmtNum(r.entry)}<div class="cell-sub">9 EMA ${esc(fmtNum(r.buy_level))}</div>` : `${fmtNum(r.buy_level)}<div class="cell-sub">9 EMA</div>`);
+    renderTable(
+      "pullbackSetupsTable",
+      "pullback_setups",
+      setups,
+      [
+        { label: "Stock Name", render: symHtml, sort: fstr("symbol") },
+        { label: "Status", render: statusHtml, sort: (r) => (r.status === "TRIGGERED" ? 0 : 1) },
+        { label: "Event", render: eventHtml, sort: fstr("event_date") },
+        { label: "Buy At", render: buyAt, sort: fn("buy_level") },
+        { label: "Last", render: (r) => fmtNum(r.last_close), sort: fn("last_close") },
+        { label: "Dist%", render: (r) => fmtPct(r.dist_to_level_pct), sort: fn("dist_to_level_pct") },
+        { label: "Stop", render: (r) => fmtNum(r.stop), sort: fn("stop") },
+        { label: "Risk%", render: (r) => `${fmtNum(r.risk_pct)}%`, sort: fn("risk_pct") },
+        { label: "2R Target", render: (r) => fmtNum(r.target_2r), sort: fn("target_2r") },
+        { label: "Days Left", render: (r) => esc(String(r.sessions_left ?? "-")), sort: fn("sessions_left") },
+      ],
+      "No volume pullback setups right now",
+      "Setups appear after a 2x volume up day of 4% or more, until price touches the 9 EMA or 20 sessions pass."
+    );
+    const sc = document.getElementById("pullbackSetupsCards");
+    if (sc) {
+      sc.innerHTML = setups.length
+        ? setups.map((r) => `
+          <div class="m-card" data-symbol="${esc(r.symbol)}" data-tf="1d">
+            <div class="m-card-top"><strong>${esc(r.symbol)}</strong><div>${statusHtml(r)}</div></div>
+            <div class="m-card-grid">
+              <div class="m-kv"><span>Event</span>${esc(fmtSignalTime(`${r.event_date} 00:00`))} +${esc(fmtNum(r.event_gain_pct, 1))}%</div>
+              <div class="m-kv"><span>Buy at</span>${buyAt(r)}</div>
+              <div class="m-kv"><span>Last / Dist</span>${fmtNum(r.last_close)} / ${fmtPct(r.dist_to_level_pct)}</div>
+              <div class="m-kv"><span>Stop</span>${fmtNum(r.stop)} (${fmtNum(r.risk_pct)}%)</div>
+              <div class="m-kv"><span>2R Target</span>${fmtNum(r.target_2r)}</div>
+              <div class="m-kv"><span>Days left</span>${esc(String(r.sessions_left ?? "-"))}</div>
+            </div>
+          </div>`).join("")
+        : `<div class="empty-state-box"><strong>No volume pullback setups right now</strong></div>`;
+      sc.querySelectorAll(".m-card[data-symbol]").forEach((el) => el.addEventListener("click", () => selectSymbol(el.getAttribute("data-symbol"), "1d", true)));
+    }
+
+    const statusOrder = { OPEN: 0, PENDING: 1, TARGET: 2, STOPPED: 3, EXPIRED: 4, SKIPPED: 5 };
+    renderTable(
+      "pullbackTradesTable",
+      "pullback_trades",
+      trades,
+      [
+        { label: "Stock Name", render: (r) => `<span class="sym-cell"><strong>${esc(r.symbol)}</strong>${earningsBadgeHtml(r.earnings_next)}${buyButtonHtml(r, "pullbacks")}</span>`, sort: fstr("symbol") },
+        { label: "Event", render: (r) => (r.event_date ? `${esc(fmtSignalTime(`${r.event_date} 00:00`))}<div class="cell-sub">+${esc(fmtNum(r.event_gain_pct, 1))}% · ${esc(fmtNum(r.event_vol_x, 1))}x vol</div>` : '<span class="muted-dash">&ndash;</span>'), sort: fstr("event_date") },
+        { label: "Entry", render: (r) => (r.entry_price != null ? `${fmtNum(r.entry_price)}<div class="cell-sub">${esc(fmtSignalTime(r.entry_time))}</div>` : `<span class="muted-dash">at 9 EMA ${esc(fmtNum(r.entry_level))}</span>`), sort: fn("entry_price") },
+        { label: "Stop", render: (r) => fmtNum(r.stop), sort: fn("stop") },
+        { label: "2R Target", render: (r) => fmtNum(r.target), sort: fn("target") },
+        { label: "Last / Exit", render: (r) => fmtNum(r.last_or_exit), sort: fn("last_or_exit") },
+        { label: "R", render: (r) => fmtR(r.r_multiple), sort: fn("r_multiple") },
+        { label: "Best R", render: (r) => fmtR(r.mfe_r), sort: fn("mfe_r") },
+        { label: "Status", render: fmtTradeStatus, sort: (r) => statusOrder[r.status] ?? 9 },
+      ],
+      "No pullback trades yet",
+      "A trade opens when a setup touches its 9 EMA, buying at that level."
+    );
+    renderMobileCards("pullbackTradesCards", "forward", trades, "No pullback trades yet", "A trade opens when a setup touches its 9 EMA.");
+  }
+
+
   // ---- Earnings ----
   const EARNINGS_TIME_WORDS = { BMO: "before the open", AMC: "after the close" };
 
@@ -2218,12 +2322,13 @@
     return state.positions.find((p) => p.symbol === S && !p.sold_on);
   }
 
-  function buyButtonHtml(trade) {
+  function buyButtonHtml(trade, src) {
     if (!trade || !["PENDING", "OPEN"].includes(trade.status)) return "";
     const held = openPositionFor(trade.symbol);
+    const srcAttr = src ? ` data-buy-src="${esc(src)}"` : "";
     return held
       ? `<button type="button" class="buy-btn held" data-goto-positions="1" title="You hold ${esc(trade.symbol)}: open My Positions">Holding</button>`
-      : `<button type="button" class="buy-btn" data-buy-trade="${esc(trade.id)}" title="Record that you bought ${esc(trade.symbol)}">I bought</button>`;
+      : `<button type="button" class="buy-btn" data-buy-trade="${esc(trade.id)}"${srcAttr} title="Record that you bought ${esc(trade.symbol)}">I bought</button>`;
   }
 
   function lastPriceFor(sym) {
@@ -2604,7 +2709,10 @@
       e.stopPropagation();
       e.preventDefault();
       if (buy) {
-        const t = (((state.summary || {}).trades || {}).items || []).find((x) => x.id === buy.getAttribute("data-buy-trade"));
+        const pool = buy.getAttribute("data-buy-src") === "pullbacks"
+          ? ((((state.summary || {}).pullbacks || {}).trades || {}).items || [])
+          : (((state.summary || {}).trades || {}).items || []);
+        const t = pool.find((x) => x.id === buy.getAttribute("data-buy-trade"));
         if (t) openPositionDialog("buy", prefillFromTrade(t));
       } else if (go) {
         setNavActive("positions");
@@ -2672,7 +2780,7 @@
   }
 
   function switchView(viewName, scrollTargetId) {
-    const view = ["signals", "outcomes", "positions"].includes(viewName) ? viewName : "scanner";
+    const view = ["signals", "outcomes", "positions", "pullbacks"].includes(viewName) ? viewName : "scanner";
     document.querySelectorAll("#viewTabs .view-tab").forEach((b) => {
       const active = b.getAttribute("data-view") === view;
       b.classList.toggle("active", active);
@@ -2682,11 +2790,13 @@
     document.getElementById("signalsView").classList.toggle("hidden", view !== "signals");
     document.getElementById("outcomesView")?.classList.toggle("hidden", view !== "outcomes");
     document.getElementById("positionsView")?.classList.toggle("hidden", view !== "positions");
+    document.getElementById("pullbacksView")?.classList.toggle("hidden", view !== "pullbacks");
     if (view === "positions") renderPositions();
+    if (view === "pullbacks") renderPullbacks();
 
     const crumbSection = document.getElementById("breadcrumbSection");
     if (crumbSection) {
-      const labelMap = { scanner: "Scanner", signals: "Signals Log", outcomes: "Track Record", positions: "My Positions", watchlist: "Watchlist", nearmisses: "Near Misses" };
+      const labelMap = { scanner: "Scanner", signals: "Signals Log", outcomes: "Track Record", positions: "My Positions", pullbacks: "Pullbacks", watchlist: "Watchlist", nearmisses: "Near Misses" };
       crumbSection.textContent = labelMap[scrollTargetId || view] || "Scanner";
     }
 
@@ -2711,11 +2821,12 @@
     if (nav === "signals") switchView("signals", "signals");
     else if (nav === "outcomes") switchView("outcomes");
     else if (nav === "positions") switchView("positions");
+    else if (nav === "pullbacks") switchView("pullbacks");
     else switchView("scanner", nav === "scanner" ? null : nav);
   }
 
   function enhanceTabs() {
-    const panels = { scanner: "scannerView", signals: "signalsView", outcomes: "outcomesView", positions: "positionsView" };
+    const panels = { scanner: "scannerView", signals: "signalsView", outcomes: "outcomesView", positions: "positionsView", pullbacks: "pullbacksView" };
     document.querySelectorAll("#viewTabs .view-tab").forEach((b) => {
       const v = b.getAttribute("data-view");
       const panel = document.getElementById(panels[v]);
@@ -3079,7 +3190,7 @@
       const sym = p.get("sym");
       if (sym) state.selectedSymbol = sym.trim().toUpperCase();
       const view = p.get("view");
-      if (view === "signals" || view === "outcomes" || view === "positions") {
+      if (view === "signals" || view === "outcomes" || view === "positions" || view === "pullbacks") {
         setNavActive(view);
         switchView(view);
       }

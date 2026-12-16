@@ -174,6 +174,23 @@ Every breakout the site reports becomes a tracked trade in `trades_ledger.json` 
   only in that browser's local storage; use *Export* / *Import* (a JSON file) to move them between devices.
   Browser notifications, when turned on, also fire when a position reaches its stop or target.
 
+### Volume pullbacks (Pullbacks tab)
+
+A second, daily setup, scanned over every stock with daily data (`pullback_scan.py`):
+
+- **Event day:** volume at least 2x its 50-day average, the stock up 4% or more, and a close in the upper half of the
+  day's range (often earnings or news).
+- **Setup:** for the next 20 sessions, wait for the first pullback to the daily 9 EMA (yesterday's value, so the level
+  is known before the open), as long as the event-day low holds. *Watching* rows show the buy level, the stop and the
+  sessions left; *Triggered* rows stay listed for 3 sessions after the touch.
+- **Trade:** bought at the 9 EMA when price trades down to it (or at the open if it opens below), stop just under the
+  event-day low, 2R target, out after 20 sessions. No failed-breakout exit. On the buy bar only a close at or above
+  the target counts, since the high may have come before the dip.
+- Triggered setups become trades in their own ledger, `pullbacks_ledger.json`, shown under *Pullback trades*, with
+  their own win rate and total R. *I bought* records one in My Positions.
+- Backtest (`scripts/backtest_pullbacks.py`, S&P 500 + Nasdaq-100, 2018-2026, 2R exit): about 44% winners and
+  +0.9% per trade, versus about +0.2% for random entries in uptrending stocks; stronger from 2024 on.
+
 The site logs its breakouts to `site_signals_log.csv`. The local dashboard and `screener.py` write `signals_log.csv`,
 which is git-ignored, so local scans never mix into the site's results.
 

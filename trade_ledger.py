@@ -248,7 +248,9 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     """
     if trade.get("status") in TERMINAL:
         return trade
-    rule = EXIT_RULES.get(str(trade.get("trigger_tf", "")).lower(), "breakout")
+    # Volume-event pullback trades (pullback_scan.py): buy at the 9 EMA touch, 2R target, no failed-breakout exit.
+    rule = ("pullback_2r" if trade.get("setup_kind") == "VOLEV"
+            else EXIT_RULES.get(str(trade.get("trigger_tf", "")).lower(), "breakout"))
     trend = rule in TREND_RULES
     if trend:
         max_sessions = TREND_MAX_SESSIONS
@@ -269,8 +271,26 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
 
     stop = float(trade["stop"])
     brk = float(trade["breakout_level"])
+    intraday_entry = False
+    if rule == "pullback_2r":
+        lvl = float(trade["entry_level"])
+        trig_day = trig_close.date()
+        session = df[[ts.date() == trig_day for ts in df.index]]
+        touched = session[session["low"] <= lvl]
+        if touched.empty:
+            session_over = len(session) < len(df) or to_et(now) >= session_bounds(trig_day)[1]
+            if session_over:
+                trade.update({"status": "SKIPPED", "exit_time": _iso(df.index[0]), "exit_price": None,
+                              "exit_reason": "Never traded down to the 9 EMA", "risk_per_share": None, "target": None})
+            else:
+                trade["status"] = "PENDING"
+            return trade
+        df = df[df.index >= touched.index[0]]
+        intraday_entry = True
     first = df.iloc[0]
     entry = float(first["open"]) if pd.notna(first["open"]) and float(first["open"]) > 0 else float(first["close"])
+    if intraday_entry:
+        entry = min(entry, lvl)
     trade["entry_time"] = _iso(df.index[0])
     trade["entry_price"] = round(entry, 2)
     if entry <= stop:
@@ -302,7 +322,8 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
             if hi < target:
                 hi_max = max(hi_max, hi)
             break
-        if hi >= target:
+        # On a bar bought intraday at the EMA, the high may have come before the dip: only a close at/above counts.
+        if (cl >= target) if (intraday_entry and i == 0) else (hi >= target):
             exit_px = op if (i > 0 and op > target) else target
             status, exit_ts, reason = "TARGET", ts, f"{TARGET_R:g}R target hit"
             hi_max = max(hi_max, exit_px)
@@ -323,7 +344,7 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
                 status, exit_px, exit_ts, reason = "EXPIRED", cl, ts, f"Time exit after {max_sessions} sessions"
                 break
         elif _is_session_last_bar(ts, cfg):
-            if cl < brk:
+            if rule == "breakout" and cl < brk:
                 status, exit_px, exit_ts, reason = "FAILED", cl, ts, "Closed back below breakout"
                 break
             if len(sessions) >= max_sessions:
@@ -348,7 +369,7 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
         trade["below_ema"] = bool(live_ema is not None and last_px < live_ema)
         trade["below_breakout"] = False
     else:
-        trade["below_breakout"] = bool(status == "OPEN" and last_px < brk)
+        trade["below_breakout"] = bool(rule == "breakout" and status == "OPEN" and last_px < brk)
     if exit_ts is not None:
         trade["exit_time"] = _iso(exit_ts)
         trade["exit_price"] = round(float(exit_px), 2)
