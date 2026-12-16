@@ -482,6 +482,7 @@
 
   function univBadge(u) {
     if (u === "NYSE") return '<span class="tag tag-nyse">NYSE</span>';
+    if (u === "NASDAQ") return '<span class="tag tag-nasdaq">NQ</span>';
     if (u === "NDX") return '<span class="tag tag-ipo">NDX</span>';
     if (u === "SP500") return '<span class="tag tag-fno">S&amp;P</span>';
     if (u === "SP500+NDX") return '<span class="tag tag-fno">S&amp;P</span> <span class="tag tag-ipo">NDX</span>';
@@ -535,7 +536,7 @@
       pillsEl.innerHTML = [
         `<span class="pill ${marketCls}">${esc(marketText)}</span>`,
         `<span class="pill ${fresh.cls}">${esc(fresh.text)}</span>`,
-        `<span class="pill pill-muted">S&amp;P 500: ${esc(counts.SP500 ?? 0)} | Nasdaq-100: ${esc(counts.NDX ?? 0)}${counts.ExtendedLiquid != null ? ` | NYSE $10+: ${esc(counts.ExtendedLiquid)}` : ""}</span>`,
+        `<span class="pill pill-muted">S&amp;P 500: ${esc(counts.SP500 ?? 0)} | Nasdaq-100: ${esc(counts.NDX ?? 0)}${counts.LiquidNYSE != null ? ` | NYSE $10+: ${esc(counts.LiquidNYSE)}` : counts.ExtendedLiquid != null ? ` | NYSE $10+: ${esc(counts.ExtendedLiquid)}` : ""}${counts.LiquidNASDAQ != null ? ` | Nasdaq $10+: ${esc(counts.LiquidNASDAQ)}` : ""}</span>`,
       ].join("");
     }
 
@@ -562,7 +563,9 @@
     const uNyse = document.getElementById("univCountNyse");
     const fnoN = Number(counts.SP500 ?? 0);
     const ipoN = Number(counts.NDX ?? 0);
-    const nyseN = counts.ExtendedLiquid ?? counts.NYSEOther;
+    const nyseN = counts.LiquidNYSE ?? counts.ExtendedLiquid ?? counts.NYSEOther;
+    const uNasdaq = document.getElementById("univCountNasdaq");
+    if (uNasdaq) uNasdaq.textContent = counts.LiquidNASDAQ != null ? String(counts.LiquidNASDAQ) : "-";
     if (uAll) uAll.textContent = String(counts.TotalUnique ?? counts.ALL ?? (fnoN + ipoN));
     if (uFno) uFno.textContent = String(fnoN);
     if (uIpo) uIpo.textContent = String(ipoN);
@@ -2124,11 +2127,12 @@
     const items = (state.summary && state.summary.trades && state.summary.trades.items) || [];
     const events = new Map();
     const pbs = (state.summary && state.summary.pullbacks) || {};
-    for (const [list, label] of [[pbs.setups || [], "volume pullback"], [pbs.base_setups || [], "base pullback"]]) {
+    for (const [list, label] of [[pbs.setups || [], "volume pullback"], [pbs.base_setups || [], "base pullback"], [pbs.cup_setups || [], "cup base"]]) {
       for (const r of list) {
         if (r.below_stop) continue;
         if (r.status === "TRIGGERED") events.set(`PB|${r.symbol}|${r.trigger_date}|T`, { symbol: r.symbol, _pb: `${label} triggered at ${fmtNum(r.entry)}` });
-        else if (r.status === "IN_ZONE") events.set(`PB|${r.symbol}|${r.high_date}|Z`, { symbol: r.symbol, _pb: `${label} in the 9/21 EMA zone (buy at ${fmtNum(r.buy_level)})` });
+        else if (r.status === "IN_ZONE") events.set(`PB|${r.symbol}|${r.high_date || r.breakout_date}|Z`, { symbol: r.symbol, _pb: `${label} in the 9/21 EMA zone (buy at ${fmtNum(r.buy_level)})` });
+        else if (r.status === "BROKE_OUT") events.set(`PB|${r.symbol}|${r.breakout_date}|B`, { symbol: r.symbol, _pb: `${label} broke above its rim ${fmtNum(r.rim)}` });
       }
     }
     for (const t of items) {
@@ -2185,8 +2189,26 @@
       emptyTitle: "No base pullback setups right now",
       emptyHint: "Setups appear when a stock with ADR of 4%+ that built a 12-35% base makes a new 20-day high near the old peak.",
     });
+    const t3 = renderPullbackSection({
+      prefix: "cupPullback",
+      bentoId: "cupPullbacksBento",
+      countId: "cupPullbacksCount",
+      setups: pb.cup_setups || [],
+      tradesView: pb.cup_trades || {},
+      src: "cup_pullbacks",
+      levelLabel: "21 EMA",
+      hasZone: true,
+      hasRim: true,
+      exitText: "Close < 50 EMA",
+      contextLabel: "Cup",
+      contextHtml: (r) => `Rim ${esc(fmtNum(r.rim))} · ${esc(fmtNum(r.cup_depth_pct, 0))}% deep, ${esc(fmtNum(r.cup_weeks, 0))} wks<div class="cell-sub">Rim ${esc(fmtDay(r.rim_date))} · low ${esc(fmtNum(r.cup_low))} ${esc(fmtDay(r.cup_low_date))}${r.breakout_date ? ` · broke out ${esc(fmtDay(r.breakout_date))}` : ""}</div>`,
+      contextShort: (r) => `Rim ${esc(fmtNum(r.rim))} / ${esc(fmtNum(r.cup_depth_pct, 0))}%`,
+      contextSort: (r) => (r.dist_to_rim_pct == null ? null : Number(r.dist_to_rim_pct)),
+      emptyTitle: "No cup setups right now",
+      emptyHint: "Setups appear when a stock with ADR of 4%+ climbs back to the rim of a cup-shaped base in higher highs and higher lows.",
+    });
     const tab = document.getElementById("pullbacksTabCount");
-    if (tab) tab.textContent = t1 + t2 ? String(t1 + t2) : "";
+    if (tab) tab.textContent = t1 + t2 + t3 ? String(t1 + t2 + t3) : "";
   }
 
   // Renders one pullback section; returns how many setups triggered in the last 3 sessions.
@@ -2206,7 +2228,9 @@
     if (!bento) return triggered;
     const signedR = (v) => (v == null ? "-" : `${v > 0 ? "+" : ""}${fmtNum(v)}R`);
     const cards = [
-      { label: "Setups", val: String(setups.length), tag: "WATCH", bg: "bg-cyan", cls: "", sub: `${triggered} triggered in the last 3 sessions${o.hasZone ? ` · ${inZone} in the zone` : ""}` },
+      { label: "Setups", val: String(setups.length), tag: "WATCH", bg: "bg-cyan", cls: "", sub: o.hasRim
+        ? `${triggered} triggered · ${setups.filter((r) => r.status === "BROKE_OUT" || r.status === "IN_ZONE").length} broke out · ${setups.filter((r) => r.status === "NEAR_RIM").length} near the rim`
+        : `${triggered} triggered in the last 3 sessions${o.hasZone ? ` · ${inZone} in the zone` : ""}` },
       { label: "Open Trades", val: String(st.open ?? 0), tag: "OPEN", bg: "bg-yellow", cls: "", sub: st.open ? `Open R ${signedR(st.open_r)}` : "No open trades" },
       { label: "Win Rate", val: st.win_rate_pct != null ? `${fmtNum(st.win_rate_pct, 1)}%` : "-", tag: "CLOSED", bg: "bg-mint", cls: "", sub: `${st.closed ?? 0} closed · ${(st.by_status || {}).TARGET ?? 0} target / ${(st.by_status || {}).EMA_EXIT ?? 0} EMA exit / ${(st.by_status || {}).STOPPED ?? 0} stop / ${(st.by_status || {}).EXPIRED ?? 0} time` },
       { label: "Total R", val: signedR(st.total_r), tag: "R", bg: "bg-coral", cls: (st.total_r ?? 0) >= 0 ? "pos" : "neg", sub: st.avg_r != null ? `Average ${signedR(st.avg_r)} per trade` : "No closed trades yet" },
@@ -2226,8 +2250,12 @@
       ? `<span class="tag tag-hit-target" title="Traded down to the ${esc(o.levelLabel)} on ${esc(r.trigger_date)}">Triggered ${esc(fmtSignalTime(`${r.trigger_date} 00:00`))}</span>`
       : r.status === "IN_ZONE"
         ? `<span class="tag tag-warn" title="Price is between the 21 and 9 EMA: the buy level (${esc(o.levelLabel)}) is close">In zone</span>`
-        : `<span class="tag tag-tracking" title="Waiting for a pullback to the ${esc(o.levelLabel)}">Watching</span>`;
-    const statusRank = { TRIGGERED: 0, IN_ZONE: 1, WATCH: 2 };
+        : r.status === "NEAR_RIM"
+          ? `<span class="tag tag-tracking" title="Cup found; waiting for a break above the rim (${esc(fmtNum(r.rim))}), then a pullback to the ${esc(o.levelLabel)}">Near rim ${esc(fmtNum(r.dist_to_rim_pct, 1))}%</span>`
+          : r.status === "BROKE_OUT"
+            ? `<span class="tag tag-confirmed" title="Broke above the rim on ${esc(r.breakout_date || "")}; waiting for the first pullback to the ${esc(o.levelLabel)}">Broke out</span>`
+            : `<span class="tag tag-tracking" title="Waiting for a pullback to the ${esc(o.levelLabel)}">Watching</span>`;
+    const statusRank = { TRIGGERED: 0, IN_ZONE: 1, BROKE_OUT: 2, WATCH: 3, NEAR_RIM: 4 };
     const stopHtml = (r) => fmtNum(r.stop) + (r.stop_kind === "gap_atr"
       ? '<div class="cell-sub" title="Gap-up: the event-day low is above the 9 EMA, so the stop is 1.5x ATR below the buy">1.5 ATR (gap-up)</div>' : "");
     const adrHtml = (r) => (r.adr_pct != null ? `${esc(fmtNum(r.adr_pct, 1))}%` : '<span class="muted-dash">&ndash;</span>');
@@ -2806,6 +2834,7 @@
         const pbs = (state.summary || {}).pullbacks || {};
         const pool = bsrc === "pullbacks" ? ((pbs.trades || {}).items || [])
           : bsrc === "base_pullbacks" ? ((pbs.base_trades || {}).items || [])
+          : bsrc === "cup_pullbacks" ? ((pbs.cup_trades || {}).items || [])
           : (((state.summary || {}).trades || {}).items || []);
         const t = pool.find((x) => x.id === buy.getAttribute("data-buy-trade"));
         if (t) openPositionDialog("buy", prefillFromTrade(t));
@@ -3257,7 +3286,7 @@
       const ctf = p.get("ctf");
       if (ctf === "1w" || ctf === "1d" || ctf === "1h" || ctf === "15m") state.chartTf = ctf;
       const univ = p.get("univ");
-      if (univ === "ALL" || univ === "SP500" || univ === "NDX" || univ === "NYSE") {
+      if (univ === "ALL" || univ === "SP500" || univ === "NDX" || univ === "NYSE" || univ === "NASDAQ") {
         state.univ = univ;
         document.querySelectorAll("#univTabs .univ-item").forEach((b) => b.classList.toggle("active", b.getAttribute("data-univ") === univ));
         document.querySelectorAll("#mobileUnivTabs .seg-btn").forEach((b) => b.classList.toggle("active", b.getAttribute("data-muniv") === univ));

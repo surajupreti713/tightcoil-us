@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Tight-Coil US: Momentum &amp; Coil Breakout Screener</title>
-  <meta name="description" content="Educational US momentum and tight-coil volatility contraction breakout screener across S&amp;P 500, Nasdaq-100 and NYSE stocks on 1W, 1D, and 1H timeframes." />
+  <meta name="description" content="Educational US momentum and tight-coil volatility contraction breakout screener across S&amp;P 500, Nasdaq-100, NYSE and Nasdaq-listed stocks on 1W, 1D, and 1H timeframes." />
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101010" />
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f0e8" />
   <meta property="og:title" content="Tight-Coil US: Breakout Screener" />
-  <meta property="og:description" content="Volatility contraction &amp; momentum breakout scanner for S&amp;P 500, Nasdaq-100 and NYSE stocks with TradingView charts." />
+  <meta property="og:description" content="Volatility contraction &amp; momentum breakout scanner for S&amp;P 500, Nasdaq-100, NYSE and Nasdaq-listed stocks with TradingView charts." />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Tight-Coil US: Breakout Screener" />
@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261216us5" />
+  <link rel="stylesheet" href="style.css?v=20261216us7" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -120,6 +120,11 @@
             <span class="cat-badge cat-coral" aria-hidden="true">NYSE</span>
             <span class="univ-name">Other NYSE ($10+)</span>
             <span class="univ-count" id="univCountNyse">-</span>
+          </button>
+          <button type="button" class="univ-item" data-univ="NASDAQ" title="Nasdaq-listed stocks outside the S&amp;P 500 and Nasdaq-100, priced $10+">
+            <span class="cat-badge cat-cyan" aria-hidden="true">NQ</span>
+            <span class="univ-name">Other Nasdaq ($10+)</span>
+            <span class="univ-count" id="univCountNasdaq">-</span>
           </button>
         </div>
 
@@ -229,7 +234,7 @@
                 </h1>
 
                 <p class="hero-desc">
-                  Volatility contraction &amp; EMA-stacked breakouts across the <strong>S&amp;P 500</strong>, <strong>Nasdaq-100</strong> and <strong>NYSE</strong> stocks priced $10+ on 1W, 1D &amp; 1H charts.
+                  Volatility contraction &amp; EMA-stacked breakouts across the <strong>S&amp;P 500</strong>, <strong>Nasdaq-100</strong>, <strong>NYSE</strong> and <strong>Nasdaq-listed</strong> stocks priced $10+ on 1W, 1D &amp; 1H charts.
                 </p>
               </div>
 
@@ -308,6 +313,7 @@
               <button type="button" class="seg-btn" data-muniv="SP500">S&amp;P</button>
               <button type="button" class="seg-btn" data-muniv="NDX">NDX</button>
               <button type="button" class="seg-btn" data-muniv="NYSE">NYSE</button>
+              <button type="button" class="seg-btn" data-muniv="NASDAQ">NQ</button>
             </div>
           </section>
 
@@ -641,6 +647,42 @@
               </div>
               <p class="sec-sub pb-note">Backtest (S&amp;P 500 + Nasdaq-100, 2018-2026, these rules with ADR 4%+): about 31% winners, +4.6% and +0.63R per trade over 324 trades in 142 stocks; about +1.6% per trade without the 5 best stocks. Stops are wide (about 7%), so size positions smaller. Not advice.</p>
             </section>
+
+            <section class="sec-block" id="cupPullbacksCard">
+              <header class="sec-head">
+                <div class="sec-title-col">
+                  <p class="sec-eyebrow"><span class="idx-chip bg-cyan">DAILY</span>Cup, Breakout, Then the Dip</p>
+                  <h2>Base Cup Detector</h2>
+                  <p class="sec-sub">Volatile stocks only (ADR 4%+). A cup-shaped base: price fell 15-65% below an earlier high (the rim, 5 weeks to 2 years back) and climbs back in <strong>higher highs and higher lows</strong> (each third of the right side makes a higher low and a higher high) to within 10% of the rim, above its 50 EMA. <strong>Near rim</strong>: waiting for the break above the rim (within 20 sessions). <strong>Broke out</strong>: above the rim, waiting for the first pullback to the daily 21 EMA (within 15 sessions of the latest high; <strong>In zone</strong> = between the 21 and 9 EMA). <strong>Triggered</strong>: that touch is the buy. A close below the 50 EMA cancels a setup. Stop: 1.5x ATR below the 21 EMA. Exit: a daily close below the 50 EMA, or after 120 sessions.</p>
+                </div>
+                <span class="sec-rule" aria-hidden="true"></span>
+                <div class="sec-meta-right">
+                  <div class="sec-big-count">
+                    <span class="mono-num" id="cupPullbacksCount">0</span>
+                    <span class="label-mono">setups</span>
+                  </div>
+                </div>
+              </header>
+
+              <div class="outcomes-bento-grid" id="cupPullbacksBento"></div>
+
+              <div class="forward-sub-head"><span class="label-mono">Setups: near the rim, broke out and waiting for the 21 EMA, or just triggered</span></div>
+              <div class="card-frame">
+                <div class="table-scroll">
+                  <table class="data-table" id="cupPullbackSetupsTable"></table>
+                </div>
+                <div class="mobile-cards" id="cupPullbackSetupsCards"></div>
+              </div>
+
+              <div class="forward-sub-head"><span class="label-mono">Cup trades: every trigger, tracked to the exit</span></div>
+              <div class="card-frame">
+                <div class="table-scroll">
+                  <table class="data-table" id="cupPullbackTradesTable"></table>
+                </div>
+                <div class="mobile-cards" id="cupPullbackTradesCards"></div>
+              </div>
+              <p class="sec-sub pb-note">Backtest (S&amp;P 500 + Nasdaq-100, 2020-2026, ADR 4%+): about 32% winners, +7.4% and +0.93R per trade over 372 trades; about +3.8% per trade without the 5 best stocks. Across all stocks (no ADR filter) +1.7% per trade versus +0.5% for plain base pullbacks. Stops are wide (about 7-8%), so size positions smaller. Not advice.</p>
+            </section>
           </div>
 
           <!-- MY POSITIONS (saved in this browser only) -->
@@ -849,6 +891,6 @@
     <div id="drawerBody" class="drawer-body"></div>
   </aside>
 
-  <script src="app.js?v=20261216us5"></script>
+  <script src="app.js?v=20261216us7"></script>
 </body>
 </html>

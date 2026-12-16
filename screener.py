@@ -32,6 +32,7 @@ from providers import (
     bar_end_times,
     fetch_midsmall_symbols,
     fetch_nasdaq100_symbols,
+    fetch_nasdaq_symbols,
     fetch_nyse_symbols,
     fetch_sp500_symbols,
     install_secret_redaction_filter,
@@ -169,6 +170,7 @@ CONFIG: Dict[str, Any] = {
     "default_nasdaq100_file": "nasdaq100_symbols.txt",
     "default_midsmall_file": "midsmall_symbols.txt",
     "default_nyse_file": "nyse_symbols.txt",
+    "default_nasdaq_file": "nasdaq_symbols.txt",
     # Adaptive 3..N bar coil lookback minimum & recent-IPO bar warmup thresholds.
     "coil_min_bars": 3,
     "min_daily_ipo_bars": 60,
@@ -2171,6 +2173,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     uni.add_argument("--midsmall", action="store_true", help="Scan S&P MidCap 400 + SmallCap 600 (needs network)")
     uni.add_argument("--nyse", action="store_true",
                      help="Scan all NYSE-listed common stocks (Nasdaq Trader directory; pair with --min-price 10)")
+    uni.add_argument("--nasdaq", action="store_true",
+                     help="Scan all Nasdaq-listed common stocks (Nasdaq Trader directory; pair with --min-price 10)")
     p.add_argument("--refresh-universe", action="store_true",
                    help="Force re-download of the selected index constituents before scanning")
     p.add_argument("--interval", type=int, default=CONFIG["default_scan_interval_sec"],
@@ -2234,6 +2238,8 @@ def resolve_cli_universe(args: argparse.Namespace, cfg: Dict[str, Any] = CONFIG)
         return _load("midsmall", fetch_midsmall_symbols)
     if args.nyse:
         return _load("nyse", fetch_nyse_symbols)
+    if args.nasdaq:
+        return _load("nasdaq", fetch_nasdaq_symbols)
     if args.core:
         combined: List[str] = []
         for sym in _load("sp500", fetch_sp500_symbols) + _load("nasdaq100", fetch_nasdaq100_symbols):

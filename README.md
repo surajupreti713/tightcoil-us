@@ -1,7 +1,7 @@
 # US Tight-Coil Momentum-Breakout Screener
 
 A multi-timeframe (`1h`, `1d`, `1w` by default; `15m` optional via `--tf`) **volatility-contraction ("tight coil") breakout screener for US stocks**
-(S&P 500, Nasdaq-100, all NYSE-listed common stocks, optionally S&P 400/600, or your own watchlist). It's a port of the NSE (India) Tight-Coil project,
+(S&P 500, Nasdaq-100, all NYSE- and Nasdaq-listed common stocks, optionally S&P 400/600, or your own watchlist). It's a port of the NSE (India) Tight-Coil project,
 rebuilt around US market structure:
 
 - **NYSE calendar**: holidays (incl. Good Friday, Juneteenth, observed-date rules, special closures like 2025-01-09) and
@@ -82,6 +82,9 @@ python screener.py --once --midsmall --tf 1d
 # Every NYSE-listed common stock priced $10+ (list refreshes daily from Nasdaq Trader's symbol directory)
 python screener.py --once --nyse --min-price 10 --tf 1d
 
+# Every Nasdaq-listed common stock priced $10+ (Nasdaq Trader's nasdaqlisted.txt; slow: about 3,000 names)
+python screener.py --once --nasdaq --min-price 10 --tf 1d
+
 # Your own watchlist (one per line or comma-separated; BRK.B, BRK-B, NASDAQ:NVDA, AAPL.US all accepted)
 python screener.py --once --symbols my_list.txt
 
@@ -125,10 +128,13 @@ PyInstaller, include the `universe/` folder as data.
      (adds the link to Telegram alerts)
 5. **Actions → Update US Tight-Coil Screener Site → Run workflow** (tick *force* to run outside market hours).
 
-The site scans the S&P 500, the Nasdaq-100 and every NYSE-listed common stock (`--include-nyse`), keeping only
-stocks with a last close of at least $10 (`--min-price 10`) and the usual $10M average daily dollar volume. NYSE names
-outside the two indexes are pre-filtered on daily bars first, so hourly and weekly data is only downloaded for names that
-qualify. They appear under **Other NYSE ($10+)** on the site.
+The site scans the S&P 500, the Nasdaq-100, every NYSE-listed common stock (`--include-nyse`) and every
+Nasdaq-listed common stock (`--include-nasdaq`), keeping only stocks with a last close of at least $10
+(`--min-price 10`) and the usual $10M average daily dollar volume. NYSE and Nasdaq names outside the two indexes are
+pre-filtered on daily bars first, so hourly and weekly data is only downloaded for names that qualify. They appear under
+**Other NYSE ($10+)** and **Other Nasdaq ($10+)** on the site. With both, a run takes longer (the workflow allows 90
+minutes and queues the next run rather than cancelling a slow one). The dashboard offers both lists too ("All
+NYSE-listed (slow)", "All Nasdaq-listed (slow)").
 
 The workflow runs hourly Mon–Fri at :30, 10:30 … 16:30 ET, right after each 1h bar closes (1h bars are 09:30-aligned);
 the 16:30 run picks up the final 15:30–16:00 bar and the full daily bar. GitHub cron is UTC, so the schedule covers both EDT and EST, and
@@ -215,6 +221,23 @@ Also daily, also in `pullback_scan.py` (`scan_base_symbol`):
   142 stocks, about 31% winners, +4.6% and +0.63R per trade (+3.8% before 2024, +5.7% from 2024; about +1.6% per
   trade without the 5 best stocks). Stops are wide, about 7%.
 
+### Base cup detector (Pullbacks tab, third section)
+
+`pullback_scan.scan_cup_symbol` looks for a cup-shaped base whose right side climbs in higher highs and higher lows:
+
+- **Cup:** for look-backs of 60 to 500 sessions, the rim is the highest high in the window (ignoring the last 10
+  sessions) and the cup low the lowest low after it. Valid when the cup is 15-65% deep, the rim is 5+ weeks back and the
+  low 9+ sessions back, the right side split in thirds makes a higher low and a higher high in each third, and the close
+  is between 10% below and 5% above the rim and above the 50 EMA. Volatile stocks only (ADR 4%+).
+- **Stages:** *Near rim* (waiting up to 20 sessions for a break above the rim; a gap of more than 5% above it is not
+  chased), *Broke out* / *In zone* (waiting up to 15 sessions after the latest high for the first pullback to the
+  daily 21 EMA), *Triggered* (that touch). A close below the 50 EMA cancels a setup.
+- **Trade:** as base pullbacks: bought at the 21 EMA touch, 1.5x ATR stop, exit on a daily close below the 50 EMA or
+  after 120 sessions. Own ledger: `cup_pullbacks_ledger.json`.
+- **Backtest** (S&P 500 + Nasdaq-100, 2020-2026, 50 EMA exit): 2,921 trades, +1.7% and +0.27R per trade versus +0.55%
+  and +0.11R for base pullbacks and +0.5% for breakouts with no cup; with ADR 4%+, 372 trades, +7.4% and +0.93R
+  (+3.8% without the 5 best stocks). Buying the rim breakout itself made less (+0.8%).
+
 ### Weekly options filter
 
 `options_check.py` rates the option chain of every stock that appears on a list, from Nasdaq's public option-chain
@@ -247,8 +270,10 @@ liquidity gate, universe parsing and fallbacks, the rule engine, backtests, and 
 
 ## Universe files
 
-`universe/sp500.txt`, `universe/nasdaq100.txt` and `universe/nyse.txt` are bundled snapshots (Dec 2026), used only
-when the live refresh (Wikipedia for the indexes, Nasdaq Trader's `otherlisted.txt` for NYSE) fails. The NYSE list keeps
+`universe/sp500.txt`, `universe/nasdaq100.txt`, `universe/nyse.txt` and `universe/nasdaq.txt` are bundled snapshots
+(Dec 2026), used only when the live refresh (Wikipedia for the indexes, Nasdaq Trader's `otherlisted.txt` for NYSE and
+`nasdaqlisted.txt` for Nasdaq) fails. The Nasdaq list drops ETFs, test issues, deficient/delinquent issuers, warrants,
+units, rights and preferreds. The NYSE list keeps
 common stocks and share classes such as `BRK.B`, and drops ETFs, preferreds, warrants, units, rights, notes and
 closed-end funds. Index membership changes regularly. For honest backtests use `--historical-symbols` with past
 constituents.

@@ -2541,3 +2541,89 @@ def test_volume_pullback_gap_up_uses_an_atr_stop():
     assert t["status"] == "TRIGGERED" and t["stop_kind"] == "gap_atr" and t["trigger_date"] == str(df.index[-1].date())
     assert t["entry"] == round(lvl, 2) and t["stop"] < t["entry"] < t["event_low"]
     assert t["target_2r"] == round(t["entry"] + 2 * (t["entry"] - t["stop"]), 2)
+
+
+def test_nasdaq_universe_parser_and_tags(tmp_path, monkeypatch):
+    import export_site
+    from providers import parse_nasdaq_directory
+
+    directory = "\n".join([
+        "Symbol|Security Name|Market Category|Test Issue|Financial Status|Round Lot Size|ETF|NextShares",
+        "SAIL|SailPoint, Inc. - Common Stock|Q|N|N|100|N|N",
+        "TENB|Tenable Holdings, Inc. - Common Stock|Q|N|N|100|N|N",
+        "QQQ|Invesco QQQ Trust, Series 1|G|N|N|100|Y|N",
+        "ABCDW|ABCD Acquisition Corp - Warrant|S|N|N|100|N|N",
+        "ABCDU|ABCD Acquisition Corp - Units|S|N|N|100|N|N",
+        "BADX|Bad Co - Common Stock|S|N|D|100|N|N",
+        "ZXZZT|NASDAQ TEST STOCK|G|Y|N|100|N|N",
+        "AAPL|Apple Inc. - Common Stock|Q|N|N|100|N|N",
+        "File Creation Time: 1216202607:00|||||||",
+    ])
+    assert parse_nasdaq_directory(directory) == ["SAIL", "TENB", "AAPL"]
+
+    monkeypatch.setattr(export_site, "fetch_sp500_symbols", lambda output_path=None, timeout=25: ["AAPL", "JPM"])
+    monkeypatch.setattr(export_site, "fetch_nasdaq100_symbols", lambda output_path=None, timeout=25: ["AAPL"])
+    monkeypatch.setattr(export_site, "fetch_nyse_symbols", lambda output_path=None, timeout=25: ["JPM", "HPQ"])
+    monkeypatch.setattr(export_site, "fetch_nasdaq_symbols", lambda output_path=None, timeout=25: ["AAPL", "SAIL"])
+    syms, tags, counts = export_site.resolve_export_universe(tmp_path, include_nyse=True, include_nasdaq=True)
+    assert syms == ["AAPL", "JPM", "HPQ", "SAIL"]
+    assert tags["SAIL"] == "NASDAQ" and tags["HPQ"] == "NYSE" and tags["AAPL"] == "SP500+NDX"
+    assert counts["NASDAQ"] == 2 and counts["NASDAQOther"] == 1
+
+
+def _cup_daily(extra=()):
+    """Uptrend to 100 (rim 102.5 with 2.5% daily ranges), a fall to 75, a steady climb back to 95, then ``extra``."""
+    import numpy as np
+    import pandas as pd
+
+    closes = list(np.linspace(50, 100, 150)) + list(np.linspace(100, 75, 31)[1:]) + list(np.linspace(76, 95, 40))
+    rows = [dict(open=x * 0.995, high=x * 1.025, low=x * 0.975, close=x, volume=1000.0) for x in closes]
+    rows += [dict(open=o, high=h, low=l, close=c, volume=1500.0) for o, h, l, c in extra]
+    return pd.DataFrame(rows, index=pd.bdate_range("2026-01-02", periods=len(rows), tz="America/New_York"))
+
+
+def test_cup_scan_near_rim_breakout_then_trigger():
+    import datetime as dt
+    import pullback_scan as ps
+
+    def run(df):
+        return ps.scan_cup_symbol(df, "ABC", dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1),
+                                                                 dt.time(8, 0), tzinfo=ET))
+
+    near = run(_cup_daily())
+    assert near["status"] == "NEAR_RIM" and near["kind"] == "CUP" and near["rim"] == 102.5
+    assert near["cup_low"] < 75 and 25 <= near["cup_depth_pct"] <= 30 and near["dist_to_rim_pct"] < 0
+    assert near["adr_pct"] >= ps.BASE_MIN_ADR and near["breakout_date"] is None
+
+    broke = run(_cup_daily([(96, 103.5, 95.5, 103)]))
+    assert broke["status"] == "BROKE_OUT" and broke["breakout_date"] == str(_cup_daily([(1, 1, 1, 1)]).index[-1].date())
+
+    trig = run(_cup_daily([(96, 103.5, 95.5, 103), (103, 106, 102, 105.5), (105, 105.5, 92.0, 93.0)]))
+    assert trig["status"] == "TRIGGERED" and trig["entry"] == trig["buy_level"] and trig["stop"] < trig["entry"]
+
+    # A gap far above the rim is not chased; a quiet stock (ADR under 4%) is filtered out.
+    assert run(_cup_daily([(110, 112, 109, 111)])) is None
+    quiet = _cup_daily()
+    quiet["high"], quiet["low"] = quiet["close"] * 1.004, quiet["close"] * 0.996
+    assert run(quiet) is None
+
+
+def test_cup_trades_use_the_50_ema_exit(tmp_path):
+    import datetime as dt
+    import pullback_scan as ps
+
+    setup = {"symbol": "ABC", "status": "TRIGGERED", "trigger_date": "2026-12-08", "sessions_since_trigger": 0,
+             "entry": 123.0, "buy_level": 123.0, "stop": 115.0, "risk_pct": 6.5, "rim": 120.0, "rim_date": "2026-06-01",
+             "cup_low": 90.0, "cup_low_date": "2026-08-01", "cup_depth_pct": 25.0, "cup_weeks": 26.0,
+             "breakout_date": "2026-12-01", "adr_pct": 5.0}
+    bars = _ledger_bars({"2026-12-08": [(125.0, 125.2, 122.9, 123.5)] + [(123.5, 124.5, 123.2, 124.0)] * 6})
+
+    class _Prov:
+        def fetch_ohlcv(self, sym, tf, lookback_days=0, refresh_cache=False):
+            return bars
+
+    view = ps.update_pullback_ledger(tmp_path / "cup.json", [setup], _Prov(), {"1h": 180},
+                                     dt.datetime(2026, 12, 8, 17, 0, tzinfo=ET), kind="CUP")
+    t = view["items"][0]
+    assert t["setup"] == "CUP_PULLBACK" and t["setup_kind"] == "CUP" and t["rim"] == 120.0
+    assert t["status"] == "OPEN" and t["exit_rule"] == "pullback_ema50" and t["target"] is None

@@ -2586,3 +2586,12 @@ th.sortable:hover {
 .opt-badge.opt-good { background: var(--cyan); }
 .opt-badge.opt-thin { background: var(--yellow); }
 .opt-badge.opt-none { background: transparent; color: var(--muted, inherit); }
+
+/* Nasdaq-listed (outside the Nasdaq-100) universe */
+.tag-nasdaq {
+  background: var(--cyan);
+  color: #111111;
+}
+.cat-cyan {
+  background: var(--cyan);
+}

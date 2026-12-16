@@ -14,6 +14,7 @@ Usage:
     python export_site.py --symbols NVDA,AAPL --output-dir tmp_site
     python export_site.py --include-midsmall          # add S&P 400 + 600
     python export_site.py --include-nyse --min-price 10   # add all NYSE common stocks priced >= $10
+    python export_site.py --include-nyse --include-nasdaq --min-price 10   # ... and all Nasdaq-listed stocks
     python export_site.py --provider alpaca           # needs ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY
 """
 
@@ -42,6 +43,7 @@ from providers import (
     YFinanceProvider,
     fetch_midsmall_symbols,
     fetch_nasdaq100_symbols,
+    fetch_nasdaq_symbols,
     fetch_nyse_symbols,
     fetch_sp500_symbols,
     format_yf_ticker,
@@ -91,6 +93,7 @@ def resolve_export_universe(
     include_midsmall: bool = False,
     explicit_symbols: Optional[Sequence[str]] = None,
     include_nyse: bool = False,
+    include_nasdaq: bool = False,
 ) -> Tuple[List[str], Dict[str, str], Dict[str, int]]:
     """
     Build the deduplicated scan universe: S&P 500 + Nasdaq-100 (optionally + S&P 400/600 and all NYSE
@@ -99,7 +102,7 @@ def resolve_export_universe(
     Each index list is refreshed live (Wikipedia) and falls back to the cached ``*_symbols.txt``
     file, then to the bundled ``universe/`` snapshot, then to ``DEFAULT_SYMBOLS``.
     Universe tags: ``SP500``, ``NDX``, ``SP500+NDX``, ``MidSmall``, ``NYSE`` (NYSE-listed, not in the
-    S&P 500 / Nasdaq-100), or ``Custom``.
+    S&P 500 / Nasdaq-100), ``NASDAQ`` (Nasdaq-listed, not in the S&P 500 / Nasdaq-100), or ``Custom``.
     """
     if explicit_symbols:
         cleaned: List[str] = []
@@ -125,14 +128,17 @@ def resolve_export_universe(
     ndx_syms = _load(fetch_nasdaq100_symbols, "nasdaq100_symbols.txt", "Nasdaq-100")
     mid_syms: List[str] = _load(fetch_midsmall_symbols, "midsmall_symbols.txt", "S&P 400/600") if include_midsmall else []
     nyse_syms: List[str] = _load(fetch_nyse_symbols, "nyse_symbols.txt", "NYSE") if include_nyse else []
+    nasdaq_syms: List[str] = (_load(fetch_nasdaq_symbols, "nasdaq_symbols.txt", "Nasdaq-listed")
+                              if include_nasdaq else [])
 
     sp_set = set(sp_syms)
     ndx_set = set(ndx_syms)
     nyse_set = {normalize_us_symbol(x) for x in nyse_syms}
+    nasdaq_set = {normalize_us_symbol(x) for x in nasdaq_syms}
 
     combined: List[str] = []
     seen: Set[str] = set()
-    for src in (sp_syms, ndx_syms, mid_syms, nyse_syms):
+    for src in (sp_syms, ndx_syms, mid_syms, nyse_syms, nasdaq_syms):
         for sym in src:
             s = normalize_us_symbol(sym)
             if s and s not in seen:
@@ -151,6 +157,8 @@ def resolve_export_universe(
             tags[sym] = "NDX"
         elif sym in nyse_set:
             tags[sym] = "NYSE"
+        elif sym in nasdaq_set:
+            tags[sym] = "NASDAQ"
         else:
             tags[sym] = "MidSmall"
 
@@ -160,6 +168,8 @@ def resolve_export_universe(
         "MidSmall": len(mid_syms),
         "NYSE": len(nyse_set),
         "NYSEOther": sum(1 for t in tags.values() if t == "NYSE"),
+        "NASDAQ": len(nasdaq_set),
+        "NASDAQOther": sum(1 for t in tags.values() if t == "NASDAQ"),
         "TotalUnique": len(combined),
     }
     return combined, tags, counts
@@ -1277,13 +1287,13 @@ def prefilter_extended_universe(
     cfg: Dict[str, Any],
     refresh_cache: bool = False,
 ) -> Tuple[List[str], Dict[str, int]]:
-    """Drop NYSE / mid-small names that fail the price & dollar-volume gate before the full scan.
+    """Drop NYSE / Nasdaq-listed / mid-small names that fail the price & dollar-volume gate before the full scan.
 
     Only daily bars are downloaded for these, so hourly/weekly data is fetched just for names that can
     qualify (keeps hourly CI runs fast). S&P 500 / Nasdaq-100 names are left to the scan's own gate.
     """
     liq = cfg.get("liquidity") or {}
-    extra = [s for s in symbols if universe_tags.get(s) in ("NYSE", "MidSmall")]
+    extra = [s for s in symbols if universe_tags.get(s) in ("NYSE", "NASDAQ", "MidSmall")]
     if not extra or not liq.get("enabled", False):
         return symbols, universe_counts
     try:
@@ -1307,9 +1317,11 @@ def prefilter_extended_universe(
     counts = dict(universe_counts)
     counts["ExtendedLiquid"] = len(extra) - len(drop)
     counts["ExtendedDropped"] = len(drop)
+    for tag in ("NYSE", "NASDAQ"):
+        counts[f"Liquid{tag}"] = sum(1 for s in extra if universe_tags.get(s) == tag and s not in drop)
     counts["TotalUnique"] = len(kept)
     log.info(
-        "Extended universe: %d of %d NYSE/mid-small names pass price >= $%.2f and avg $vol >= $%.0fM",
+        "Extended universe: %d of %d NYSE/Nasdaq-listed/mid-small names pass price >= $%.2f and avg $vol >= $%.0fM",
         len(extra) - len(drop), len(extra), float(liq.get("min_price", 0)), float(liq.get("min_avg_dollar_volume", 0)) / 1e6,
     )
     return kept, counts
@@ -1329,6 +1341,7 @@ def run_export(
     provider_name: str = "yfinance",
     include_nyse: bool = False,
     min_price: Optional[float] = None,
+    include_nasdaq: bool = False,
 ) -> Dict[str, Any]:
     """Execute scan and write ``summary.json`` + ``charts/<SYMBOL>.json`` into ``output_dir``."""
     root = base_dir or Path(__file__).resolve().parent
@@ -1342,6 +1355,7 @@ def run_export(
         include_midsmall=include_midsmall,
         explicit_symbols=explicit_symbols,
         include_nyse=include_nyse,
+        include_nasdaq=include_nasdaq,
     )
 
     cfg = copy.deepcopy(CONFIG)
@@ -1469,6 +1483,22 @@ def run_export(
                  sum(1 for r in base_setups if r["status"] == "TRIGGERED"))
     except Exception as exc:
         log.warning("Base pullback scan failed: %s", exc)
+    cup_setups: List[Dict[str, Any]] = []
+    try:
+        # The cup scan needs about two years of daily bars: top the cache up in batches first.
+        if isinstance(provider, (YFinanceProvider, AlpacaProvider)):
+            provider.prefetch_scan(sorted({ev.symbol for ev in results_by_tf.get("1d", [])}), ["1d"],
+                                   {"1d": pullback_scan.CUP_LOOKBACK_DAYS})
+        cup_setups = pullback_scan.scan(provider, sorted({ev.symbol for ev in results_by_tf.get("1d", [])}), now,
+                                        max(int(lookback_map.get("1d", 500)), pullback_scan.CUP_LOOKBACK_DAYS), cfg,
+                                        scanner=pullback_scan.scan_cup_symbol)
+        chart_targets.update(r["symbol"] for r in cup_setups)
+        log.info("Base cup scan: %d setups (%d near the rim, %d broke out, %d triggered)", len(cup_setups),
+                 sum(1 for r in cup_setups if r["status"] == "NEAR_RIM"),
+                 sum(1 for r in cup_setups if r["status"] in ("BROKE_OUT", "IN_ZONE")),
+                 sum(1 for r in cup_setups if r["status"] == "TRIGGERED"))
+    except Exception as exc:
+        log.warning("Base cup scan failed: %s", exc)
 
     sector_map = _resolve_sectors(sorted(chart_targets), cache_dir, provider)
     high_52w_map = _resolve_high52w_map(provider, sorted(chart_targets), lookback_days=int(lookback_map.get("1d", 365)))
@@ -1726,6 +1756,20 @@ def run_export(
         log.warning("Pullback ledger update failed: %s", exc)
         pullbacks_view = {"setups": pullback_setups}
     pullbacks_view["base_setups"] = base_setups
+    for r in cup_setups:
+        r["sector"] = sector_map.get(r["symbol"], "Other")
+        r["universe"] = universe_tags.get(r["symbol"], "US")
+    pullbacks_view["cup_setups"] = cup_setups
+    try:
+        pullbacks_view["cup_trades"] = pullback_scan.update_pullback_ledger(
+            root / str(cfg.get("cup_pullbacks_ledger_json", "cup_pullbacks_ledger.json")),
+            cup_setups, provider, lookback_map, now, cfg=cfg,
+            meta={sym: {"universe": universe_tags.get(sym), "sector": sector_map.get(sym)}
+                  for sym in {r["symbol"] for r in cup_setups}},
+            kind="CUP",
+        )
+    except Exception as exc:
+        log.warning("Base cup ledger update failed: %s", exc)
     try:
         pullbacks_view["base_trades"] = pullback_scan.update_pullback_ledger(
             root / str(cfg.get("base_pullbacks_ledger_json", "base_pullbacks_ledger.json")),
@@ -1816,6 +1860,8 @@ def main() -> int:
     parser.add_argument("--timeframes", nargs="+", default=list(DEFAULT_TIMEFRAMES), help="Timeframes to scan")
     parser.add_argument("--include-midsmall", action="store_true", help="Also include S&P MidCap 400 + SmallCap 600")
     parser.add_argument("--include-nyse", action="store_true", help="Also include all NYSE-listed common stocks")
+    parser.add_argument("--include-nasdaq", action="store_true",
+                        help="Also include all Nasdaq-listed common stocks (beyond the Nasdaq-100)")
     parser.add_argument("--min-price", type=float, default=None,
                         help="Minimum last close for every scanned stock (default: CONFIG liquidity min_price, $5)")
     parser.add_argument("--provider", choices=["yfinance", "alpaca"], default=os.environ.get("TIGHTCOIL_PROVIDER", "yfinance"),
@@ -1842,6 +1888,7 @@ def main() -> int:
         timeframes=args.timeframes,
         include_midsmall=args.include_midsmall,
         include_nyse=args.include_nyse,
+        include_nasdaq=args.include_nasdaq,
         min_price=args.min_price,
         provider_name=args.provider,
         explicit_symbols=explicit,

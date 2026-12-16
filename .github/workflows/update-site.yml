@@ -26,12 +26,12 @@ permissions:
 
 concurrency:
   group: update-tight-coil-us-site
-  cancel-in-progress: true
+  cancel-in-progress: false  # a slow run (big universe) finishes; the next one waits
 
 jobs:
   scan-and-publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -82,7 +82,7 @@ jobs:
         # the next bar that has only been forming for a few minutes (1d/1w use the last completed bar too).
         # Universe: S&P 500 + Nasdaq-100 + all NYSE common stocks, every stock priced >= $10.
         run: |
-          ARGS="--output-dir docs/data --closed-only --include-nyse --min-price 10"
+          ARGS="--output-dir docs/data --closed-only --include-nyse --include-nasdaq --min-price 10"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" = "true" ]; then
             python export_site.py $ARGS
           else
@@ -94,7 +94,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in docs/data site_signals_log.csv trades_ledger.json pullbacks_ledger.json base_pullbacks_ledger.json options_quality.json sp500_symbols.txt nasdaq100_symbols.txt; do
+          for f in docs/data site_signals_log.csv trades_ledger.json pullbacks_ledger.json base_pullbacks_ledger.json cup_pullbacks_ledger.json options_quality.json sp500_symbols.txt nasdaq100_symbols.txt; do
             [ -e "$f" ] && git add "$f"
           done
           if git diff --cached --quiet; then

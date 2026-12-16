@@ -27,7 +27,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -275,6 +275,163 @@ def scan_base_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetim
         return out
     return None
 
+# ---- Base cup detector (cup-shaped base with a higher-highs / higher-lows right side) ----
+CUP_WINDOWS = (60, 90, 130, 180, 250, 350, 500)
+CUP_MIN_DEPTH, CUP_MAX_DEPTH = 0.15, 0.65
+CUP_MIN_AGE = 25          # sessions from the rim (5 weeks)
+CUP_MIN_RIGHT = 9         # sessions from the cup low
+CUP_NEAR_BELOW, CUP_NEAR_ABOVE = 0.10, 0.05
+CUP_BREAKOUT_WINDOW = 20  # sessions after the cup is found to break above the rim
+CUP_MAX_GAP = 1.05        # a breakout that opens more than 5% above the rim is skipped
+CUP_LOOKBACK_DAYS = 760   # calendar days of daily bars (about 520 sessions) for the longest window
+CUP_RECENT = 60           # sessions searched for a cup
+
+
+def cup_at(h: np.ndarray, l: np.ndarray, c: np.ndarray, e50: np.ndarray, t: int) -> Optional[Dict[str, Any]]:
+    """The biggest valid cup ending at day ``t``, or None.
+
+    For each window W: rim = highest high in [t-W, t-10]; cup low = lowest low after it. Valid when the depth is
+    15-65%, the rim is 25+ sessions back and the low 9+, the right side (low to t) split in thirds makes a higher low
+    and a higher high in each third, and the close is 10% below to 5% above the rim and above the 50 EMA.
+    """
+    best = None
+    for w in CUP_WINDOWS:
+        w0 = t - w
+        if w0 < 0:
+            break
+        ir = w0 + int(np.argmax(h[w0:t - 9]))
+        rim = float(h[ir])
+        il = ir + int(np.argmin(l[ir:t + 1]))
+        low = float(l[il])
+        depth = (rim - low) / rim
+        if not (CUP_MIN_DEPTH <= depth <= CUP_MAX_DEPTH and t - ir >= CUP_MIN_AGE and t - il >= CUP_MIN_RIGHT):
+            continue
+        if not (rim * (1 - CUP_NEAR_BELOW) <= c[t] <= rim * (1 + CUP_NEAR_ABOVE) and c[t] > e50[t]):
+            continue
+        edges = np.linspace(il + 1, t + 1, 4).astype(int)
+        parts = [(float(l[x:y].min()), float(h[x:y].max())) for x, y in zip(edges[:-1], edges[1:])]
+        if not (low < parts[0][0] < parts[1][0] < parts[2][0] and parts[0][1] < parts[1][1] < parts[2][1]):
+            continue
+        best = {"rim_idx": ir, "rim": rim, "low_idx": il, "low": low, "depth": depth}
+    return best
+
+
+def scan_cup_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetime,
+                    cfg: Dict[str, Any] = CONFIG) -> Optional[Dict[str, Any]]:
+    """Return the stock's live cup setup, or None.
+
+    Stages: NEAR_RIM (cup found, waiting for a break above the rim), BROKE_OUT / IN_ZONE (above the rim, waiting for
+    the first pullback to the daily 21 EMA; IN_ZONE when price is between the 21 and 9 EMA) and TRIGGERED (that
+    touch). The trade after the trigger is the same as a base pullback: ATR stop, exit on a close below the 50 EMA.
+    """
+    if daily is None or len(daily) < 120:
+        return None
+    df = daily.sort_index()
+    closed = drop_open_bar(df, "1d", now=now, cfg=cfg)
+    forming = df.iloc[len(closed):] if len(closed) < len(df) else None
+    has_forming = forming is not None and len(forming) > 0
+    n = len(closed)
+    if n < 120:
+        return None
+    o, h, l, c = (closed[k].to_numpy(float) for k in ("open", "high", "low", "close"))
+    cs = closed["close"].astype(float)
+    e9 = cs.ewm(span=9, adjust=False).mean().to_numpy()
+    e21 = cs.ewm(span=BASE_EMA_SPAN, adjust=False).mean().to_numpy()
+    e50 = cs.ewm(span=50, adjust=False).mean().to_numpy()
+    prev_c = np.r_[np.nan, c[:-1]]
+    tr = np.nanmax(np.vstack([h - l, np.abs(h - prev_c), np.abs(l - prev_c)]), axis=0)
+    atr = pd.Series(tr).ewm(alpha=1.0 / 14.0, adjust=False).mean().to_numpy()
+    adr = _adr_pct(h, l)
+    dates = closed.index
+    hh = pd.Series(h).rolling(51).max().shift(10).to_numpy()  # quick filter: close near the recent highs
+
+    # First day each distinct cup (by rim) was found in the recent window; the latest cup wins.
+    first_seen: Dict[int, Tuple[int, Dict[str, Any]]] = {}
+    for t in range(max(70, n - CUP_RECENT), n):
+        if not (c[t] > e50[t] and np.isfinite(hh[t]) and c[t] >= 0.9 * hh[t]):
+            continue
+        cup = cup_at(h, l, c, e50, t)
+        if cup is not None and cup["rim_idx"] not in first_seen:
+            first_seen[cup["rim_idx"]] = (t, cup)
+    if not first_seen:
+        return None
+    t0, cup = max(first_seen.values(), key=lambda x: x[0])
+    rim = cup["rim"]
+
+    state, trig, bo = "NEAR_RIM", None, None
+    for u in range(t0 + 1, n):
+        if h[u] > rim:
+            bo = u
+            break
+        if u - t0 >= CUP_BREAKOUT_WINDOW or c[u] < e50[u]:
+            return None
+    last_high = hi = None
+    if bo is None:
+        if n - 1 - t0 >= CUP_BREAKOUT_WINDOW:
+            return None
+        if has_forming and float(forming["high"].iloc[-1]) > rim:
+            if float(forming["open"].iloc[-1]) > rim * CUP_MAX_GAP:
+                return None
+            state, last_high, hi = "BROKE_OUT", n, float(forming["high"].iloc[-1])
+    else:
+        if max(float(o[bo]), rim) > rim * CUP_MAX_GAP:
+            return None
+        state, last_high, hi = "BROKE_OUT", bo, float(h[bo])
+        for v in range(bo + 1, n):
+            if v - last_high > BASE_WINDOW:
+                return None
+            if h[v] > hi:
+                last_high, hi = v, float(h[v])
+                continue
+            lvl = float(e21[v - 1])
+            if l[v] <= lvl:
+                state, trig = "TRIGGERED", (v, min(float(o[v]), lvl), lvl, lvl - BASE_ATR_MULT * float(atr[v - 1]))
+                break
+            if c[v] < e50[v]:
+                return None
+        if state == "BROKE_OUT" and n - last_high > BASE_WINDOW:
+            return None
+        if state == "BROKE_OUT" and has_forming:
+            fb = forming.iloc[-1]
+            lvl = float(e21[-1])
+            if float(fb["high"]) > hi:
+                last_high, hi = n, float(fb["high"])
+            elif float(fb["low"]) <= lvl:
+                state, trig = "TRIGGERED", (n, min(float(fb["open"]), lvl), lvl, lvl - BASE_ATR_MULT * float(atr[-1]))
+
+    adr_now = float(adr[trig[0] - 1]) if state == "TRIGGERED" else float(adr[-1])
+    if not np.isfinite(adr_now) or adr_now < BASE_MIN_ADR:
+        return None
+    last_close = float(forming["close"].iloc[-1]) if has_forming else float(c[-1])
+    if state == "BROKE_OUT" and float(e21[-1]) <= last_close <= float(e9[-1]):
+        state = "IN_ZONE"
+    ir, il = cup["rim_idx"], cup["low_idx"]
+    day = lambda i: str(pd.Timestamp(dates[i] if i < n else forming.index[-1]).date())  # noqa: E731
+    out = {"symbol": symbol, "kind": "CUP", "status": state, "last_close": round(last_close, 2),
+           "rim": round(rim, 2), "rim_date": day(ir), "cup_low": round(cup["low"], 2), "cup_low_date": day(il),
+           "cup_depth_pct": round(cup["depth"] * 100, 1), "cup_weeks": round((t0 - ir) / 5.0, 1),
+           "found_date": day(t0), "breakout_date": day(last_high if bo is None else bo) if state != "NEAR_RIM" else None,
+           "dist_to_rim_pct": round((last_close / rim - 1) * 100, 2), "ema9": round(float(e9[-1]), 2),
+           "adr_pct": round(adr_now, 2)}
+    if state == "TRIGGERED":
+        u, entry, lvl, stop = trig
+        stop = round(stop, 2)
+        out.update(trigger_date=day(u), buy_level=round(lvl, 2), entry=round(entry, 2), stop=stop,
+                   sessions_since_trigger=(int(n - 1 - u) + (1 if has_forming else 0)) if u < n else 0,
+                   risk_pct=round((entry - stop) / entry * 100, 2), target_2r=round(entry + 2 * (entry - stop), 2),
+                   sessions_left=0, dist_to_level_pct=round((last_close / lvl - 1) * 100, 2))
+    else:
+        lvl = float(e21[-1])
+        stop = round(lvl - BASE_ATR_MULT * float(atr[-1]), 2)
+        if state == "NEAR_RIM":
+            left = CUP_BREAKOUT_WINDOW - (n - 1 - t0) - (1 if has_forming else 0)
+        else:
+            left = BASE_WINDOW - ((n - 1 - last_high) + (1 if has_forming and last_high < n else 0))
+        out.update(buy_level=round(lvl, 2), stop=stop, risk_pct=round((lvl - stop) / lvl * 100, 2),
+                   target_2r=round(lvl + 2 * (lvl - stop), 2), sessions_left=int(max(0, left)),
+                   dist_to_level_pct=round((last_close / lvl - 1) * 100, 2))
+    return out
+
 
 def scan(provider: Any, symbols: Iterable[str], now: dt.datetime, lookback_days: int = 500,
          cfg: Dict[str, Any] = CONFIG, scanner: Any = None) -> List[Dict[str, Any]]:
@@ -296,7 +453,7 @@ def scan(provider: Any, symbols: Iterable[str], now: dt.datetime, lookback_days:
             continue
         r["below_stop"] = bool(r["last_close"] < r["stop"])
         rows.append(r)
-    order = {"TRIGGERED": 0, "IN_ZONE": 1, "WATCH": 2}
+    order = {"TRIGGERED": 0, "IN_ZONE": 1, "BROKE_OUT": 2, "WATCH": 3, "NEAR_RIM": 4}
     rows.sort(key=lambda r: (order.get(r["status"], 3), r.get("sessions_since_trigger", 0),
                              abs(r.get("dist_to_level_pct") or 0), r["symbol"]))
     return rows
@@ -307,7 +464,8 @@ def update_pullback_ledger(ledger_path: Path, setups: List[Dict[str, Any]], prov
                            meta: Optional[Dict[str, Dict[str, Any]]] = None, kind: str = "VOLEV") -> Dict[str, Any]:
     """Register recent triggered setups as trades (one active trade per stock), advance them, save, and summarise.
 
-    ``kind`` is "VOLEV" (volume-event pullbacks) or "BASE" (base pullbacks); each kind keeps its own ledger file.
+    ``kind`` is "VOLEV" (volume-event pullbacks), "BASE" (base pullbacks) or "CUP" (base cup detector); each kind keeps
+    its own ledger file.
     """
     ledger = tl.load_ledger(ledger_path)
     rows = []
@@ -317,7 +475,7 @@ def update_pullback_ledger(ledger_path: Path, setups: List[Dict[str, Any]], prov
         row = {
             "symbol": s["symbol"], "timeframe": "1d", "timestamp": f"{s['trigger_date']} 00:00:00-05:00",
             "close": s["entry"], "breakout_level": s["buy_level"], "stop": s["stop"], "risk_pct": s["risk_pct"],
-            "setup": "VOLUME_EVENT_PULLBACK" if kind == "VOLEV" else "BASE_PULLBACK",
+            "setup": {"VOLEV": "VOLUME_EVENT_PULLBACK", "BASE": "BASE_PULLBACK", "CUP": "CUP_PULLBACK"}[kind],
         }
         row.update({k: v for k, v in (meta or {}).get(s["symbol"], {}).items() if v is not None})
         rows.append((s, row))
@@ -332,8 +490,12 @@ def update_pullback_ledger(ledger_path: Path, setups: List[Dict[str, Any]], prov
                 # The touch happens during the trigger session: walk that session's 1h bars from its open.
                 "trigger_close_et": pd.Timestamp(f"{s['trigger_date']} 09:30", tz="America/New_York").isoformat(),
             })
-            extra = (("event_date", "event_gain_pct", "event_vol_x", "event_low", "uptrend", "adr_pct", "stop_kind") if kind == "VOLEV"
-                     else ("base_peak", "base_depth_pct", "base_weeks", "peak_date", "local_high", "high_date", "adr_pct"))
+            extra = {
+                "VOLEV": ("event_date", "event_gain_pct", "event_vol_x", "event_low", "uptrend", "adr_pct", "stop_kind"),
+                "BASE": ("base_peak", "base_depth_pct", "base_weeks", "peak_date", "local_high", "high_date", "adr_pct"),
+                "CUP": ("rim", "rim_date", "cup_low", "cup_low_date", "cup_depth_pct", "cup_weeks", "breakout_date",
+                        "adr_pct"),
+            }[kind]
             t.update({k: s.get(k) for k in extra})
     for trade in ledger["trades"]:
         if trade["status"] in tl.TERMINAL:
@@ -343,7 +505,7 @@ def update_pullback_ledger(ledger_path: Path, setups: List[Dict[str, Any]], prov
                                         refresh_cache=False)
             # Base trades exit on a daily close below the 50 EMA, so they also need daily bars.
             daily = (provider.fetch_ohlcv(trade["symbol"], "1d", lookback_days=int(lookback_map.get("1d", 500)),
-                                          refresh_cache=False) if trade.get("setup_kind") == "BASE" else None)
+                                          refresh_cache=False) if trade.get("setup_kind") in ("BASE", "CUP") else None)
         except Exception as exc:
             log.debug("Pullback ledger: no bars for %s: %s", trade["symbol"], exc)
             continue

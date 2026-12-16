@@ -253,7 +253,7 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     # Pullback trades (pullback_scan.py) buy intraday at the EMA touch, with no failed-breakout exit. Volume-event
     # pullbacks take a 2R target; base pullbacks ride until a daily close below the 50 EMA.
     kind = trade.get("setup_kind")
-    rule = ("pullback_2r" if kind == "VOLEV" else "pullback_ema50" if kind == "BASE"
+    rule = ("pullback_2r" if kind == "VOLEV" else "pullback_ema50" if kind in ("BASE", "CUP")
             else EXIT_RULES.get(str(trade.get("trigger_tf", "")).lower(), "breakout"))
     trend = rule in TREND_RULES
     if trend:
@@ -277,7 +277,7 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     stop = float(trade["stop"])
     brk = float(trade["breakout_level"])
     intraday_entry = False
-    if kind in ("VOLEV", "BASE"):
+    if kind in ("VOLEV", "BASE", "CUP"):
         lvl = float(trade["entry_level"])
         trig_day = trig_close.date()
         session = df[[ts.date() == trig_day for ts in df.index]]

@@ -20,6 +20,8 @@ from providers import (
     ET,
     MarketDataProvider,
     fetch_midsmall_symbols,
+    fetch_nasdaq_symbols,
+    fetch_nyse_symbols,
     fetch_nasdaq100_symbols,
     fetch_sp500_symbols,
     now_et,
@@ -47,6 +49,8 @@ UNIVERSE_OPTIONS: List[str] = [
     "Nasdaq-100",
     "S&P 500 + Nasdaq-100",
     "S&P 400 + 600 (Mid/Small)",
+    "All NYSE-listed (slow)",
+    "All Nasdaq-listed (slow)",
     "Custom List",
 ]
 
@@ -54,6 +58,8 @@ _UNIVERSE_SOURCES: Dict[str, Tuple[str, Any]] = {
     "S&P 500": ("default_sp500_file", fetch_sp500_symbols),
     "Nasdaq-100": ("default_nasdaq100_file", fetch_nasdaq100_symbols),
     "S&P 400 + 600 (Mid/Small)": ("default_midsmall_file", fetch_midsmall_symbols),
+    "All NYSE-listed (slow)": ("default_nyse_file", fetch_nyse_symbols),
+    "All Nasdaq-listed (slow)": ("default_nasdaq_file", fetch_nasdaq_symbols),
 }
 
 

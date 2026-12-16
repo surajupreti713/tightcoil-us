@@ -960,6 +960,80 @@ def fetch_nyse_symbols(output_path: Optional[Path] = None, timeout: int = 25) ->
         raise RuntimeError("No live, cached, or bundled NYSE list available") from exc
 
 
+NASDAQ_DIRECTORY_URL = "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt"
+NASDAQ_MIN_COUNT = 2000
+
+
+def parse_nasdaq_directory(text: str) -> List[str]:
+    """Return Nasdaq-listed common stocks from Nasdaq Trader's ``nasdaqlisted.txt``.
+
+    Keeps non-ETF, non-test issues that are not flagged deficient/delinquent/bankrupt; drops warrants, units,
+    rights, preferreds, notes and funds by name (as for NYSE), and 5-letter symbols ending in W/U/R/P/Z
+    (warrants, units, rights, preferreds) left over after that.
+    """
+    lines = [ln for ln in text.splitlines() if "|" in ln]
+    if not lines:
+        return []
+    header = [h.strip().lower() for h in lines[0].split("|")]
+    try:
+        i_sym = header.index("symbol")
+        i_name = header.index("security name")
+        i_test = header.index("test issue")
+        i_fin = header.index("financial status")
+        i_etf = header.index("etf")
+    except ValueError as exc:
+        raise RuntimeError(f"Unexpected Nasdaq directory header: {lines[0][:120]}") from exc
+    out: List[str] = []
+    seen: set[str] = set()
+    for ln in lines[1:]:
+        parts = ln.split("|")
+        if len(parts) <= max(i_sym, i_name, i_test, i_fin, i_etf) or parts[0].startswith("File Creation"):
+            continue
+        sym, name = parts[i_sym].strip().upper(), parts[i_name].strip()
+        if parts[i_etf].strip() != "N" or parts[i_test].strip() != "N" or parts[i_fin].strip() not in ("N", ""):
+            continue
+        if not re.fullmatch(r"[A-Z]{1,5}", sym) or (len(sym) == 5 and sym[-1] in "WURPZ"):
+            continue
+        if _NYSE_EXCLUDE_NAME.search(name):
+            continue
+        norm = normalize_us_symbol(sym)
+        if norm and norm not in seen:
+            seen.add(norm)
+            out.append(norm)
+    return out
+
+
+def fetch_nasdaq_symbols(output_path: Optional[Path] = None, timeout: int = 25) -> List[str]:
+    """Nasdaq-listed common stocks (Nasdaq Trader symbol directory, refreshed daily).
+
+    Falls back to the cached ``output_path`` file, then the bundled ``universe/nasdaq.txt`` snapshot.
+    """
+    try:
+        resp = requests.get(NASDAQ_DIRECTORY_URL, headers=_HTTP_HEADERS, timeout=timeout)
+        resp.raise_for_status()
+        syms = parse_nasdaq_directory(resp.text)
+        if len(syms) < NASDAQ_MIN_COUNT:
+            raise RuntimeError(f"only {len(syms)} Nasdaq common stocks parsed (expected >= {NASDAQ_MIN_COUNT})")
+        if output_path is not None:
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            output_path.write_text(
+                f"# Nasdaq-listed common stocks from {NASDAQ_DIRECTORY_URL} at "
+                f"{now_et().strftime('%Y-%m-%d %H:%M:%S %Z')}\n" + "\n".join(syms) + "\n",
+                encoding="utf-8",
+            )
+        return syms
+    except Exception as exc:
+        logger.warning("Live Nasdaq list unavailable (%s); using cached/bundled list", exc)
+        if output_path is not None and output_path.exists():
+            cached = read_symbol_lines(output_path.read_text(encoding="utf-8", errors="ignore"))
+            if cached:
+                return cached
+        bundled = load_bundled_universe("nasdaq")
+        if bundled:
+            return bundled
+        raise RuntimeError("No live, cached, or bundled Nasdaq list available") from exc
+
+
 def format_yf_ticker(symbol: str) -> str:
     """Yahoo Finance ticker: class shares use a dash (``BRK-B``); indices (``^GSPC``) and suffixed
     foreign listings (``SHOP.TO``) are passed through unchanged."""
