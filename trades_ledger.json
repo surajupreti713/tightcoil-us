@@ -288,7 +288,7 @@
    "entry_price": 75.75,
    "risk_per_share": 9.59,
    "risk_pct": 12.66,
-   "target": 94.93,
+   "target": null,
    "last_price": 76.61,
    "last_time": "2026-12-15T15:30:00-05:00",
    "r_multiple": 0.09,
@@ -301,8 +301,10 @@
    "exit_price": null,
    "exit_reason": null,
    "sector_checked": 2,
-   "exit_rule": "breakout",
-   "max_sessions": 20
+   "exit_rule": "daily_ema21",
+   "max_sessions": 120,
+   "ema21": 71.72,
+   "below_ema": false
   },
   {
    "id": "PRG-1d-202612111600",
@@ -458,7 +460,7 @@
    "entry_price": 130.06,
    "risk_per_share": 7.79,
    "risk_pct": 5.99,
-   "target": 145.64,
+   "target": null,
    "last_price": 128.65,
    "last_time": "2026-12-15T15:30:00-05:00",
    "r_multiple": -0.18,
@@ -471,8 +473,10 @@
    "exit_price": null,
    "exit_reason": null,
    "sector_checked": 2,
-   "exit_rule": "breakout",
-   "max_sessions": 20
+   "exit_rule": "daily_ema21",
+   "max_sessions": 120,
+   "ema21": 124.89,
+   "below_ema": false
   },
   {
    "id": "MSGK-1w-202612111600",
@@ -656,8 +660,8 @@
    "sector_checked": 2,
    "exit_rule": "weekly_ema21",
    "max_sessions": 120,
-   "weekly_ema21": 48.91,
-   "below_ema": false
+   "below_ema": false,
+   "ema21": 48.91
   },
   {
    "id": "VAC-1w-202612111600",
@@ -716,8 +720,8 @@
    "sector_checked": 2,
    "exit_rule": "weekly_ema21",
    "max_sessions": 120,
-   "weekly_ema21": 108.62,
-   "below_ema": false
+   "below_ema": false,
+   "ema21": 108.62
   },
   {
    "id": "CNK-1w-202612111600",
@@ -776,8 +780,8 @@
    "sector_checked": 2,
    "exit_rule": "weekly_ema21",
    "max_sessions": 120,
-   "weekly_ema21": 37.12,
-   "below_ema": false
+   "below_ema": false,
+   "ema21": 37.12
   },
   {
    "id": "CWT-1h-202612141130",
