@@ -183,6 +183,14 @@
 "volume": 59,
 "checked": "2026-12-16"
 },
+"ATEX": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 1828,
+"volume": 5,
+"checked": "2026-12-16"
+},
 "ATRC": {
 "rating": "monthly",
 "weekly": false,
@@ -343,6 +351,14 @@
 "volume": 148,
 "checked": "2026-12-16"
 },
+"BH": {
+"rating": "none",
+"weekly": false,
+"expirations_28d": 0,
+"open_interest": 0,
+"volume": 0,
+"checked": "2026-12-16"
+},
 "BH.A": {
 "rating": "none",
 "weekly": false,
@@ -429,6 +445,14 @@
 "expirations_28d": 1,
 "open_interest": 903,
 "volume": 0,
+"checked": "2026-12-16"
+},
+"BYND": {
+"rating": "good",
+"weekly": true,
+"expirations_28d": 4,
+"open_interest": 9690,
+"volume": 2558,
 "checked": "2026-12-16"
 },
 "CAE": {
@@ -767,6 +791,14 @@
 "volume": 1888,
 "checked": "2026-12-16"
 },
+"EFXT": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 216,
+"volume": 0,
+"checked": "2026-12-16"
+},
 "EIX": {
 "rating": "monthly",
 "weekly": false,
@@ -821,6 +853,22 @@
 "expirations_28d": 1,
 "open_interest": 24792,
 "volume": 3924,
+"checked": "2026-12-16"
+},
+"ESLT": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 963,
+"volume": 8,
+"checked": "2026-12-16"
+},
+"ETON": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 1997,
+"volume": 5,
 "checked": "2026-12-16"
 },
 "EXPO": {
@@ -901,6 +949,14 @@
 "expirations_28d": 1,
 "open_interest": 217,
 "volume": 0,
+"checked": "2026-12-16"
+},
+"FOXA": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 23698,
+"volume": 35,
 "checked": "2026-12-16"
 },
 "FPI": {
@@ -989,6 +1045,14 @@
 "expirations_28d": 1,
 "open_interest": 6646,
 "volume": 1550,
+"checked": "2026-12-16"
+},
+"GKOS": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 7431,
+"volume": 35,
 "checked": "2026-12-16"
 },
 "GLUE": {
@@ -1175,6 +1239,14 @@
 "volume": 1,
 "checked": "2026-12-16"
 },
+"ILMN": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 7954,
+"volume": 224,
+"checked": "2026-12-16"
+},
 "INSM": {
 "rating": "good",
 "weekly": true,
@@ -1191,12 +1263,36 @@
 "volume": 11,
 "checked": "2026-12-16"
 },
+"IRDM": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 2563,
+"volume": 234,
+"checked": "2026-12-16"
+},
+"IRLA": {
+"rating": "none",
+"weekly": false,
+"expirations_28d": 0,
+"open_interest": 0,
+"volume": 0,
+"checked": "2026-12-16"
+},
 "IRT": {
 "rating": "monthly",
 "weekly": false,
 "expirations_28d": 1,
 "open_interest": 319,
 "volume": 7,
+"checked": "2026-12-16"
+},
+"IRTC": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 3215,
+"volume": 0,
 "checked": "2026-12-16"
 },
 "JAN": {
@@ -1223,6 +1319,22 @@
 "volume": 944,
 "checked": "2026-12-16"
 },
+"JOYY": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 1055,
+"volume": 16,
+"checked": "2026-12-16"
+},
+"KEYS": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 11252,
+"volume": 12,
+"checked": "2026-12-16"
+},
 "KMTS": {
 "rating": "monthly",
 "weekly": false,
@@ -1237,6 +1349,14 @@
 "expirations_28d": 1,
 "open_interest": 3544,
 "volume": 14,
+"checked": "2026-12-16"
+},
+"KOD": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 9644,
+"volume": 210,
 "checked": "2026-12-16"
 },
 "KRSA": {
@@ -1447,6 +1567,22 @@
 "volume": 386,
 "checked": "2026-12-16"
 },
+"MIRM": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 1256,
+"volume": 23,
+"checked": "2026-12-16"
+},
+"MITK": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 7069,
+"volume": 34,
+"checked": "2026-12-16"
+},
 "MKTX": {
 "rating": "monthly",
 "weekly": false,
@@ -1471,6 +1607,14 @@
 "volume": 1370,
 "checked": "2026-12-16"
 },
+"MMED": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 27312,
+"volume": 13,
+"checked": "2026-12-16"
+},
 "MMSI": {
 "rating": "monthly",
 "weekly": false,
@@ -1493,6 +1637,14 @@
 "expirations_28d": 1,
 "open_interest": 4403,
 "volume": 233,
+"checked": "2026-12-16"
+},
+"MOS": {
+"rating": "good",
+"weekly": true,
+"expirations_28d": 4,
+"open_interest": 29154,
+"volume": 175,
 "checked": "2026-12-16"
 },
 "MRNA": {
@@ -1703,6 +1855,14 @@
 "volume": 22,
 "checked": "2026-12-16"
 },
+"PERI": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 393,
+"volume": 1000,
+"checked": "2026-12-16"
+},
 "PFG": {
 "rating": "monthly",
 "weekly": false,
@@ -1903,6 +2063,14 @@
 "volume": 3809,
 "checked": "2026-12-16"
 },
+"RGTI": {
+"rating": "good",
+"weekly": true,
+"expirations_28d": 4,
+"open_interest": 31191,
+"volume": 1042,
+"checked": "2026-12-16"
+},
 "RHLD": {
 "rating": "none",
 "weekly": false,
@@ -1917,6 +2085,22 @@
 "expirations_28d": 4,
 "open_interest": 107289,
 "volume": 4270,
+"checked": "2026-12-16"
+},
+"RLAY": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 4928,
+"volume": 415,
+"checked": "2026-12-16"
+},
+"RMBS": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 5399,
+"volume": 85,
 "checked": "2026-12-16"
 },
 "RPD": {
@@ -1957,6 +2141,14 @@
 "expirations_28d": 1,
 "open_interest": 14640,
 "volume": 2227,
+"checked": "2026-12-16"
+},
+"SBAC": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 999,
+"volume": 20,
 "checked": "2026-12-16"
 },
 "SBGI": {
@@ -2103,12 +2295,28 @@
 "volume": 2,
 "checked": "2026-12-16"
 },
+"SWBI": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 12779,
+"volume": 56,
+"checked": "2026-12-16"
+},
 "SYNA": {
 "rating": "monthly",
 "weekly": false,
 "expirations_28d": 1,
 "open_interest": 2266,
 "volume": 2,
+"checked": "2026-12-16"
+},
+"SYRE": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 430,
+"volume": 0,
 "checked": "2026-12-16"
 },
 "TENB": {
@@ -2119,12 +2327,52 @@
 "volume": 761,
 "checked": "2026-12-16"
 },
+"TGLS": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 38,
+"volume": 0,
+"checked": "2026-12-16"
+},
+"THC": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 4159,
+"volume": 20,
+"checked": "2026-12-16"
+},
 "TIGO": {
 "rating": "monthly",
 "weekly": false,
 "expirations_28d": 1,
 "open_interest": 2022,
 "volume": 57,
+"checked": "2026-12-16"
+},
+"TKO": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 2478,
+"volume": 39,
+"checked": "2026-12-16"
+},
+"TLN": {
+"rating": "good",
+"weekly": true,
+"expirations_28d": 4,
+"open_interest": 20441,
+"volume": 20,
+"checked": "2026-12-16"
+},
+"TLS": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 1071,
+"volume": 1,
 "checked": "2026-12-16"
 },
 "TNGX": {
@@ -2263,6 +2511,14 @@
 "volume": 5,
 "checked": "2026-12-16"
 },
+"VIAV": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 13951,
+"volume": 35,
+"checked": "2026-12-16"
+},
 "VKTX": {
 "rating": "good",
 "weekly": true,
@@ -2381,6 +2637,14 @@
 "expirations_28d": 1,
 "open_interest": 12070,
 "volume": 1021,
+"checked": "2026-12-16"
+},
+"WST": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 3414,
+"volume": 26,
 "checked": "2026-12-16"
 },
 "XERS": {
