@@ -1144,15 +1144,25 @@
     SKIPPED: ["tag-closed", "Skipped"],
   };
 
-  // 1W trades exit on a weekly close below the weekly 21 EMA instead of at a 2R target.
+  // 1D / 1W trades exit on a daily / weekly close below that timeframe's 21 EMA instead of at a 2R target.
   function isTrendTrade(t) {
-    return t && t.exit_rule === "weekly_ema21";
+    return !!t && (t.exit_rule === "weekly_ema21" || t.exit_rule === "daily_ema21");
+  }
+
+  function trendWords(t) {
+    return t.exit_rule === "weekly_ema21" ? { tf: "weekly", Tf: "Weekly", period: "week" } : { tf: "daily", Tf: "Daily", period: "day" };
+  }
+
+  function tradeEma(t) {
+    return t.ema21 != null ? t.ema21 : t.weekly_ema21;
   }
 
   function tradeTargetHtml(t) {
     if (!isTrendTrade(t)) return fmtNum(t.target);
-    const ema = t.weekly_ema21 != null ? `<div class="cell-sub">21 EMA ${esc(fmtNum(t.weekly_ema21))}</div>` : "";
-    return `<span title="No fixed target: exits when a week closes below the weekly 21 EMA">Weekly 21 EMA</span>${ema}`;
+    const w = trendWords(t);
+    const v = tradeEma(t);
+    const ema = v != null ? `<div class="cell-sub">21 EMA ${esc(fmtNum(v))}</div>` : "";
+    return `<span title="No fixed target: exits when a ${w.period} closes below the ${w.tf} 21 EMA">${w.Tf} 21 EMA</span>${ema}`;
   }
 
   function fmtR(v) {
@@ -1170,8 +1180,9 @@
     if (st === "OPEN" && t.below_breakout) {
       html += ` <span class="tag tag-warn" title="Last price is back below the breakout level ${esc(fmtNum(t.breakout_level))}. The trade fails if the session closes there.">Below breakout</span>`;
     }
-    if (st === "OPEN" && t.below_ema) {
-      html += ` <span class="tag tag-warn" title="Last price is below the weekly 21 EMA (${esc(fmtNum(t.weekly_ema21))}). The trade exits if the week closes there.">Below weekly 21 EMA</span>`;
+    if (st === "OPEN" && t.below_ema && isTrendTrade(t)) {
+      const w = trendWords(t);
+      html += ` <span class="tag tag-warn" title="Last price is below the ${w.tf} 21 EMA (${esc(fmtNum(tradeEma(t)))}). The trade exits if the ${w.period} closes there.">Below ${w.tf} 21 EMA</span>`;
     }
     return html;
   }
@@ -1500,7 +1511,7 @@
     const cols = key === "signals"
       ? Array.from(sigKeys)
       : key === "forward"
-      ? ["symbol", "status", "trigger_tf", "timeframes", "trigger_ts", "signal_close", "breakout_level", "stop", "entry_time", "entry_price", "risk_pct", "target", "last_price", "exit_time", "exit_price", "exit_reason", "r_multiple", "pct_return", "mfe_r", "mae_r", "sessions_held", "below_breakout", "exit_rule", "weekly_ema21", "below_ema", "readiness_score", "rvol_ratio", "coil_tag", "sector", "universe"]
+      ? ["symbol", "status", "trigger_tf", "timeframes", "trigger_ts", "signal_close", "breakout_level", "stop", "entry_time", "entry_price", "risk_pct", "target", "last_price", "exit_time", "exit_price", "exit_reason", "r_multiple", "pct_return", "mfe_r", "mae_r", "sessions_held", "below_breakout", "exit_rule", "ema21", "below_ema", "readiness_score", "rvol_ratio", "coil_tag", "sector", "universe"]
       : ["symbol", "universe", "sector", "timeframe", "status_label", "close", "pct_change", "breakout_level", "stop", "target_2r", "target_3r", "risk_pct", "rsi14", "rs_spy_pct", "dist_to_breakout_pct", "coil_width_pct", "coil_dry_vol", "rvol_ratio", "readiness_score", "confluence", "setup"];
     const escapeCsv = (v) => {
       const s = String(Array.isArray(v) ? v.join(";") : (v ?? ""));
@@ -2086,8 +2097,8 @@
     const prevSet = new Set(prev);
     const fresh = Array.from(events.entries()).filter(([k]) => !prevSet.has(k)).map(([, t]) => t);
     if (!fireAlerts || !state.notifyEnabled || !fresh.length || typeof Notification === "undefined" || Notification.permission !== "granted") return;
-    const words = { FAILED: "failed breakout", STOPPED: "stopped out", TARGET: "hit 2R target", EMA_EXIT: "closed the week below the 21 EMA", OPEN: "back below breakout" };
-    const word = (t) => (t.status === "OPEN" && t.below_ema ? "below weekly 21 EMA" : words[t.status] || t.status);
+    const words = { FAILED: "failed breakout", STOPPED: "stopped out", TARGET: "hit 2R target", EMA_EXIT: "closed below the 21 EMA", OPEN: "back below breakout" };
+    const word = (t) => (t.status === "OPEN" && t.below_ema ? `below ${trendWords(t).tf} 21 EMA` : words[t.status] || t.status);
     const body = fresh.slice(0, 4).map((t) => `${t.symbol} ${word(t)} (${fmtNum(t.r_multiple)}R)`).join(", ");
     new Notification(`Tight-Coil: ${fresh.length} trade update(s)`, { body });
   }
