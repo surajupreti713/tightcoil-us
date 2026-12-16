@@ -487,6 +487,14 @@
 "volume": 601,
 "checked": "2026-12-16"
 },
+"FTNT": {
+"rating": "good",
+"weekly": true,
+"expirations_28d": 4,
+"open_interest": 16114,
+"volume": 4084,
+"checked": "2026-12-16"
+},
 "GE": {
 "rating": "good",
 "weekly": true,
@@ -775,6 +783,14 @@
 "volume": 0,
 "checked": "2026-12-16"
 },
+"OC": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 2535,
+"volume": 10,
+"checked": "2026-12-16"
+},
 "OHI": {
 "rating": "monthly",
 "weekly": false,
@@ -957,6 +973,14 @@
 "expirations_28d": 1,
 "open_interest": 391,
 "volume": 0,
+"checked": "2026-12-16"
+},
+"SNPS": {
+"rating": "good",
+"weekly": true,
+"expirations_28d": 4,
+"open_interest": 9829,
+"volume": 734,
 "checked": "2026-12-16"
 },
 "SPOT": {
