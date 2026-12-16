@@ -210,6 +210,20 @@ Also daily, also in `pullback_scan.py` (`scan_base_symbol`):
   142 stocks, about 31% winners, +4.6% and +0.63R per trade (+3.8% before 2024, +5.7% from 2024; about +1.6% per
   trade without the 5 best stocks). Stops are wide, about 7%.
 
+### Weekly options filter
+
+`options_check.py` rates the option chain of every stock that appears on a list, from Nasdaq's public option-chain
+data (one request per stock, cached in `options_quality.json`, refreshed once a day):
+
+- **good:** weekly expirations (3+ expirations in the next 28 days) and at least 1,000 contracts open across the
+  near-the-money strikes of the two nearest expirations;
+- **thin:** weeklies, but less open interest; **monthly:** no weeklies; **none:** no listed options.
+
+The site's **Weekly options** switch (on by default; `?opts=0` turns it off) hides every stock that is not rated
+*good* from the scanner lists and the pullback setups. Stocks not yet rated stay listed. Each listed stock shows a
+small badge with its rating. Trade records are not filtered, so their statistics stay complete. Bid/ask spreads are
+not used, because outside market hours they are stale.
+
 The site logs its breakouts to `site_signals_log.csv`. The local dashboard and `screener.py` write `signals_log.csv`,
 which is git-ignored, so local scans never mix into the site's results.
 

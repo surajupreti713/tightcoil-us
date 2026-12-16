@@ -2451,3 +2451,52 @@ def test_base_pullback_trade_exits_on_a_close_below_the_50_ema():
     assert trade["exit_rule"] == "pullback_ema50" and trade["target"] is None
     assert trade["status"] == "EMA_EXIT" and trade["exit_price"] == 118.0
     assert "50 EMA" in trade["exit_reason"] and trade["sessions_held"] == 3
+
+
+def _chain_rows(expiries, oi_per_strike):
+    rows = []
+    for e in expiries:
+        rows.append({"expirygroup": e.strftime("%B %d, %Y"), "strike": None})
+        for k in (95, 100, 105):
+            rows.append({"expirygroup": "", "strike": f"{k}.00", "c_Openinterest": str(oi_per_strike),
+                         "p_Openinterest": "--", "c_Volume": "10", "p_Volume": "5"})
+    return rows
+
+
+def test_options_chain_rating():
+    import datetime as dt
+    import options_check as oc
+
+    today = dt.date(2026, 12, 16)
+    weekly = [today + dt.timedelta(days=d) for d in (2, 9, 16, 23, 30)]
+    monthly = [dt.date(2026, 12, 18), dt.date(2027, 1, 15)]
+    good = oc.parse_chain(_chain_rows(weekly, 300), today)
+    assert good["rating"] == "good" and good["weekly"] and good["expirations_28d"] == 4
+    assert good["open_interest"] == 1800 and good["volume"] == 90  # two nearest expirations x 3 strikes
+    assert oc.parse_chain(_chain_rows(weekly, 10), today)["rating"] == "thin"
+    assert oc.parse_chain(_chain_rows(monthly, 5000), today)["rating"] == "monthly"
+    assert oc.parse_chain([], today)["rating"] == "none"
+
+
+def test_options_map_is_cached_per_day(tmp_path):
+    import datetime as dt
+    import json
+    import options_check as oc
+
+    calls = []
+
+    def fake(sym, day):
+        calls.append(sym)
+        return None if sym == "ERR" else {"rating": "good" if sym == "AAA" else "monthly", "weekly": sym == "AAA"}
+
+    path = tmp_path / "opts.json"
+    day = dt.date(2026, 12, 16)
+    m = oc.resolve_options_map(["AAA", "bbb", "ERR"], path, day, fetch=fake)
+    assert m["AAA"]["rating"] == "good" and m["BBB"]["rating"] == "monthly" and "ERR" not in m
+    assert json.loads(path.read_text())["AAA"]["checked"] == "2026-12-16"
+    calls.clear()
+    oc.resolve_options_map(["AAA", "BBB", "ERR"], path, day, fetch=fake)
+    assert calls == ["ERR"]  # only the failed one is retried the same day
+    calls.clear()
+    oc.resolve_options_map(["AAA", "BBB"], path, day + dt.timedelta(days=1), fetch=fake, max_lookups=1)
+    assert len(calls) == 1  # refresh is capped per run

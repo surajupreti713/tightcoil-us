@@ -65,6 +65,7 @@ from screener import (
     send_telegram_alert,
 )
 from trade_ledger import update_ledger
+import options_check
 import pullback_scan
 
 log = logging.getLogger("export_site")
@@ -1476,6 +1477,15 @@ def run_export(
                          if isinstance(provider, (YFinanceProvider, AlpacaProvider)) else None)
     earnings_map = _resolve_earnings_map(sorted(chart_targets), cache_dir, provider, now.date(),
                                          calendar=earnings_calendar)
+    # Option-chain quality (weekly expirations + open interest) for every listed stock; offline in tests.
+    options_map: Dict[str, Dict[str, Any]] = {}
+    try:
+        live = isinstance(provider, (YFinanceProvider, AlpacaProvider))
+        options_map = options_check.resolve_options_map(
+            sorted(chart_targets), root / str(cfg.get("options_quality_json", "options_quality.json")), now.date(),
+            fetch=options_check.fetch_chain if live else (lambda sym, day: None))
+    except Exception as exc:
+        log.warning("Options check failed: %s", exc)
     try:
         market_check = _market_check(provider, results_by_tf, grouped_evals, lookback_map)
     except Exception as exc:
@@ -1764,6 +1774,11 @@ def run_export(
         "pullbacks": pullbacks_view,
         "market_check": market_check,
         "earnings_source": "nasdaq" if earnings_calendar is not None else "yfinance",
+        "options": {sym: {k: v.get(k) for k in ("rating", "weekly", "expirations_28d", "open_interest", "volume",
+                                                "checked")} for sym, v in options_map.items()},
+        "options_rules": {"weekly_min_expirations": options_check.WEEKLY_MIN_EXPIRATIONS,
+                          "weekly_window_days": options_check.WEEKLY_WINDOW_DAYS,
+                          "min_open_interest": options_check.MIN_OPEN_INTEREST},
         "last_prices": _last_prices(results_by_tf),
         "rules": build_rules_metadata(cfg),
         "results": tf_summary,

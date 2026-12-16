@@ -20,6 +20,7 @@
     univ: "ALL",
     tightOnly: false,
     dryVolOnly: false,
+    weeklyOptsOnly: true,
     starredOnly: false,
     sectorFilter: "ALL",
     bestSetups: false,
@@ -416,12 +417,41 @@
     return rowUniv === filter;
   }
 
+  // ---- Options filter (summary.options, from options_check.py) ----
+  const OPTION_WORDS = {
+    good: { label: "Wkly opts", cls: "opt-good", text: "Weekly options with an active chain" },
+    thin: { label: "Thin opts", cls: "opt-thin", text: "Weekly options, but little open interest near the price" },
+    monthly: { label: "Monthly opts", cls: "opt-thin", text: "Monthly options only, no weeklies" },
+    none: { label: "No opts", cls: "opt-none", text: "No listed options" },
+  };
+
+  function optionsFor(sym) {
+    const m = (state.summary && state.summary.options) || {};
+    return m[String(sym || "").toUpperCase()] || null;
+  }
+
+  /** True when the stock should be listed under the "Weekly options" switch. Unrated stocks are kept. */
+  function passesOptions(sym) {
+    if (!state.weeklyOptsOnly) return true;
+    const o = optionsFor(sym);
+    return !o || o.rating === "good";
+  }
+
+  function optionsBadgeHtml(sym) {
+    const o = optionsFor(sym);
+    const w = o && OPTION_WORDS[o.rating];
+    if (!w) return "";
+    const detail = `${w.text}. ${o.expirations_28d ?? 0} expirations in the next 4 weeks, ${Number(o.open_interest || 0).toLocaleString()} contracts open near the price (checked ${o.checked || "?"}).`;
+    return `<span class="opt-badge ${w.cls}" title="${esc(detail)}">${esc(w.label)}</span>`;
+  }
+
   function filterRows(rows) {
     const q = state.search.trim().toUpperCase();
     return (rows || []).filter((r) => {
       if (!universeMatch(r.universe, state.univ)) return false;
       if (state.tightOnly && !r.is_tight_coil) return false;
       if (state.dryVolOnly && !r.coil_dry_vol) return false;
+      if (!passesOptions(r.symbol)) return false;
       if (state.starredOnly && !state.starred.has(String(r.symbol).toUpperCase())) return false;
       if (state.sectorFilter !== "ALL" && (r.sector || "Other") !== state.sectorFilter) return false;
       if (q && !String(r.symbol).toUpperCase().includes(q)) return false;
@@ -967,7 +997,7 @@
       render: (r) => {
         const s = esc(r.symbol);
         const on = state.starred.has(String(r.symbol).toUpperCase());
-        return `<span class="sym-cell"><button type="button" class="star-btn${on ? " starred" : ""}" data-star="${s}" aria-pressed="${on ? "true" : "false"}" aria-label="Star ${s}">${on ? "&#9733;" : "&#9734;"}</button><strong>${s}</strong>${earningsBadge(r)}</span>`;
+        return `<span class="sym-cell"><button type="button" class="star-btn${on ? " starred" : ""}" data-star="${s}" aria-pressed="${on ? "true" : "false"}" aria-label="Star ${s}">${on ? "&#9733;" : "&#9734;"}</button><strong>${s}</strong>${earningsBadge(r)}${optionsBadgeHtml(s)}</span>`;
       },
       sort: str("symbol"),
     };
@@ -2166,7 +2196,7 @@
     const st = tv.stats || {};
     const q = state.search.trim().toUpperCase();
     const matchQ = (r) => !q || String(r.symbol).toUpperCase().includes(q);
-    const setups = o.setups.filter((r) => !r.below_stop && matchQ(r)).map((r) => Object.assign({ timeframe: "1d" }, r));
+    const setups = o.setups.filter((r) => !r.below_stop && matchQ(r) && passesOptions(r.symbol)).map((r) => Object.assign({ timeframe: "1d" }, r));
     const trades = items.filter(matchQ).map((t) => Object.assign({}, t, { timeframe: "1d", _buy_src: o.src, last_or_exit: t.exit_price ?? t.last_price }));
     const triggered = setups.filter((r) => r.status === "TRIGGERED").length;
     const inZone = setups.filter((r) => r.status === "IN_ZONE").length;
@@ -2200,7 +2230,7 @@
     const statusRank = { TRIGGERED: 0, IN_ZONE: 1, WATCH: 2 };
     const adrHtml = (r) => (r.adr_pct != null ? `${esc(fmtNum(r.adr_pct, 1))}%` : '<span class="muted-dash">&ndash;</span>');
     const exitHtml = (r) => (o.exitText ? `<span class="muted">${esc(o.exitText)}</span>` : fmtNum(r.target_2r));
-    const symHtml = (r) => `<span class="sym-cell"><strong>${esc(r.symbol)}</strong>${earningsBadgeHtml(earningsFor(r.symbol))}</span><div class="cell-sub">${esc(r.sector || "")}</div>`;
+    const symHtml = (r) => `<span class="sym-cell"><strong>${esc(r.symbol)}</strong>${earningsBadgeHtml(earningsFor(r.symbol))}${optionsBadgeHtml(r.symbol)}</span><div class="cell-sub">${esc(r.sector || "")}</div>`;
     const buyAt = (r) => (r.status === "TRIGGERED" ? `${fmtNum(r.entry)}<div class="cell-sub">${esc(o.levelLabel)} ${esc(fmtNum(r.buy_level))}</div>` : `${fmtNum(r.buy_level)}<div class="cell-sub">${esc(o.levelLabel)}</div>`);
     renderTable(
       `${o.prefix}SetupsTable`,
@@ -3038,6 +3068,10 @@
       state.dryVolOnly = e.target.checked;
       renderTables();
     });
+    document.getElementById("weeklyOptsToggle")?.addEventListener("change", (e) => {
+      state.weeklyOptsOnly = e.target.checked;
+      renderTables();
+    });
     document.getElementById("starredOnlyToggle")?.addEventListener("change", (e) => {
       state.starredOnly = e.target.checked;
       renderTables();
@@ -3198,6 +3232,7 @@
       if (state.sectorFilter && state.sectorFilter !== "ALL") p.set("sec", state.sectorFilter);
       if (state.tightOnly) p.set("tight", "1");
       if (state.dryVolOnly) p.set("dry", "1");
+      if (!state.weeklyOptsOnly) p.set("opts", "0");
       if (state.starredOnly) p.set("star", "1");
       if (state.bestSetups) p.set("best", "1");
       if (state.selectedSymbol) p.set("sym", state.selectedSymbol);
@@ -3231,6 +3266,11 @@
         state.tightOnly = true;
         const el = document.getElementById("tightOnlyToggle");
         if (el) el.checked = true;
+      }
+      if (p.get("opts") === "0") {
+        state.weeklyOptsOnly = false;
+        const el = document.getElementById("weeklyOptsToggle");
+        if (el) el.checked = false;
       }
       if (p.get("dry") === "1") {
         state.dryVolOnly = true;

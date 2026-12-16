@@ -2570,3 +2570,19 @@ th.sortable:hover {
 
 /* Volume pullbacks view */
 .pb-note { margin-top: 12px; font-size: 12px; }
+
+/* Options rating badge (options_check.py) */
+.opt-badge {
+  margin-left: 4px;
+  padding: 1px 5px;
+  border: 1.5px solid var(--edge);
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #111111;
+  white-space: nowrap;
+}
+.opt-badge.opt-good { background: var(--cyan); }
+.opt-badge.opt-thin { background: var(--yellow); }
+.opt-badge.opt-none { background: transparent; color: var(--muted, inherit); }

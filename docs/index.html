@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261216us3" />
+  <link rel="stylesheet" href="style.css?v=20261216us4" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -253,6 +253,10 @@
                     <label class="toggle-chip" for="dryVolOnlyToggle">
                       <input type="checkbox" id="dryVolOnlyToggle" />
                       <span>DryVol</span>
+                    </label>
+                    <label class="toggle-chip" for="weeklyOptsToggle" title="Only stocks with weekly option expirations and an active chain (open interest near the price). Checked daily from Nasdaq; stocks not yet checked stay listed.">
+                      <input type="checkbox" id="weeklyOptsToggle" checked />
+                      <span>Weekly options</span>
                     </label>
                     <label class="toggle-chip" for="starredOnlyToggle">
                       <input type="checkbox" id="starredOnlyToggle" />
@@ -845,6 +849,6 @@
     <div id="drawerBody" class="drawer-body"></div>
   </aside>
 
-  <script src="app.js?v=20261216us3"></script>
+  <script src="app.js?v=20261216us4"></script>
 </body>
 </html>
