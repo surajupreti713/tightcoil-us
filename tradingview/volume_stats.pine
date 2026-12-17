@@ -26,7 +26,10 @@ pos       = input.string("Top right", "Box position", options = ["Top left", "To
 txtSizeIn = input.string("Small", "Box text size", options = ["Tiny", "Small", "Normal"])
 upCol     = input.color(#26a69a, "Up color")
 dnCol     = input.color(#ef5350, "Down color")
-volCol    = input.color(#2962ff, "Volume bars")
+colorBy   = input.string("Close vs open", "Color volume bars by", options = ["Close vs open", "Close vs prior close"],
+     tooltip = "Close vs open: green when the candle is green.\nClose vs prior close: green when the stock closed up on the day.")
+volUpCol  = input.color(#26a69a, "Volume bar up color")
+volDnCol  = input.color(#ef5350, "Volume bar down color")
 
 // ---------- Intraday volume by time of day ----------
 type DayVol
@@ -105,6 +108,8 @@ drange = switch rngMode
 flag = showFlag and rvol >= rvolHi and drange >= rngHi
 
 // ---------- Volume pane ----------
+isUp   = colorBy == "Close vs open" ? close >= open : close >= close[1]
+volCol = isUp ? volUpCol : volDnCol
 plot(isLive ? proj : na, "Projected volume", color = color.new(volCol, 75), style = plot.style_columns)
 plot(volume, "Volume", color = volCol, style = plot.style_columns)
 plot(avgVol, "Average volume", color = chart.fg_color, linewidth = 1)
@@ -132,6 +137,10 @@ txtSize = switch txtSizeIn
     "Normal" => size.normal
     => size.small
 
+fmtVol(x) =>
+    na(x) ? "–" : x >= 1e9 ? str.tostring(x / 1e9, "#.##") + "B" : x >= 1e6 ? str.tostring(x / 1e6, "#.##") + "M" :
+     x >= 1e3 ? str.tostring(x / 1e3, "#.#") + "K" : str.tostring(x, "#")
+
 signed(x, suffix) => na(x) ? "–" : (x >= 0 ? "+" : "") + str.tostring(x, "#,##0.0") + suffix
 
 var table infoBox = table.new(posVal, 3, 2, bgcolor = chart.bg_color, frame_color = color.new(chart.fg_color, 80),
@@ -140,9 +149,9 @@ var table infoBox = table.new(posVal, 3, 2, bgcolor = chart.bg_color, frame_colo
 if barstate.islast
     fg = chart.fg_color
     projLabel = not isLive ? "Final: " : usedTod ? "Proj: " : "Proj (linear): "
-    table.cell(infoBox, 0, 0, "Vol: " + str.tostring(volume, format.volume), text_color = fg, text_size = txtSize)
-    table.cell(infoBox, 1, 0, "Avg $: " + str.tostring(avgDollar, format.volume), text_color = fg, text_size = txtSize)
-    table.cell(infoBox, 2, 0, projLabel + str.tostring(proj, format.volume),
+    table.cell(infoBox, 0, 0, "Vol: " + fmtVol(volume), text_color = fg, text_size = txtSize)
+    table.cell(infoBox, 1, 0, "Avg $: " + fmtVol(avgDollar), text_color = fg, text_size = txtSize)
+    table.cell(infoBox, 2, 0, projLabel + fmtVol(proj),
          text_color = proj >= avgVol ? upCol : fg, text_size = txtSize)
     table.cell(infoBox, 0, 1, "RVOL: " + (na(rvol) ? "–" : str.tostring(rvol, "0.00") + "x"),
          text_color = rvol >= 1 ? upCol : dnCol, text_size = txtSize)
