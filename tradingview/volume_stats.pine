@@ -1,0 +1,150 @@
+//@version=6
+// Volume stats box in the style of Deepvue's volume panel: Vol, Avg $, Proj / RVOL, CBody, DRange.
+// Built for a daily chart. The box shows the latest bar; hover any bar to see its values in the status line.
+//
+// Definitions (matched against Deepvue's numbers for XNCR on 2026-12-17):
+//   RVOL   time-of-day relative volume: today's volume so far / the average volume by the same time of day over the
+//          last 20 sessions (from intraday bars). A finished day: its volume / the 20-day average volume.
+//   Proj   RVOL x the 20-day average daily volume.
+//   Avg $  50-day average of volume x close.
+//   CBody  (close - open) / (high - low): the candle body as a % of the day's range, + for green, - for red.
+//   DRange today's high-low range vs the previous day's range (+ = wider, "range expansion").
+indicator("Volume Stats: RVOL · CBody · DRange", shorttitle = "Vol Stats", overlay = false, format = format.volume)
+
+// ---------- Inputs ----------
+avgLen    = input.int(20, "RVOL: average volume length (days)", minval = 1)
+rvolMode  = input.string("Time of day", "RVOL / projection method", options = ["Time of day", "Linear"],
+     tooltip = "Time of day: compares today's volume so far with past days' volume by the same time (like Deepvue). It needs intraday data; if there is none, it falls back to Linear.\nLinear: assumes volume comes in evenly through the day, which overstates mornings and understates afternoons.")
+ltfIn     = input.timeframe("5", "Intraday bars for time of day")
+dollarLen = input.int(50, "Avg $: length (days)", minval = 1)
+rngMode   = input.string("vs prior day's range", "DRange measures", options = ["vs prior day's range", "vs average range", "% of prior close"])
+rngLen    = input.int(20, "Average range length (for 'vs average range')", minval = 1)
+showFlag  = input.bool(true, "Flag RVOL + range expansion on the price chart")
+rvolHi    = input.float(1.5, "Flag: RVOL at least", step = 0.1)
+rngHi     = input.float(15.0, "Flag: DRange at least (%)", step = 1.0)
+pos       = input.string("Top right", "Box position", options = ["Top left", "Top right", "Bottom left", "Bottom right"])
+txtSizeIn = input.string("Small", "Box text size", options = ["Tiny", "Small", "Normal"])
+upCol     = input.color(#26a69a, "Up color")
+dnCol     = input.color(#ef5350, "Down color")
+volCol    = input.color(#2962ff, "Volume bars")
+
+// ---------- Intraday volume by time of day ----------
+type DayVol
+    array<int>   off   // ms from the session open to each intraday bar's open
+    array<float> vol
+
+buildDay(array<float> v, array<int> t, int t0, int t1) =>
+    DayVol d = DayVol.new(array.new<int>(), array.new<float>())
+    if not na(v) and not na(t)
+        n = v.size()
+        if n > 0
+            for i = 0 to n - 1
+                tt = t.get(i)
+                if tt >= t0 and tt < t1   // regular session only
+                    d.off.push(tt - t0)
+                    d.vol.push(v.get(i))
+    d
+
+cumTo(DayVol d, int cut) =>
+    float s = 0.0
+    n = d.off.size()
+    if n > 0
+        for i = 0 to n - 1
+            if d.off.get(i) <= cut
+                s += d.vol.get(i)
+    s
+
+[ltfV, ltfT] = request.security_lower_tf(syminfo.tickerid, ltfIn, [volume, time], ignore_invalid_timeframe = true)
+
+// ---------- Calculations ----------
+barMs  = time_close - time
+frac   = barMs > 0 ? (timenow - time) / barMs : 1.0
+isLive = barstate.islast and frac < 1.0               // the current bar is still forming
+
+avgVol    = ta.sma(volume, avgLen)[1]                  // excludes the current bar
+avgDollar = ta.sma(volume * close, dollarLen)[1]
+
+var array<DayVol> hist = array.new<DayVol>()           // the last avgLen finished days with intraday data
+today = buildDay(ltfV, ltfT, time, time_close)
+
+float rvol = avgVol > 0 ? volume / avgVol : na
+float proj = volume
+bool  usedTod = false
+if isLive
+    float todRvol = na
+    if rvolMode == "Time of day" and today.off.size() > 0 and hist.size() >= math.min(5, avgLen)
+        cut = today.off.last()
+        float pastSum = 0.0
+        int cnt = 0
+        for d in hist
+            pastSum += cumTo(d, cut)
+            cnt += 1
+        avgCum = cnt > 0 ? pastSum / cnt : 0.0
+        todRvol := avgCum > 0 ? cumTo(today, cut) / avgCum : na
+    if not na(todRvol)
+        rvol := todRvol
+        proj := todRvol * avgVol
+        usedTod := true
+    else
+        proj := volume / math.max(frac, 0.05)
+        rvol := avgVol > 0 ? proj / avgVol : na
+
+if not isLive and today.off.size() > 0
+    hist.push(today)
+    if hist.size() > avgLen
+        hist.shift()
+
+cbody = high > low ? (close - open) / (high - low) * 100 : 0.0
+rng   = high - low
+avgRng = ta.sma(rng, rngLen)[1]
+drange = switch rngMode
+    "vs prior day's range" => rng[1] > 0 ? (rng / rng[1] - 1) * 100 : na
+    "vs average range"     => avgRng > 0 ? (rng / avgRng - 1) * 100 : na
+    => close[1] > 0 ? rng / close[1] * 100 : na
+
+flag = showFlag and rvol >= rvolHi and drange >= rngHi
+
+// ---------- Volume pane ----------
+plot(isLive ? proj : na, "Projected volume", color = color.new(volCol, 75), style = plot.style_columns)
+plot(volume, "Volume", color = volCol, style = plot.style_columns)
+plot(avgVol, "Average volume", color = chart.fg_color, linewidth = 1)
+
+// Hover values (status line + data window only, so they don't squash the volume scale)
+hover = display.status_line + display.data_window
+plot(rvol, "RVOL", color = rvol >= 1 ? upCol : dnCol, display = hover, format = format.price, precision = 2)
+plot(cbody, "CBody %", color = cbody >= 0 ? upCol : dnCol, display = hover, format = format.price, precision = 1)
+plot(drange, "DRange %", color = drange >= 0 ? upCol : dnCol, display = hover, format = format.price, precision = 1)
+plot(avgDollar, "Avg $ volume", color = chart.fg_color, display = hover)
+
+// Flag on the price chart
+plotshape(flag, "RVOL + range expansion", shape.triangleup, location.belowbar, upCol, size = size.tiny,
+     text = "RVOL\nRange", textcolor = upCol, force_overlay = true)
+alertcondition(flag, "RVOL + range expansion", "{{ticker}}: RVOL and range expansion")
+
+// ---------- Info box ----------
+posVal = switch pos
+    "Top left"     => position.top_left
+    "Bottom left"  => position.bottom_left
+    "Bottom right" => position.bottom_right
+    => position.top_right
+txtSize = switch txtSizeIn
+    "Tiny"   => size.tiny
+    "Normal" => size.normal
+    => size.small
+
+signed(x, suffix) => na(x) ? "–" : (x >= 0 ? "+" : "") + str.tostring(x, "#,##0.0") + suffix
+
+var table infoBox = table.new(posVal, 3, 2, bgcolor = chart.bg_color, frame_color = color.new(chart.fg_color, 80),
+     frame_width = 1, border_color = color.new(chart.fg_color, 85), border_width = 1)
+
+if barstate.islast
+    fg = chart.fg_color
+    projLabel = not isLive ? "Final: " : usedTod ? "Proj: " : "Proj (linear): "
+    table.cell(infoBox, 0, 0, "Vol: " + str.tostring(volume, format.volume), text_color = fg, text_size = txtSize)
+    table.cell(infoBox, 1, 0, "Avg $: " + str.tostring(avgDollar, format.volume), text_color = fg, text_size = txtSize)
+    table.cell(infoBox, 2, 0, projLabel + str.tostring(proj, format.volume),
+         text_color = proj >= avgVol ? upCol : fg, text_size = txtSize)
+    table.cell(infoBox, 0, 1, "RVOL: " + (na(rvol) ? "–" : str.tostring(rvol, "0.00") + "x"),
+         text_color = rvol >= 1 ? upCol : dnCol, text_size = txtSize)
+    table.cell(infoBox, 1, 1, "CBody: " + signed(cbody, "%"), text_color = cbody >= 0 ? upCol : dnCol, text_size = txtSize)
+    table.cell(infoBox, 2, 1, "DRange: " + signed(drange, "%"), text_color = drange >= 0 ? upCol : dnCol, text_size = txtSize)
