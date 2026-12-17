@@ -2711,6 +2711,14 @@
 "volume": 0,
 "checked": "2026-12-16"
 },
+"SN": {
+"rating": "monthly",
+"weekly": false,
+"expirations_28d": 1,
+"open_interest": 14440,
+"volume": 1162,
+"checked": "2026-12-16"
+},
 "SNDA": {
 "rating": "monthly",
 "weekly": false,
