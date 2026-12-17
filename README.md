@@ -182,25 +182,25 @@ Every breakout the site reports becomes a tracked trade in `trades_ledger.json` 
 
 ### Volume pullbacks (Pullbacks tab)
 
-A second, daily setup, scanned over every stock with daily data (`pullback_scan.py`):
+A daily setup, scanned over every stock with daily data (`pullback_scan.scan_symbol`). These are the v2 rules from
+the Dec 2026 research (three research tracks: event quality, the pullback, exits):
 
-- **Event day:** volume at least 2x its 50-day average, the stock up 4% or more, a close in the upper half of the
-  day's range (often earnings or news), and a close above the 9 and 21 EMAs. The last rule keeps out bounces inside
-  a downtrend that never got back above the EMA (backtest: same 44% win rate, +0.73% and +0.05R per trade versus
-  +0.93% and +0.03R without it).
-- **Gap-ups:** when the event-day low is still above the 9 EMA at the touch (a big gap, such as ABNB on 6 Nov 2026),
-  the stop is 1.5x ATR(14) below the buy instead, and trading below the event low does not cancel the setup
-  (backtest: 399 such trades, 40% winners, +0.53% per trade; a stop under the pre-gap day's low made +0.22%).
-- **Setup:** for the next 20 sessions, wait for the first pullback to the daily 9 EMA (yesterday's value, so the level
-  is known before the open), as long as the event-day low holds. *Watching* rows show the buy level, the stop and the
-  sessions left; *Triggered* rows stay listed for 3 sessions after the touch.
-- **Trade:** bought at the 9 EMA when price trades down to it (or at the open if it opens below), stop just under the
-  event-day low, 2R target, out after 20 sessions. No failed-breakout exit. On the buy bar only a close at or above
-  the target counts, since the high may have come before the dip.
-- Triggered setups become trades in their own ledger, `pullbacks_ledger.json`, shown under *Pullback trades*, with
-  their own win rate and total R. *I bought* records one in My Positions.
-- Backtest (`scripts/backtest_pullbacks.py`, S&P 500 + Nasdaq-100, 2018-2026, 2R exit): about 44% winners and
-  +0.9% per trade, versus about +0.2% for random entries in uptrending stocks; stronger from 2024 on.
+- **Event day:** volume at least 2x its 50-day average, the stock **up 8% or more** (4-6% events barely made money),
+  a close in the upper half of the day's range and above the 9 and 21 EMAs.
+- **Pullback:** for the next 20 sessions, wait for the first pullback to the daily 9 EMA (yesterday's value). The
+  pullback must **hold the event day's midpoint** (any low below it before the touch cancels the setup), and its
+  **down days must trade on lighter volume than its up days** (checked at the touch; *Watching* rows show the
+  current ratio). Plain "drying volume" (low pullback volume versus average) did not help in the backtest.
+- **Trade:** bought at the 9 EMA when price trades down to it (or at the open if it opens below), stop **2x ATR**
+  below the buy, **half sold at +1R** (on the buy bar only a close at or above it counts), the rest exits on a daily
+  close below the 21 EMA (only once half is sold), the stop, or after 60 sessions (exit rule `pullback_half21`).
+  A trade's R and % count both halves.
+- Triggered setups become trades in `pullbacks_ledger.json`. Trades under the earlier rules (4%+ events, event-low
+  stop, 2R target) are kept in `archive/pullbacks_ledger_v1.json`.
+- **Backtest** (S&P 500 + Nasdaq-100, 2018-2026): 560 trades, 61% winners (60% before 2024, 62% from 2024), +3.2%
+  average and median per trade, profit factor 2.0, +1.8% without the 5 best stocks; +0.15% per day held versus
+  +0.065% for holding these stocks at random. The earlier rule: 44% winners, +0.7%, +0.067% per day (no edge).
+  A 3x ATR stop with half sold at +0.5R reached 74% winners and +2.9%, with a stop about 11% wide.
 
 ### Base pullbacks (Pullbacks tab, second section)
 

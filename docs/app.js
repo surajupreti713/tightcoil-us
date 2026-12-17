@@ -1179,7 +1179,7 @@
   };
 
   // 1D / 1W trades exit on a daily / weekly close below that timeframe's 21 EMA instead of at a 2R target.
-  const TREND_EXIT_RULES = { weekly_ema21: 21, daily_ema21: 21, pullback_ema50: 50 };
+  const TREND_EXIT_RULES = { weekly_ema21: 21, daily_ema21: 21, pullback_ema50: 50, pullback_half21: 21 };
 
   function isTrendTrade(t) {
     return !!t && t.exit_rule in TREND_EXIT_RULES;
@@ -2166,12 +2166,17 @@
       tradesView: pb.trades || {},
       src: "pullbacks",
       levelLabel: "9 EMA",
+      halfAt1R: true,
+      exitText: "Half at +1R, rest close < 21 EMA",
       contextLabel: "Event",
-      contextHtml: (r) => `${esc(fmtDay(r.event_date))}<div class="cell-sub">+${esc(fmtNum(r.event_gain_pct, 1))}% on ${esc(fmtNum(r.event_vol_x, 1))}x vol${r.uptrend ? " · uptrend" : ""}</div>`,
+      contextHtml: (r) => `${esc(fmtDay(r.event_date))}<div class="cell-sub">+${esc(fmtNum(r.event_gain_pct, 1))}% on ${esc(fmtNum(r.event_vol_x, 1))}x vol · mid ${esc(fmtNum(r.event_mid))}</div>`
+        + (r.status === "TRIGGERED" ? "" : r.acc_ok
+          ? `<div class="cell-sub pos" title="Down days in the pullback are on lighter volume than up days">Down-day vol lighter${r.down_up_vol != null ? ` (${esc(fmtNum(r.down_up_vol, 2))}x)` : ""}</div>`
+          : `<div class="cell-sub neg" title="Down days are on heavier volume than up days: a touch now would not trigger">Down-day vol heavier${r.down_up_vol != null ? ` (${esc(fmtNum(r.down_up_vol, 2))}x)` : ""}</div>`),
       contextShort: (r) => `${esc(fmtDay(r.event_date))} +${esc(fmtNum(r.event_gain_pct, 1))}%`,
       contextSort: (r) => String(r.event_date ?? ""),
       emptyTitle: "No volume pullback setups right now",
-      emptyHint: "Setups appear after a 2x volume up day of 4% or more, until price touches the 9 EMA or 20 sessions pass.",
+      emptyHint: "Setups appear after a 2x volume up day of 8% or more, until price touches the 9 EMA, loses the event-day midpoint, or 20 sessions pass.",
     });
     const t2 = renderPullbackSection({
       prefix: "basePullback",

@@ -48,7 +48,10 @@ EXIT_RULES = {"1h": "breakout", "1d": "daily_ema21", "1w": "weekly_ema21"}
 #: Trend rule -> (bar timeframe the EMA is computed on, words used in exit reasons, EMA span).
 #: "pullback_ema50" is the base-pullback exit: a daily close below the 50 EMA (plus the intraday ATR stop).
 TREND_RULES = {"daily_ema21": ("1d", "Day", "daily", 21), "weekly_ema21": ("1w", "Week", "weekly", 21),
-               "pullback_ema50": ("1d", "Day", "daily", 50)}
+               "pullback_ema50": ("1d", "Day", "daily", 50),
+               # Volume pullbacks (v2): half off at +1R, then the rest exits on a daily close below the 21 EMA.
+               "pullback_half21": ("1d", "Day", "daily", 21)}
+HALF21_MAX_SESSIONS = 60
 ACTIVE = ("PENDING", "OPEN")
 CLOSED = ("TARGET", "STOPPED", "FAILED", "EXPIRED", "EMA_EXIT")
 TERMINAL = CLOSED + ("SKIPPED",)
@@ -253,11 +256,11 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     # Pullback trades (pullback_scan.py) buy intraday at the EMA touch, with no failed-breakout exit. Volume-event
     # pullbacks take a 2R target; base pullbacks ride until a daily close below the 50 EMA.
     kind = trade.get("setup_kind")
-    rule = ("pullback_2r" if kind == "VOLEV" else "pullback_ema50" if kind in ("BASE", "BASE2", "CUP")
+    rule = ("pullback_half21" if kind == "VOLEV" else "pullback_ema50" if kind in ("BASE", "BASE2", "CUP")
             else EXIT_RULES.get(str(trade.get("trigger_tf", "")).lower(), "breakout"))
     trend = rule in TREND_RULES
     if trend:
-        max_sessions = TREND_MAX_SESSIONS
+        max_sessions = HALF21_MAX_SESSIONS if rule == "pullback_half21" else TREND_MAX_SESSIONS
         ema_tf, period_word, tf_word, span = TREND_RULES[rule]
         ema_key = "ema21" if span == 21 else f"ema{span}"
         if trend_bars is None and ema_tf == "1w":
@@ -279,7 +282,8 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     intraday_entry = False
     # Base pullback v2 buys at the trigger day's close (its trigger_close_et) and sells half at +1R.
     close_entry = kind == "BASE2"
-    half_at_1r = kind == "BASE2"
+    half_at_1r = kind in ("BASE2", "VOLEV")
+    ema_after_half = rule == "pullback_half21"  # the 21 EMA exit only applies once half is sold
     if close_entry and df.empty and float(trade["signal_close"]) > stop:
         entry = float(trade["signal_close"])
         risk = entry - stop
@@ -353,7 +357,8 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
             hi_max = max(hi_max, exit_px)
             lo_min = min(lo_min, lo)
             break
-        if half_at_1r and part_px is None and hi >= entry + risk:
+        part_hit = (cl if (intraday_entry and i == 0) else hi) >= entry + risk
+        if half_at_1r and part_px is None and part_hit:
             part_px, part_ts = (max(entry + risk, op) if after_entry else entry + risk), ts
         hi_max = max(hi_max, hi)
         lo_min = min(lo_min, lo)
@@ -363,7 +368,7 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
                 ema = _ema_at(trend_bars, d, cl, ema_tf, span)
                 if ema is not None:
                     trade[ema_key] = round(ema, 2)
-                    if cl < ema:
+                    if cl < ema and not (ema_after_half and part_px is None):
                         status, exit_px, exit_ts, reason = ("EMA_EXIT", cl, ts,
                                                             f"{period_word} closed below {tf_word} {span} EMA")
                         break
@@ -403,7 +408,8 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
                     if status == "OPEN" else None)
         if live_ema is not None:
             trade[ema_key] = round(live_ema, 2)
-        trade["below_ema"] = bool(live_ema is not None and last_px < live_ema)
+        trade["below_ema"] = bool(live_ema is not None and last_px < live_ema
+                                  and not (ema_after_half and part_px is None))
         trade["below_breakout"] = False
     else:
         trade["below_breakout"] = bool(rule == "breakout" and status == "OPEN" and last_px < brk)

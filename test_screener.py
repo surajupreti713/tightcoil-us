@@ -2269,8 +2269,11 @@ def test_trade_ledger_daily_trades_exit_on_daily_close_below_21ema():
 
 # ---- Volume-event pullbacks ----
 
-def _pullback_daily(touch=True, break_low=False):
-    """~100 rising days, a 2x-volume +5% event day, three quiet days, then (optionally) a dip to the 9 EMA."""
+def _pullback_daily(touch=True, break_low=False, heavy_down=False, lose_mid=False):
+    """~100 rising days, a 3x-volume +10% event day, three quiet days, then (optionally) a dip to the 9 EMA.
+
+    ``heavy_down``: the quiet days are down days on more volume than the up day; ``lose_mid``: a quiet day trades
+    below the event day's midpoint."""
     import numpy as np
     import pandas as pd
 
@@ -2278,10 +2281,14 @@ def _pullback_daily(touch=True, break_low=False):
     close = list(np.linspace(100, 120, 100))
     rows = [dict(open=c - 0.2, high=c + 0.3, low=c - 0.3, close=c, volume=1000.0) for c in close]
     prev = close[-1]
-    ev_close = prev * 1.05
+    ev_close = prev * 1.10
     rows.append(dict(open=prev, high=ev_close, low=prev * 0.998, close=ev_close, volume=3000.0))
-    for _ in range(3):
-        rows.append(dict(open=ev_close, high=ev_close + 0.5, low=ev_close - 0.3, close=ev_close, volume=1200.0))
+    mid = (ev_close + prev * 0.998) / 2
+    for k in range(3):
+        cl = ev_close - (0.4 * k if heavy_down else 0.0)
+        vol = 2500.0 if (heavy_down and k > 0) else 1200.0
+        low = mid - 0.5 if (lose_mid and k == 1) else cl - 0.3
+        rows.append(dict(open=cl + 0.2, high=cl + 0.5, low=low, close=cl, volume=vol))
     extra = pd.bdate_range(idx[-1].tz_localize(None) + pd.Timedelta(days=1), periods=5 if touch else 4)
     dates = list(idx) + list(extra.tz_localize("America/New_York"))
     df = pd.DataFrame(rows, index=pd.DatetimeIndex(dates[:len(rows)]))
@@ -2298,25 +2305,39 @@ def test_pullback_scan_watch_then_trigger():
     import datetime as dt
     import pullback_scan as ps
 
+    def at(df):
+        return dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
+
     watch_df = _pullback_daily(touch=False)
-    now = dt.datetime.combine(watch_df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
-    w = ps.scan_symbol(watch_df, "ABC", now)
-    assert w["status"] == "WATCH" and w["event_vol_x"] >= 2.0 and w["event_gain_pct"] >= 4.0
-    assert w["stop"] == round(w["event_low"] * ps.STOP_BUFFER, 2) and w["buy_level"] > w["stop"]
-    assert w["sessions_left"] == ps.EVENT_WINDOW - 3
+    w = ps.scan_symbol(watch_df, "ABC", at(watch_df))
+    assert w["status"] == "WATCH" and w["event_vol_x"] >= 2.0 and w["event_gain_pct"] >= 8.0 and w["acc_ok"]
+    assert w["buy_level"] > w["stop"] and w["stop_kind"] == "atr2" and w["sessions_left"] == ps.EVENT_WINDOW - 3
+    assert abs(w["target_1r"] - (w["buy_level"] + (w["buy_level"] - w["stop"]))) <= 0.02
+    assert w["event_low"] < w["event_mid"] < watch_df["high"].iloc[100]
 
     trig_df = _pullback_daily(touch=True)
-    now = dt.datetime.combine(trig_df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
-    t = ps.scan_symbol(trig_df, "ABC", now)
+    t = ps.scan_symbol(trig_df, "ABC", at(trig_df))
     assert t["status"] == "TRIGGERED" and t["trigger_date"] == str(trig_df.index[-1].date())
-    assert t["entry"] == t["buy_level"] and t["target_2r"] == round(t["entry"] + 2 * (t["entry"] - t["stop"]), 2)
+    assert t["entry"] == t["buy_level"] and abs(t["target_1r"] - (2 * t["entry"] - t["stop"])) <= 0.02
+    # The touch day itself may fall through the midpoint and the event low (bought at the EMA, then managed).
+    assert ps.scan_symbol(_pullback_daily(touch=True, break_low=True), "ABC", at(trig_df))["status"] == "TRIGGERED"
 
-    # A day that falls through the 9 EMA and the event low still triggers (bought at the EMA, then stopped).
-    broken = _pullback_daily(touch=True, break_low=True)
-    assert ps.scan_symbol(broken, "ABC", now)["status"] == "TRIGGERED"
+    # A pullback that loses the event day's midpoint before the touch is cancelled.
+    assert ps.scan_symbol(_pullback_daily(touch=False, lose_mid=True), "ABC", at(watch_df)) is None
+    # Down days on heavier volume than up days: shown while watching, but the touch does not trigger.
+    heavy = _pullback_daily(touch=False, heavy_down=True)
+    assert ps.scan_symbol(heavy, "ABC", at(heavy))["acc_ok"] is False
+    heavy_t = _pullback_daily(touch=True, heavy_down=True)
+    assert ps.scan_symbol(heavy_t, "ABC", at(heavy_t)) is None
+
+    # A +5% event is too small now; no event at all is nothing.
+    small = watch_df.copy()
+    small.iloc[100, small.columns.get_loc("close")] = small["close"].iloc[99] * 1.05
+    small.iloc[100, small.columns.get_loc("high")] = small["close"].iloc[99] * 1.05
+    assert ps.scan_symbol(small, "ABC", at(small)) is None
     no_event = watch_df.copy()
     no_event["volume"] = 1000.0
-    assert ps.scan_symbol(no_event, "ABC", now) is None
+    assert ps.scan_symbol(no_event, "ABC", at(no_event)) is None
 
 
 def test_pullback_ledger_buys_at_the_9ema_touch(tmp_path):
@@ -2324,11 +2345,13 @@ def test_pullback_ledger_buys_at_the_9ema_touch(tmp_path):
     import pullback_scan as ps
 
     setup = {"symbol": "ABC", "status": "TRIGGERED", "trigger_date": "2026-12-08", "sessions_since_trigger": 0,
-             "entry": 123.0, "buy_level": 123.0, "stop": 118.0, "risk_pct": 4.07, "event_date": "2026-12-03",
-             "event_gain_pct": 5.0, "event_vol_x": 3.0, "event_low": 118.6, "uptrend": True}
+             "entry": 123.0, "buy_level": 123.0, "stop": 115.0, "risk_pct": 6.5, "event_date": "2026-12-03",
+             "event_gain_pct": 10.0, "event_vol_x": 3.0, "event_low": 112.0, "event_mid": 118.0, "uptrend": True,
+             "stop_kind": "atr2", "down_up_vol": 0.7}
     bars = _ledger_bars({
         "2026-12-08": [(125.0, 133.5, 124.5, 125.0), (125.0, 125.2, 122.9, 123.5)] + [(123.5, 124.5, 123.2, 124.0)] * 5,
-        "2026-12-09": [(124.0, 126.0, 123.8, 125.5)] * 3 + [(125.5, 133.5, 125.0, 133.2)] + [(133.2, 133.4, 133.0, 133.1)] * 3,
+        "2026-12-09": [(124.0, 126.0, 123.8, 125.5)] * 3 + [(125.5, 131.5, 125.0, 131.2)] + [(131.2, 131.4, 130.0, 130.5)] * 3,
+        "2026-12-10": [(129.0, 129.0, 114.0, 114.5)],
     })
 
     class _Prov:
@@ -2336,13 +2359,14 @@ def test_pullback_ledger_buys_at_the_9ema_touch(tmp_path):
             return bars
 
     view = ps.update_pullback_ledger(tmp_path / "pb.json", [setup], _Prov(), {"1h": 180},
-                                     dt.datetime(2026, 12, 9, 17, 0, tzinfo=ET))
+                                     dt.datetime(2026, 12, 10, 17, 0, tzinfo=ET))
     t = view["items"][0]
     # Bought at 123.00 on the 10:30 bar (the 09:30 bar's high of 133.5 came before the touch and is ignored).
     assert t["entry_price"] == 123.0 and t["entry_time"].startswith("2026-12-08T10:30")
-    assert t["target"] == 133.0 and t["status"] == "TARGET" and t["r_multiple"] == 2.0
-    assert t["exit_rule"] == "pullback_2r" and t["setup_kind"] == "VOLEV"
-    assert view["stats"]["closed"] == 1
+    assert t["exit_rule"] == "pullback_half21" and t["max_sessions"] == 60 and t["setup_kind"] == "VOLEV"
+    # Half sold at +1R (131) on 9 Dec; the rest stopped at 115 on 10 Dec: 0.5R - 0.5R = 0R.
+    assert t["partial_price"] == 131.0 and t["status"] == "STOPPED" and t["r_multiple"] == 0.0
+    assert t["target"] is None and t["down_up_vol"] == 0.7 and view["stats"]["closed"] == 1
 
     # A setup whose session never reaches the level is skipped, not counted.
     setup2 = dict(setup, symbol="XYZ", buy_level=120.0, entry=120.0)
@@ -2520,27 +2544,9 @@ def test_volume_pullback_skips_bounces_below_the_emas():
 
     # A crash to 80, then a +6% high-volume bounce that still closes below the 9 and 21 EMA (like CIEN, Dec 2026).
     closes = list(np.linspace(150, 100, 140)) + list(np.linspace(98, 80, 6))
-    df = _volev_frame(closes, (80.5, 85.5, 80.2, 84.8), [(83.0, 84.0, 81.0, 83.5)])
+    df = _volev_frame(closes, (80.5, 88.5, 80.2, 88.0), [(87.0, 88.0, 86.0, 87.5)])
     now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
     assert ps.scan_symbol(df, "ABC", now) is None
-
-
-def test_volume_pullback_gap_up_uses_an_atr_stop():
-    import datetime as dt
-    import numpy as np
-    import pullback_scan as ps
-
-    # Uptrend to 100, a gap to 108-111 on 5x volume (event low 107 far above the 9 EMA), then a drift down to the EMA.
-    closes = list(np.linspace(50, 100, 140))
-    after = [(110.0, 110.5, 106.0, 106.5), (106.0, 106.5, 103.0, 103.5), (103.0, 103.5, 100.0, 100.8)]
-    df = _volev_frame(closes, (108.0, 111.5, 107.0, 111.0), after)
-    lvl = float(df["close"].ewm(span=9, adjust=False).mean().iloc[-2])  # the touch is on the last bar (low 100)
-    assert df["low"].iloc[-1] <= lvl < 107.0 * ps.STOP_BUFFER  # it trades through the event low to the 9 EMA
-    now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
-    t = ps.scan_symbol(df, "ABC", now)
-    assert t["status"] == "TRIGGERED" and t["stop_kind"] == "gap_atr" and t["trigger_date"] == str(df.index[-1].date())
-    assert t["entry"] == round(lvl, 2) and t["stop"] < t["entry"] < t["event_low"]
-    assert t["target_2r"] == round(t["entry"] + 2 * (t["entry"] - t["stop"]), 2)
 
 
 def test_nasdaq_universe_parser_and_tags(tmp_path, monkeypatch):
