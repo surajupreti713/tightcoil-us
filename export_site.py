@@ -1500,9 +1500,15 @@ def run_export(
         if isinstance(provider, (YFinanceProvider, AlpacaProvider)):
             provider.prefetch_scan(sorted({ev.symbol for ev in results_by_tf.get("1d", [])}), ["1d"],
                                    {"1d": pullback_scan.CUP_LOOKBACK_DAYS})
-        cup_setups = pullback_scan.scan(provider, sorted({ev.symbol for ev in results_by_tf.get("1d", [])}), now,
-                                        max(int(lookback_map.get("1d", 500)), pullback_scan.CUP_LOOKBACK_DAYS), cfg,
-                                        scanner=pullback_scan.scan_cup_symbol)
+        cup_syms = sorted({ev.symbol for ev in results_by_tf.get("1d", [])})
+        cup_lb = max(int(lookback_map.get("1d", 500)), pullback_scan.CUP_LOOKBACK_DAYS)
+        # v2: relative-strength rank across every scanned stock; cups need a rank of 70+.
+        ranks = pullback_scan.rs_ranks(provider, cup_syms, now, cup_lb, cfg)
+        log.info("RS ranks for %d stocks", len(ranks))
+        cup_setups = pullback_scan.scan(
+            provider, cup_syms, now, cup_lb, cfg,
+            scanner=lambda df, sym, now_, cfg_: pullback_scan.scan_cup_symbol(df, sym, now_, cfg_,
+                                                                              rs_rank=ranks.get(sym, -1.0)))
         chart_targets.update(r["symbol"] for r in cup_setups)
         log.info("Base cup scan: %d setups (%d near the rim, %d broke out, %d triggered)", len(cup_setups),
                  sum(1 for r in cup_setups if r["status"] == "NEAR_RIM"),

@@ -282,7 +282,7 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     intraday_entry = False
     # Base pullback v2 buys at the trigger day's close (its trigger_close_et) and sells half at +1R.
     close_entry = kind == "BASE2"
-    half_at_1r = kind in ("BASE2", "VOLEV")
+    half_at_1r = kind in ("BASE2", "VOLEV", "CUP")
     ema_after_half = rule == "pullback_half21"  # the 21 EMA exit only applies once half is sold
     if close_entry and df.empty and float(trade["signal_close"]) > stop:
         entry = float(trade["signal_close"])

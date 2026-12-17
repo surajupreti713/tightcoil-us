@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261217us9" />
+  <link rel="stylesheet" href="style.css?v=20261217us10" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -689,7 +689,7 @@
                 <div class="sec-title-col">
                   <p class="sec-eyebrow"><span class="idx-chip bg-cyan">DAILY</span>Cup, Breakout, Then the Dip</p>
                   <h2>Base Cup Detector</h2>
-                  <p class="sec-sub">Volatile stocks only (ADR 4%+). A cup-shaped base: price fell 15-65% below an earlier high (the rim, 5 weeks to 2 years back) and climbs back in <strong>higher highs and higher lows</strong> (each third of the right side makes a higher low and a higher high) to within 10% of the rim, above its 50 EMA. <strong>Near rim</strong>: waiting for the break above the rim (within 20 sessions). <strong>Broke out</strong>: above the rim, waiting for the first pullback to the daily 21 EMA (within 15 sessions of the latest high; <strong>In zone</strong> = between the 21 and 9 EMA). <strong>Triggered</strong>: that touch is the buy. A close below the 50 EMA cancels a setup. Stop: 1.5x ATR below the 21 EMA. Exit: a daily close below the 50 EMA, or after 120 sessions.</p>
+                  <p class="sec-sub">Strong, volatile stocks only: ADR 4%+ and a relative-strength rank of <strong>70 or higher</strong> (IBD style, across every scanned stock). A cup-shaped base at least <strong>25% deep</strong> (up to 65%): price fell below an earlier high (the rim, 5 weeks to 2 years back) and climbs back in <strong>higher highs and higher lows</strong> to within 10% of the rim, above its 50 EMA. <strong>Near rim</strong>: waiting for the break above the rim (within 20 sessions). <strong>Broke out</strong>: above the rim, waiting for the first pullback to the daily 21 EMA (within 15 sessions of the latest high; <strong>In zone</strong> = between the 21 and 9 EMA). <strong>Triggered</strong>: that touch is the buy. A close below the 50 EMA cancels a setup. Stop: 1.5x ATR below the 21 EMA. Exit: <strong>sell half at +1R</strong>; the rest rides until a daily close below the 50 EMA, or 120 sessions. <strong>Quiet before breakout</strong> marks cups whose breakout came after 10 quiet sessions (volume under 0.9x average).</p>
                 </div>
                 <span class="sec-rule" aria-hidden="true"></span>
                 <div class="sec-meta-right">
@@ -717,7 +717,7 @@
                 </div>
                 <div class="mobile-cards" id="cupPullbackTradesCards"></div>
               </div>
-              <p class="sec-sub pb-note">Backtest (S&amp;P 500 + Nasdaq-100, 2020-2026, ADR 4%+): about 32% winners, +7.4% and +0.93R per trade over 372 trades; about +3.8% per trade without the 5 best stocks. Across all stocks (no ADR filter) +1.7% per trade versus +0.5% for plain base pullbacks. Stops are wide (about 7-8%), so size positions smaller. Not advice.</p>
+              <p class="sec-sub pb-note">Backtest (S&amp;P 500 + Nasdaq-100, 2020-2026, ADR 4%+): about 53% winners (57% before 2024, 49% from 2024), +7.9% average and +1.7% median per trade, profit factor 3.4, over 161 trades; about +4.0% per trade without the 5 best stocks. The earlier rule (any depth, any RS, no half sale) made 32% winners, +7.4% average, -3.3% median. Cups marked Quiet before breakout won about 65% (60 trades). Not advice.</p>
             </section>
           </div>
 
@@ -927,6 +927,6 @@
     <div id="drawerBody" class="drawer-body"></div>
   </aside>
 
-  <script src="app.js?v=20261217us9"></script>
+  <script src="app.js?v=20261217us10"></script>
 </body>
 </html>

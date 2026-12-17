@@ -358,6 +358,39 @@ CUP_BREAKOUT_WINDOW = 20  # sessions after the cup is found to break above the r
 CUP_MAX_GAP = 1.05        # a breakout that opens more than 5% above the rim is skipped
 CUP_LOOKBACK_DAYS = 760   # calendar days of daily bars (about 520 sessions) for the longest window
 CUP_RECENT = 60           # sessions searched for a cup
+# v2 (research Dec 2026): only cups 25%+ deep in stocks whose relative-strength rank is 70+; half off at +1R.
+CUP_V2_MIN_DEPTH = 0.25
+CUP_MIN_RS = 70.0
+CUP_QUIET_VOL = 0.9       # "quiet before breakout": 10-session volume before the breakout under 0.9x its 50-day avg
+
+
+def rs_score(close: pd.Series) -> Optional[float]:
+    """IBD-style relative strength score: 40% of the 3-month return plus 20% each of the 6, 9 and 12-month returns."""
+    c = close.dropna().astype(float).to_numpy()
+    if len(c) < 253 or c[-253] <= 0:
+        return None
+    r = lambda k: c[-1] / c[-1 - k] - 1.0  # noqa: E731
+    return float(0.4 * r(63) + 0.2 * r(126) + 0.2 * r(189) + 0.2 * r(252))
+
+
+def rs_ranks(provider: Any, symbols: Iterable[str], now: dt.datetime, lookback_days: int = CUP_LOOKBACK_DAYS,
+             cfg: Dict[str, Any] = CONFIG) -> Dict[str, float]:
+    """Percentile rank (0-100) of each stock's ``rs_score`` across ``symbols``, from closed daily bars."""
+    scores: Dict[str, float] = {}
+    for sym in symbols:
+        try:
+            df = provider.fetch_ohlcv(sym, "1d", lookback_days=lookback_days, refresh_cache=False)
+            if df is None or df.empty:
+                continue
+            sc = rs_score(drop_open_bar(df.sort_index(), "1d", now=now, cfg=cfg)["close"])
+        except Exception:
+            continue
+        if sc is not None and np.isfinite(sc):
+            scores[sym] = sc
+    if not scores:
+        return {}
+    ser = pd.Series(scores).rank(pct=True) * 100.0
+    return {k: round(float(v), 1) for k, v in ser.items()}
 
 
 def cup_at(h: np.ndarray, l: np.ndarray, c: np.ndarray, e50: np.ndarray, t: int) -> Optional[Dict[str, Any]]:
@@ -390,13 +423,17 @@ def cup_at(h: np.ndarray, l: np.ndarray, c: np.ndarray, e50: np.ndarray, t: int)
 
 
 def scan_cup_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetime,
-                    cfg: Dict[str, Any] = CONFIG) -> Optional[Dict[str, Any]]:
+                    cfg: Dict[str, Any] = CONFIG, rs_rank: Optional[float] = None) -> Optional[Dict[str, Any]]:
     """Return the stock's live cup setup, or None.
 
     Stages: NEAR_RIM (cup found, waiting for a break above the rim), BROKE_OUT / IN_ZONE (above the rim, waiting for
     the first pullback to the daily 21 EMA; IN_ZONE when price is between the 21 and 9 EMA) and TRIGGERED (that
-    touch). The trade after the trigger is the same as a base pullback: ATR stop, exit on a close below the 50 EMA.
+    touch). v2: only cups ``CUP_V2_MIN_DEPTH`` deep or more, and (when ``rs_rank`` is given, as the site export does)
+    only stocks ranked ``CUP_MIN_RS`` or higher. The trade: ATR stop, half off at +1R, the rest exits on a daily close
+    below the 50 EMA. ``quiet`` flags a breakout that came after quiet volume (``CUP_QUIET_VOL``).
     """
+    if rs_rank is not None and rs_rank < CUP_MIN_RS:
+        return None
     if daily is None or len(daily) < 120:
         return None
     df = daily.sort_index()
@@ -424,7 +461,7 @@ def scan_cup_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetime
         if not (c[t] > e50[t] and np.isfinite(hh[t]) and c[t] >= 0.9 * hh[t]):
             continue
         cup = cup_at(h, l, c, e50, t)
-        if cup is not None and cup["rim_idx"] not in first_seen:
+        if cup is not None and cup["depth"] >= CUP_V2_MIN_DEPTH and cup["rim_idx"] not in first_seen:
             first_seen[cup["rim_idx"]] = (t, cup)
     if not first_seen:
         return None
@@ -485,13 +522,22 @@ def scan_cup_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetime
            "cup_depth_pct": round(cup["depth"] * 100, 1), "cup_weeks": round((t0 - ir) / 5.0, 1),
            "found_date": day(t0), "breakout_date": day(last_high if bo is None else bo) if state != "NEAR_RIM" else None,
            "dist_to_rim_pct": round((last_close / rim - 1) * 100, 2), "ema9": round(float(e9[-1]), 2),
-           "adr_pct": round(adr_now, 2)}
+           "adr_pct": round(adr_now, 2), "rs_rank": rs_rank}
+    # Volume in the 10 sessions before the breakout (or the latest 10 while waiting) vs the 50 sessions before that.
+    vol = closed["volume"].to_numpy(float)
+    b = n if state == "NEAR_RIM" else (bo if bo is not None else n)
+    if b >= 50:
+        base_v = float(np.mean(vol[b - 50:b]))
+        vx = float(np.mean(vol[b - 10:b])) / base_v if base_v > 0 else None
+        out["pre_breakout_vol_x"] = round(vx, 2) if vx is not None else None
+        out["quiet"] = bool(vx is not None and vx < CUP_QUIET_VOL)
     if state == "TRIGGERED":
         u, entry, lvl, stop = trig
         stop = round(stop, 2)
         out.update(trigger_date=day(u), buy_level=round(lvl, 2), entry=round(entry, 2), stop=stop,
                    sessions_since_trigger=(int(n - 1 - u) + (1 if has_forming else 0)) if u < n else 0,
                    risk_pct=round((entry - stop) / entry * 100, 2), target_2r=round(entry + 2 * (entry - stop), 2),
+                   target_1r=round(entry + (entry - stop), 2),
                    sessions_left=0, dist_to_level_pct=round((last_close / lvl - 1) * 100, 2))
     else:
         lvl = float(e21[-1])
@@ -501,8 +547,8 @@ def scan_cup_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetime
         else:
             left = BASE_WINDOW - ((n - 1 - last_high) + (1 if has_forming and last_high < n else 0))
         out.update(buy_level=round(lvl, 2), stop=stop, risk_pct=round((lvl - stop) / lvl * 100, 2),
-                   target_2r=round(lvl + 2 * (lvl - stop), 2), sessions_left=int(max(0, left)),
-                   dist_to_level_pct=round((last_close / lvl - 1) * 100, 2))
+                   target_2r=round(lvl + 2 * (lvl - stop), 2), target_1r=round(lvl + (lvl - stop), 2),
+                   sessions_left=int(max(0, left)), dist_to_level_pct=round((last_close / lvl - 1) * 100, 2))
     return out
 
 
@@ -570,7 +616,7 @@ def update_pullback_ledger(ledger_path: Path, setups: List[Dict[str, Any]], prov
                 "BASE2": ("base_peak", "base_depth_pct", "base_weeks", "peak_date", "local_high", "high_date", "adr_pct",
                           "udr", "days_to_touch"),
                 "CUP": ("rim", "rim_date", "cup_low", "cup_low_date", "cup_depth_pct", "cup_weeks", "breakout_date",
-                        "adr_pct"),
+                        "adr_pct", "rs_rank", "pre_breakout_vol_x", "quiet"),
             }[kind]
             t.update({k: s.get(k) for k in extra})
     for trade in ledger["trades"]:

@@ -2224,13 +2224,14 @@
       levelLabel: "21 EMA",
       hasZone: true,
       hasRim: true,
-      exitText: "Close < 50 EMA",
+      halfAt1R: true,
+      exitText: "Half at +1R, rest close < 50 EMA",
       contextLabel: "Cup",
-      contextHtml: (r) => `Rim ${esc(fmtNum(r.rim))} · ${esc(fmtNum(r.cup_depth_pct, 0))}% deep, ${esc(fmtNum(r.cup_weeks, 0))} wks<div class="cell-sub">Rim ${esc(fmtDay(r.rim_date))} · low ${esc(fmtNum(r.cup_low))} ${esc(fmtDay(r.cup_low_date))}${r.breakout_date ? ` · broke out ${esc(fmtDay(r.breakout_date))}` : ""}</div>`,
+      contextHtml: (r) => `Rim ${esc(fmtNum(r.rim))} · ${esc(fmtNum(r.cup_depth_pct, 0))}% deep, ${esc(fmtNum(r.cup_weeks, 0))} wks${r.quiet ? ` <span class="tag tag-confirmed" title="Volume in the 10 sessions before the ${r.breakout_date ? "breakout" : "latest close"} was ${esc(fmtNum(r.pre_breakout_vol_x, 2))}x its 50-day average. In the backtest, cups that broke out after quiet volume won about 65-70% of the time (small sample)">Quiet before breakout</span>` : ""}<div class="cell-sub">Rim ${esc(fmtDay(r.rim_date))} · low ${esc(fmtNum(r.cup_low))} ${esc(fmtDay(r.cup_low_date))}${r.breakout_date ? ` · broke out ${esc(fmtDay(r.breakout_date))}` : ""}${r.rs_rank != null ? ` · RS ${esc(fmtNum(r.rs_rank, 0))}` : ""}</div>`,
       contextShort: (r) => `Rim ${esc(fmtNum(r.rim))} / ${esc(fmtNum(r.cup_depth_pct, 0))}%`,
       contextSort: (r) => (r.dist_to_rim_pct == null ? null : Number(r.dist_to_rim_pct)),
       emptyTitle: "No cup setups right now",
-      emptyHint: "Setups appear when a stock with ADR of 4%+ climbs back to the rim of a cup-shaped base in higher highs and higher lows.",
+      emptyHint: "Setups appear when a strong stock (RS 70+, ADR 4%+) climbs back to the rim of a 25%+ deep cup in higher highs and higher lows.",
     });
     const tab = document.getElementById("pullbacksTabCount");
     if (tab) tab.textContent = t1 + t2 + t3 + t4 ? String(t1 + t2 + t3 + t4) : "";

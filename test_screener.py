@@ -2633,6 +2633,7 @@ def test_cup_trades_use_the_50_ema_exit(tmp_path):
     t = view["items"][0]
     assert t["setup"] == "CUP_PULLBACK" and t["setup_kind"] == "CUP" and t["rim"] == 120.0
     assert t["status"] == "OPEN" and t["exit_rule"] == "pullback_ema50" and t["target"] is None
+    assert t.get("partial_price") is None  # +1R (131) not reached yet
 
 
 def test_base_pullback_v2_scan_needs_a_close_back_above_the_21_ema():
@@ -2707,3 +2708,32 @@ def test_base_pullback_v2_trade_buys_the_close_and_sells_half_at_1r(tmp_path):
     t = view["items"][0]
     assert t["status"] == "STOPPED" and t["partial_price"] == 131.0 and t["partial_r"] == 1.0
     assert t["r_multiple"] == 0.0 and t["exit_price"] == 115.0
+
+
+def test_cup_v2_needs_depth_and_relative_strength():
+    import datetime as dt
+    import numpy as np
+    import pandas as pd
+    import pullback_scan as ps
+
+    df = _cup_daily()  # a ~28% deep cup
+    now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
+    ok = ps.scan_cup_symbol(df, "ABC", now, rs_rank=85.0)
+    assert ok["status"] == "NEAR_RIM" and ok["rs_rank"] == 85.0 and ok["cup_depth_pct"] >= 25
+    assert ok["target_1r"] > ok["buy_level"] > ok["stop"] and ok["quiet"] is False
+    assert ps.scan_cup_symbol(df, "ABC", now, rs_rank=50.0) is None  # weak relative strength
+
+    # Quiet volume in the last 10 sessions before the breakout -> flagged.
+    quiet = df.copy()
+    quiet.iloc[-10:, quiet.columns.get_loc("volume")] = 500.0
+    assert ps.scan_cup_symbol(quiet, "ABC", now, rs_rank=85.0)["quiet"] is True
+
+    # A shallow cup (about 15% deep) no longer qualifies.
+    closes = list(np.linspace(50, 100, 150)) + list(np.linspace(100, 87, 31)[1:]) + list(np.linspace(88, 96, 40))
+    rows = [dict(open=x * 0.995, high=x * 1.025, low=x * 0.975, close=x, volume=1000.0) for x in closes]
+    shallow = pd.DataFrame(rows, index=pd.bdate_range("2026-01-02", periods=len(rows), tz="America/New_York"))
+    assert ps.scan_cup_symbol(shallow, "ABC", now, rs_rank=85.0) is None
+
+    # RS score: 40/20/20/20 of the 3/6/9/12-month returns; ranks are percentiles.
+    up = pd.Series(np.linspace(50, 100, 300))
+    assert ps.rs_score(up) > ps.rs_score(pd.Series(np.linspace(100, 50, 300))) and ps.rs_score(up.iloc[:100]) is None

@@ -237,22 +237,30 @@ base pullbacks so the two can be compared live. `pullback_scan.scan_base_v2_symb
   +5.1% average and +1.9% median per trade, profit factor 2.5, versus 31% / +4.5% / -3.6% for the original rule.
   Without the 5 best stocks about +1.7% per trade (the same as the original rule).
 
-### Base cup detector (Pullbacks tab, third section)
+### Base cup detector (Pullbacks tab, fourth section)
 
-`pullback_scan.scan_cup_symbol` looks for a cup-shaped base whose right side climbs in higher highs and higher lows:
+`pullback_scan.scan_cup_symbol` looks for a cup-shaped base whose right side climbs in higher highs and higher lows.
+These are the v2 rules from the Dec 2026 research (three tracks: entry, cup shape and context, exits):
 
 - **Cup:** for look-backs of 60 to 500 sessions, the rim is the highest high in the window (ignoring the last 10
-  sessions) and the cup low the lowest low after it. Valid when the cup is 15-65% deep, the rim is 5+ weeks back and the
-  low 9+ sessions back, the right side split in thirds makes a higher low and a higher high in each third, and the close
-  is between 10% below and 5% above the rim and above the 50 EMA. Volatile stocks only (ADR 4%+).
+  sessions) and the cup low the lowest low after it. Valid when the cup is **25-65% deep** (15-25% cups lost money
+  without the best few stocks), the rim is 5+ weeks back and the low 9+ sessions back, the right side split in thirds
+  makes a higher low and a higher high in each third, and the close is between 10% below and 5% above the rim and
+  above the 50 EMA.
+- **Strong stocks only:** ADR 4%+ and an IBD-style relative-strength rank of **70+** (`rs_score`: 40% of the 3-month
+  return plus 20% each of the 6/9/12-month returns, ranked across every stock the site scans; `rs_ranks`).
 - **Stages:** *Near rim* (waiting up to 20 sessions for a break above the rim; a gap of more than 5% above it is not
   chased), *Broke out* / *In zone* (waiting up to 15 sessions after the latest high for the first pullback to the
   daily 21 EMA), *Triggered* (that touch). A close below the 50 EMA cancels a setup.
-- **Trade:** as base pullbacks: bought at the 21 EMA touch, 1.5x ATR stop, exit on a daily close below the 50 EMA or
-  after 120 sessions. Own ledger: `cup_pullbacks_ledger.json`.
-- **Backtest** (S&P 500 + Nasdaq-100, 2020-2026, 50 EMA exit): 2,921 trades, +1.7% and +0.27R per trade versus +0.55%
-  and +0.11R for base pullbacks and +0.5% for breakouts with no cup; with ADR 4%+, 372 trades, +7.4% and +0.93R
-  (+3.8% without the 5 best stocks). Buying the rim breakout itself made less (+0.8%).
+- **Trade:** bought at the 21 EMA touch, 1.5x ATR stop, **half sold at +1R**, the rest exits on a daily close below
+  the 50 EMA or after 120 sessions. Ledger `cup_pullbacks_ledger.json`; trades under the earlier rules are in
+  `archive/cup_pullbacks_ledger_v1.json`.
+- **Quiet before breakout** badge: volume in the 10 sessions before the breakout under 0.9x its 50-day average.
+- **Backtest** (S&P 500 + Nasdaq-100, 2020-2026, ADR 4%+): 161 trades, 53% winners (57% before 2024, 49% from 2024),
+  +7.9% average and +1.7% median per trade, profit factor 3.4, +4.0% without the 5 best stocks. The earlier rule:
+  32% winners, +7.4% average, -3.3% median. With the old exit (no half sale) the same filters made 39% winners and
+  +14.2%. Quiet-before-breakout cups: about 65% winners on 60 trades. Of the cup trades, almost all the profit came
+  from 21 EMA touch days that closed back above the EMA.
 
 ### Weekly options filter
 
