@@ -3151,7 +3151,8 @@
    "trigger_ts": "2026-12-16T09:30:00-05:00",
    "trigger_close_et": "2026-12-16T10:30:00-05:00",
    "timeframes": [
-    "1h"
+    "1h",
+    "1d"
    ],
    "triggers": [
     {
@@ -3160,10 +3161,18 @@
      "close": 129.97,
      "breakout_level": 128.65,
      "stop": 125.61
+    },
+    {
+     "timeframe": "1d",
+     "timestamp": "2026-12-16T00:00:00-05:00",
+     "close": 131.07,
+     "breakout_level": 128.53,
+     "stop": 122.13
     }
    ],
    "trigger_keys": [
-    "HAE|1h|2026-12-16T09:30:00-05:00"
+    "HAE|1h|2026-12-16T09:30:00-05:00",
+    "HAE|1d|2026-12-16T00:00:00-05:00"
    ],
    "signal_close": 129.97,
    "breakout_level": 128.65,
@@ -3703,7 +3712,8 @@
    "trigger_ts": "2026-12-16T11:30:00-05:00",
    "trigger_close_et": "2026-12-16T12:30:00-05:00",
    "timeframes": [
-    "1h"
+    "1h",
+    "1d"
    ],
    "triggers": [
     {
@@ -3719,11 +3729,19 @@
      "close": 61.9,
      "breakout_level": 61.89,
      "stop": 61.73
+    },
+    {
+     "timeframe": "1d",
+     "timestamp": "2026-12-16T00:00:00-05:00",
+     "close": 61.9,
+     "breakout_level": 61.56,
+     "stop": 61.55
     }
    ],
    "trigger_keys": [
     "BILL|1h|2026-12-16T11:30:00-05:00",
-    "BILL|1h|2026-12-16T15:30:00-05:00"
+    "BILL|1h|2026-12-16T15:30:00-05:00",
+    "BILL|1d|2026-12-16T00:00:00-05:00"
    ],
    "signal_close": 61.88,
    "breakout_level": 61.87,
