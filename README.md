@@ -204,22 +204,25 @@ the Dec 2026 research (three research tracks: event quality, the pullback, exits
 
 ### Base pullbacks (Pullbacks tab, second section)
 
-Also daily, also in `pullback_scan.py` (`scan_base_symbol`):
+`pullback_scan.scan_base_symbol` (v1). These are the Dec 2026 rules from five research tracks (base quality, relative
+strength and market context, the pullback itself, exits, and an out-of-sample feature screen):
 
-- **Volatile stocks only:** ADR% (the 20-day average of high/low - 1) must be at least 4%.
-- **Base:** the highest high 25-150 sessions back is the prior peak; from it the stock fell 12-35% and took 30+
-  sessions to build the base.
-- **Arm:** a new 20-day high between 5% below and 10% above that peak, with close > 50 EMA > 200 EMA.
-- **Setup:** within 15 sessions of the latest local high (a new high restarts the clock), wait for price to trade
-  down to the daily 21 EMA (yesterday's value). A close below the 50 EMA cancels it. While price is between the
-  21 and 9 EMA the setup shows as **In zone** (the buy level is close; a browser notification fires if enabled).
-- **Trade:** bought at the 21 EMA touch (or the open, if below), with an intraday stop 1.5x ATR(14) below that level.
-  Exit on a daily close below the 50 EMA (not judged on the buy day) or after 120 sessions; no fixed target.
-  Tracked in its own ledger, `base_pullbacks_ledger.json`, under *Base pullback trades*.
-- Backtest (S&P 500 + Nasdaq-100, 2018-2026): without the ADR filter and with a 2R target, about 40% winners and
-  +0.3% per trade, no better than any pullback after a new high. With ADR >= 4% and the 50 EMA exit: 324 trades in
-  142 stocks, about 31% winners, +4.6% and +0.63R per trade (+3.8% before 2024, +5.7% from 2024; about +1.6% per
-  trade without the 5 best stocks). Stops are wide, about 7%.
+- **Base:** volatile stocks (ADR 4%+) that fell **25-60%** from a peak 30+ sessions back (shallower bases added
+  nothing over any new 20-day high), then make a new 20-day high within 5% below / 10% above that peak while above the
+  50 and 200 EMAs.
+- **Buy:** the first touch of the prior day's 21 EMA within 15 sessions of the latest high (a new high restarts the
+  clock), at min(open, EMA), **only if the 9 EMA was 2.4%+ above the 21 EMA the day before** (a strong push into the
+  pullback; a slow drift is skipped). A close below the 50 EMA cancels the setup.
+- **Trade:** stop **3 ATR** below the buy level. Once the high reaches entry + 1.5 ATR, the stop moves to entry +
+  0.375 ATR from the next session (`trade_ledger.LOCK_AT_ATR` / `LOCK_STOP_ATR`, rule `pullback_ema50x2`). Exit after
+  **two daily closes in a row below the 50 EMA**, or 120 sessions. The wider stop means about half the usual position
+  size for the same dollar risk.
+- Ledger `base_pullbacks_ledger.json`; trades under the earlier rules (12-35% base, 1.5 ATR stop, one close below the
+  50 EMA) are in `archive/base_pullbacks_ledger_v1.json`.
+- **Backtest** (S&P 500 + Nasdaq-100, 2018-2026, ADR 4%+): 197 trades, 58% winners (59% before 2024, 58% from 2024),
+  +11.0% average and +1.6% median per trade, profit factor 3.9, +5.0% without the 5 best stocks; across all stocks
+  62% winners and +5.9%. The earlier rule: 31% winners, +4.4% average, -3.6% median. Worst 5% of trades about -16%.
+  Did not help: relative-strength rank, market-trend filters, quiet pullbacks, selling half at +1R, adding to winners.
 
 ### Base pullback v2 (Pullbacks tab, second section)
 

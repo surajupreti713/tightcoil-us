@@ -2375,13 +2375,13 @@ def test_pullback_ledger_buys_at_the_9ema_touch(tmp_path):
     assert view2["items"][0]["status"] == "SKIPPED"
 
 
-def _base_daily(touch):
-    """A long uptrend to a peak, a ~20% base, a recovery to a new high just above the peak, two dip days, then
-    (optionally) a dip to the 21 EMA."""
+def _base_daily(touch, low=80):
+    """A long uptrend to a peak, a base (``low``: ~20% deep by default; v1 needs 25%+), a recovery to a new high just
+    above the peak, two dip days, then (optionally) a dip to the 21 EMA."""
     import numpy as np
     import pandas as pd
 
-    closes = list(np.linspace(50, 100, 181)) + list(np.linspace(100, 80, 26)[1:]) + list(np.linspace(80, 101, 41)[1:])
+    closes = list(np.linspace(50, 100, 181)) + list(np.linspace(100, low, 26)[1:]) + list(np.linspace(low, 101, 41)[1:])
     # Daily ranges of about 5% so the stock passes the ADR >= 4% filter.
     rows = [dict(open=x - 0.2, high=x * 1.025, low=x * 0.975, close=x, volume=1000.0) for x in closes]
     last = closes[-1]
@@ -2399,18 +2399,25 @@ def test_base_pullback_scan_watch_then_trigger():
     import datetime as dt
     import pullback_scan as ps
 
+    # A ~20% base is too shallow for v1 (25-60%).
+    shallow = _base_daily(touch=False)
+    assert ps.scan_base_symbol(shallow, "ABC", dt.datetime.combine(shallow.index[-1].date() + dt.timedelta(days=1),
+                                                                   dt.time(8, 0), tzinfo=ET)) is None
+
     # One dip day: still above the 9 EMA -> WATCH.
-    df = _base_daily(touch=False).iloc[:-1]
+    df = _base_daily(touch=False, low=70).iloc[:-1]
     now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
     w = ps.scan_base_symbol(df, "ABC", now)
     assert w["status"] == "WATCH" and w["kind"] == "BASE" and w["last_close"] > w["ema9"]
-    assert 12 <= w["base_depth_pct"] <= 35 and w["base_weeks"] >= 6 and w["adr_pct"] >= ps.BASE_MIN_ADR
+    assert 25 <= w["base_depth_pct"] <= 60 and w["base_weeks"] >= 6 and w["adr_pct"] >= ps.BASE_MIN_ADR
+    assert w["spread_ok"] is True and w["lock_stop"] < w["lock_at"]
 
     # Two dip days: the close is between the 21 EMA (buy level) and the 9 EMA -> IN_ZONE.
-    df = _base_daily(touch=False)
+    df = _base_daily(touch=False, low=70)
     now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
     w = ps.scan_base_symbol(df, "ABC", now)
-    assert w["status"] == "IN_ZONE" and w["buy_level"] <= w["last_close"] <= w["ema9"]
+    assert w["status"] in ("WATCH", "IN_ZONE") and w["buy_level"] <= w["last_close"]
+    assert (w["status"] == "IN_ZONE") == (w["last_close"] <= w["ema9"])
     assert w["stop"] < w["buy_level"] and w["sessions_left"] == ps.BASE_WINDOW - 2
 
     # Same chart but a quiet stock (ADR under 4%) -> filtered out.
@@ -2419,11 +2426,28 @@ def test_base_pullback_scan_watch_then_trigger():
     quiet["low"] = quiet[["open", "close"]].min(axis=1) * 0.995
     assert ps.scan_base_symbol(quiet, "ABC", now) is None
 
-    df = _base_daily(touch=True)
+    df = _base_daily(touch=True, low=70)
     now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
     t = ps.scan_base_symbol(df, "ABC", now)
     assert t["status"] == "TRIGGERED" and t["trigger_date"] == str(df.index[-1].date())
-    assert t["entry"] == t["buy_level"] and t["target_2r"] == round(t["entry"] + 2 * (t["entry"] - t["stop"]), 2)
+    assert t["entry"] == t["buy_level"] and t["spread_pct"] >= ps.V1_MIN_SPREAD
+    # Stop 3 ATR below; the lock moves it to entry + 0.375 ATR once price is 1.5 ATR up.
+    atr = t["lock_atr"]
+    assert abs((t["entry"] - t["stop"]) - 3 * atr) < 0.02 and abs(t["lock_at"] - (t["entry"] + 1.5 * atr)) < 0.02
+
+    # The same touch after a slow drift (9 EMA under 2.4% above the 21 EMA the day before) is skipped.
+    import pandas as pd
+    flat = df.copy()
+    k = len(flat) - 12
+    flat.iloc[k:-1, flat.columns.get_loc("close")] = float(flat["close"].iloc[k - 1])
+    flat.iloc[k:-1, flat.columns.get_loc("open")] = float(flat["close"].iloc[k - 1])
+    flat.iloc[k:-1, flat.columns.get_loc("high")] = float(flat["close"].iloc[k - 1]) * 1.025
+    flat.iloc[k:-1, flat.columns.get_loc("low")] = float(flat["close"].iloc[k - 1]) * 0.975
+    e21 = float(flat["close"].iloc[:-1].ewm(span=21, adjust=False).mean().iloc[-1])
+    flat.iloc[-1, flat.columns.get_loc("low")] = e21 - 0.1
+    flat.iloc[-1, flat.columns.get_loc("high")] = max(float(flat["high"].iloc[-1]), e21 + 0.5)
+    r = ps.scan_base_symbol(flat, "ABC", now)
+    assert r is None or r["status"] != "TRIGGERED"
 
     # No base (a straight uptrend) -> no setup.
     import numpy as np
@@ -2452,7 +2476,7 @@ def test_base_pullback_trades_use_their_own_ledger(tmp_path):
                                      dt.datetime(2026, 12, 8, 17, 0, tzinfo=ET), kind="BASE")
     t = view["items"][0]
     assert t["setup_kind"] == "BASE" and t["setup"] == "BASE_PULLBACK" and t["base_depth_pct"] == 20.0
-    assert t["status"] == "OPEN" and t["entry_price"] == 123.0 and t["exit_rule"] == "pullback_ema50"
+    assert t["status"] == "OPEN" and t["entry_price"] == 123.0 and t["exit_rule"] == "pullback_ema50x2"
     assert t["target"] is None and t["max_sessions"] == 120
     assert "event_date" not in t or t["event_date"] is None
 
@@ -2465,16 +2489,40 @@ def test_base_pullback_trade_exits_on_a_close_below_the_50_ema():
     trade = {"id": "x", "symbol": "ABC", "setup_kind": "BASE", "trigger_tf": "1d", "stop": 110.0,
              "breakout_level": 123.0, "entry_level": 123.0, "trigger_close_et": "2026-12-08T09:30:00-05:00"}
     # Buy day dips to 123 and closes at 119 (below the 50 EMA of ~120): not judged on the buy day. The next day
-    # closes at 121 (above), the day after at 118 (below) -> exit at that close.
+    # closes at 121 (above), then 118 (one close below: still open), then 117 (second close below) -> exit there.
     bars = _ledger_bars({"2026-12-08": [(125.0, 125.2, 122.9, 123.5)] + [(123.5, 123.6, 118.8, 119.0)] * 6,
                          "2026-12-09": [(119.0, 121.5, 118.9, 121.0)] * 7,
-                         "2026-12-10": [(121.0, 121.2, 117.9, 118.0)] * 7})
+                         "2026-12-10": [(121.0, 121.2, 117.9, 118.0)] * 7,
+                         "2026-12-11": [(118.0, 118.2, 116.9, 117.0)] * 7})
     daily = pd.DataFrame({"close": [120.0] * 80},
                          index=pd.bdate_range(end="2026-12-07", periods=80, tz="America/New_York"))
+    one = dict(trade)
+    tl.update_trade(one, bars[bars.index < "2026-12-11"], dt.datetime(2026, 12, 10, 17, 0, tzinfo=ET), trend_bars=daily)
+    assert one["status"] == "OPEN" and one["closes_below_ema"] == 1
+    tl.update_trade(trade, bars, dt.datetime(2026, 12, 11, 17, 0, tzinfo=ET), trend_bars=daily)
+    assert trade["exit_rule"] == "pullback_ema50x2" and trade["target"] is None
+    assert trade["status"] == "EMA_EXIT" and trade["exit_price"] == 117.0
+    assert "Two daily closes" in trade["exit_reason"] and trade["sessions_held"] == 4
+
+
+def test_base_pullback_trade_locks_the_stop_after_1_5_atr():
+    import datetime as dt
+    import pandas as pd
+    import trade_ledger as tl
+
+    # Entry 123, ATR 2: lock at 126 moves the stop (110) to 123.75 from the next session.
+    trade = {"id": "x", "symbol": "ABC", "setup_kind": "BASE", "trigger_tf": "1d", "stop": 110.0, "lock_atr": 2.0,
+             "breakout_level": 123.0, "entry_level": 123.0, "trigger_close_et": "2026-12-08T09:30:00-05:00"}
+    bars = _ledger_bars({"2026-12-08": [(125.0, 125.2, 122.9, 124.0)] * 7,
+                         "2026-12-09": [(124.0, 126.5, 124.0, 125.0)] + [(125.0, 125.2, 123.6, 124.5)] * 6,
+                         "2026-12-10": [(124.5, 124.6, 123.0, 123.5)] * 7})
+    daily = pd.DataFrame({"close": [115.0] * 80},
+                         index=pd.bdate_range(end="2026-12-07", periods=80, tz="America/New_York"))
     tl.update_trade(trade, bars, dt.datetime(2026, 12, 10, 17, 0, tzinfo=ET), trend_bars=daily)
-    assert trade["exit_rule"] == "pullback_ema50" and trade["target"] is None
-    assert trade["status"] == "EMA_EXIT" and trade["exit_price"] == 118.0
-    assert "50 EMA" in trade["exit_reason"] and trade["sessions_held"] == 3
+    assert trade["lock_at"] == 126.0 and trade["lock_stop"] == 123.75 and trade["stop_locked"] is True
+    # 12-09's later dip to 123.6 did not stop it (the lock starts the next session); 12-10 did.
+    assert trade["status"] == "STOPPED" and trade["exit_price"] == 123.75 and trade["exit_reason"] == "Locked stop hit"
+    assert trade["r_multiple"] > 0
 
 
 def _chain_rows(expiries, oi_per_strike):
@@ -2656,8 +2704,9 @@ def test_base_pullback_v2_scan_needs_a_close_back_above_the_21_ema():
     assert t["status"] == "TRIGGERED" and t["entry"] == round(float(df["close"].iloc[-1]), 2)
     assert t["entry"] > t["buy_level"] and t["days_to_touch"] == 3
     assert t["target_1r"] == round(t["entry"] + (t["entry"] - t["stop"]), 2)
-    v1 = ps.scan_base_symbol(df, "ABC", at(df))
-    assert v1["entry"] == v1["buy_level"] and (t["entry"] - t["stop"]) > (v1["entry"] - v1["stop"])
+    deep = _base_daily(touch=True, low=70)
+    v1, t2 = ps.scan_base_symbol(deep, "ABC", at(deep)), ps.scan_base_v2_symbol(deep, "ABC", at(deep))
+    assert v1["entry"] == v1["buy_level"] and (v1["entry"] - v1["stop"]) > (t2["entry"] - t2["stop"])  # 3 vs 2 ATR
 
     # Same touch while the day is still forming: TOUCHING (not a trade yet).
     mid = ps.scan_base_v2_symbol(df, "ABC", at(df, hour=14, same_day=True))

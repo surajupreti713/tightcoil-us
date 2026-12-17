@@ -1179,7 +1179,7 @@
   };
 
   // 1D / 1W trades exit on a daily / weekly close below that timeframe's 21 EMA instead of at a 2R target.
-  const TREND_EXIT_RULES = { weekly_ema21: 21, daily_ema21: 21, pullback_ema50: 50, pullback_half21: 21 };
+  const TREND_EXIT_RULES = { weekly_ema21: 21, daily_ema21: 21, pullback_ema50: 50, pullback_half21: 21, pullback_ema50x2: 50 };
 
   function isTrendTrade(t) {
     return !!t && t.exit_rule in TREND_EXIT_RULES;
@@ -1202,7 +1202,9 @@
     const w = trendWords(t);
     const v = tradeEma(t);
     const ema = v != null ? `<div class="cell-sub">${w.span} EMA ${esc(fmtNum(v))}</div>` : "";
-    return `<span title="No fixed target: exits when a ${w.period} closes below the ${w.tf} ${w.span} EMA">${w.Tf} ${w.span} EMA</span>${ema}`;
+    const two = t.exit_rule === "pullback_ema50x2";
+    const cb = two && t.closes_below_ema ? `<div class="cell-sub neg" title="Closed below the 50 EMA last session: a second close below exits">1 close below</div>` : "";
+    return `<span title="No fixed target: exits when ${two ? "two days in a row close" : `a ${w.period} closes`} below the ${w.tf} ${w.span} EMA">${two ? "2 closes < " : `${w.Tf} `}${w.span} EMA</span>${ema}${cb}`;
   }
 
   function fmtR(v) {
@@ -2187,13 +2189,13 @@
       src: "base_pullbacks",
       levelLabel: "21 EMA",
       hasZone: true,
-      exitText: "Close < 50 EMA",
+      exitText: "2 closes < 50 EMA",
       contextLabel: "Base",
-      contextHtml: (r) => `${esc(fmtNum(r.base_depth_pct, 0))}% deep, ${esc(fmtNum(r.base_weeks, 0))} wks<div class="cell-sub">Peak ${esc(fmtNum(r.base_peak))} · high ${esc(fmtNum(r.local_high))} ${esc(fmtDay(r.high_date))}</div>`,
+      contextHtml: (r) => `${esc(fmtNum(r.base_depth_pct, 0))}% deep, ${esc(fmtNum(r.base_weeks, 0))} wks${r.spread_pct != null ? ` <span class="tag ${r.spread_pct >= 2.4 ? "tag-confirmed" : "tag-warn"}" title="9 EMA vs 21 EMA ${r.status === "TRIGGERED" || r.entry_price != null ? "the day before the touch" : "today"}. A touch only counts when the 9 EMA is 2.4%+ above the 21 EMA the day before">9/21 ${r.spread_pct >= 0 ? "+" : ""}${esc(fmtNum(r.spread_pct, 1))}%</span>` : ""}<div class="cell-sub">Peak ${esc(fmtNum(r.base_peak))} · high ${esc(fmtNum(r.local_high))} ${esc(fmtDay(r.high_date))}</div>`,
       contextShort: (r) => `${esc(fmtNum(r.base_depth_pct, 0))}% / ${esc(fmtNum(r.base_weeks, 0))} wks`,
       contextSort: (r) => (r.base_depth_pct == null ? null : Number(r.base_depth_pct)),
       emptyTitle: "No base pullback setups right now",
-      emptyHint: "Setups appear when a stock with ADR of 4%+ that built a 12-35% base makes a new 20-day high near the old peak.",
+      emptyHint: "Setups appear when a stock with ADR of 4%+ that built a 25-60% deep base makes a new 20-day high near the old peak.",
     });
     const t4 = renderPullbackSection({
       prefix: "base2Pullback",
@@ -2287,7 +2289,12 @@
             : `<span class="tag tag-tracking" title="Waiting for a pullback to the ${esc(o.levelLabel)}">Watching</span>`;
     const statusRank = { TRIGGERED: 0, TOUCHING: 0.5, IN_ZONE: 1, BROKE_OUT: 2, WATCH: 3, NEAR_RIM: 4 };
     const stopHtml = (r) => fmtNum(r.stop) + (r.stop_kind === "gap_atr"
-      ? '<div class="cell-sub" title="Gap-up: the event-day low is above the 9 EMA, so the stop is 1.5x ATR below the buy">1.5 ATR (gap-up)</div>' : "");
+      ? '<div class="cell-sub" title="Gap-up: the event-day low is above the 9 EMA, so the stop is 1.5x ATR below the buy">1.5 ATR (gap-up)</div>' : "")
+      + (r.lock_at != null
+        ? (r.stop_locked
+          ? `<div class="cell-sub pos" title="The trade reached ${esc(fmtNum(r.lock_at))} (1.5 ATR above the entry), so the stop moved up to lock in a small profit">Locked ${esc(fmtNum(r.lock_stop))}</div>`
+          : `<div class="cell-sub" title="Once price reaches ${esc(fmtNum(r.lock_at))} (1.5 ATR above the entry), the stop moves up to ${esc(fmtNum(r.lock_stop))} from the next session">&rarr; ${esc(fmtNum(r.lock_stop))} at ${esc(fmtNum(r.lock_at))}</div>`)
+        : "");
     const adrHtml = (r) => (r.adr_pct != null ? `${esc(fmtNum(r.adr_pct, 1))}%` : '<span class="muted-dash">&ndash;</span>');
     const exitHtml = (r) => (o.halfAt1R && r.target_1r != null
       ? `Half at ${esc(fmtNum(r.target_1r))}<div class="cell-sub">rest: close &lt; 50 EMA</div>`

@@ -50,8 +50,13 @@ EXIT_RULES = {"1h": "breakout", "1d": "daily_ema21", "1w": "weekly_ema21"}
 TREND_RULES = {"daily_ema21": ("1d", "Day", "daily", 21), "weekly_ema21": ("1w", "Week", "weekly", 21),
                "pullback_ema50": ("1d", "Day", "daily", 50),
                # Volume pullbacks (v2): half off at +1R, then the rest exits on a daily close below the 21 EMA.
-               "pullback_half21": ("1d", "Day", "daily", 21)}
+               "pullback_half21": ("1d", "Day", "daily", 21),
+               # Base pullbacks (v1, Dec 2026): exit after two daily closes in a row below the 50 EMA, plus a profit
+               # lock: once the high reaches entry + LOCK_AT_ATR x ATR, the stop moves to entry + LOCK_STOP_ATR x ATR.
+               "pullback_ema50x2": ("1d", "Day", "daily", 50)}
 HALF21_MAX_SESSIONS = 60
+LOCK_AT_ATR = 1.5
+LOCK_STOP_ATR = 0.375
 ACTIVE = ("PENDING", "OPEN")
 CLOSED = ("TARGET", "STOPPED", "FAILED", "EXPIRED", "EMA_EXIT")
 TERMINAL = CLOSED + ("SKIPPED",)
@@ -256,7 +261,8 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     # Pullback trades (pullback_scan.py) buy intraday at the EMA touch, with no failed-breakout exit. Volume-event
     # pullbacks take a 2R target; base pullbacks ride until a daily close below the 50 EMA.
     kind = trade.get("setup_kind")
-    rule = ("pullback_half21" if kind == "VOLEV" else "pullback_ema50" if kind in ("BASE", "BASE2", "CUP")
+    rule = ("pullback_half21" if kind == "VOLEV" else "pullback_ema50x2" if kind == "BASE"
+            else "pullback_ema50" if kind in ("BASE2", "CUP")
             else EXIT_RULES.get(str(trade.get("trigger_tf", "")).lower(), "breakout"))
     trend = rule in TREND_RULES
     if trend:
@@ -334,6 +340,13 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
 
     hi_max = entry
     lo_min = entry
+    # Base v1: a profit lock (needs the ATR stored at registration) and a two-close EMA exit.
+    two_closes = rule == "pullback_ema50x2"
+    lock_atr = trade.get("lock_atr") if two_closes else None
+    lock_at = entry + LOCK_AT_ATR * float(lock_atr) if lock_atr else None
+    lock_stop = entry + LOCK_STOP_ATR * float(lock_atr) if lock_atr else None
+    lock_day: Optional[dt.date] = None  # the session the lock level was reached; the new stop applies after it
+    closes_below = 0
     sessions: List[dt.date] = []
     status, exit_px, exit_ts, reason = "OPEN", None, None, None
     part_px, part_ts = None, None
@@ -343,9 +356,12 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
             sessions.append(d)
         op, hi, lo, cl = float(bar["open"]), float(bar["high"]), float(bar["low"]), float(bar["close"])
         after_entry = i > 0 or close_entry  # the whole bar came after the buy
+        if lock_day is not None and d > lock_day and stop < lock_stop:
+            stop = lock_stop  # from the session after the lock level was reached (as in the daily backtest)
         if lo <= stop:
             exit_px = op if (after_entry and op < stop) else stop
-            status, exit_ts, reason = "STOPPED", ts, "Stop hit"
+            status, exit_ts, reason = "STOPPED", ts, ("Locked stop hit" if lock_day is not None and stop == lock_stop
+                                                      else "Stop hit")
             lo_min = min(lo_min, exit_px)
             if hi < target:
                 hi_max = max(hi_max, hi)
@@ -360,6 +376,8 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
         part_hit = (cl if (intraday_entry and i == 0) else hi) >= entry + risk
         if half_at_1r and part_px is None and part_hit:
             part_px, part_ts = (max(entry + risk, op) if after_entry else entry + risk), ts
+        if lock_at is not None and lock_day is None and ((cl if (intraday_entry and i == 0) else hi) >= lock_at):
+            lock_day = d
         hi_max = max(hi_max, hi)
         lo_min = min(lo_min, lo)
         if trend and _is_session_last_bar(ts, cfg):
@@ -368,9 +386,11 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
                 ema = _ema_at(trend_bars, d, cl, ema_tf, span)
                 if ema is not None:
                     trade[ema_key] = round(ema, 2)
-                    if cl < ema and not (ema_after_half and part_px is None):
-                        status, exit_px, exit_ts, reason = ("EMA_EXIT", cl, ts,
-                                                            f"{period_word} closed below {tf_word} {span} EMA")
+                    closes_below = closes_below + 1 if cl < ema else 0
+                    if cl < ema and not (ema_after_half and part_px is None) and (closes_below >= 2 or not two_closes):
+                        status, exit_px, exit_ts, reason = ("EMA_EXIT", cl, ts, (
+                            f"Two {tf_word} closes below the {span} EMA" if two_closes
+                            else f"{period_word} closed below {tf_word} {span} EMA"))
                         break
             if len(sessions) >= max_sessions:
                 status, exit_px, exit_ts, reason = "EXPIRED", cl, ts, f"Time exit after {max_sessions} sessions"
@@ -400,6 +420,11 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
             trade.pop(k, None)
         trade["r_multiple"] = round((last_px - entry) / risk, 2)
         trade["pct_return"] = round((last_px / entry - 1.0) * 100.0, 2)
+    if two_closes:
+        trade["closes_below_ema"] = closes_below
+        if lock_at is not None:
+            trade.update({"lock_at": round(lock_at, 2), "lock_stop": round(lock_stop, 2),
+                          "stop_locked": lock_day is not None})
     trade["mfe_r"] = round((hi_max - entry) / risk, 2)
     trade["mae_r"] = round((lo_min - entry) / risk, 2)
     if trend:
@@ -409,7 +434,8 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
         if live_ema is not None:
             trade[ema_key] = round(live_ema, 2)
         trade["below_ema"] = bool(live_ema is not None and last_px < live_ema
-                                  and not (ema_after_half and part_px is None))
+                                  and not (ema_after_half and part_px is None)
+                                  and not (two_closes and closes_below < 1))  # v1 base: only the 2nd close exits
         trade["below_breakout"] = False
     else:
         trade["below_breakout"] = bool(rule == "breakout" and status == "OPEN" and last_px < brk)

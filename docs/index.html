@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261217us10" />
+  <link rel="stylesheet" href="style.css?v=20261217us11" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -617,7 +617,8 @@
                 <div class="sec-title-col">
                   <p class="sec-eyebrow"><span class="idx-chip bg-mint">DAILY</span>A Base, a New High, Then the Dip</p>
                   <h2>Base Pullbacks</h2>
-                  <p class="sec-sub">Volatile stocks only (average daily range, ADR, of 4% or more). A stock that fell 12-35% from a peak and spent 6+ weeks building a base makes a new 20-day high near the old peak (5% below to 10% above) while above its 50 and 200 EMAs. Within 15 sessions of the latest high (a new high restarts the clock), the buy is the first pullback to the daily 21 EMA; <strong>In zone</strong> means price is already between the 21 and 9 EMA. A close below the 50 EMA cancels a setup. Stop: 1.5x ATR below the 21 EMA. Exit: a daily close below the 50 EMA (no fixed target), or after 120 sessions.</p>
+                  <p class="sec-sub">Volatile stocks only (average daily range, ADR, of 4% or more). A stock that fell <strong>25-60%</strong> from a peak and spent 6+ weeks building a base makes a new 20-day high near the old peak (5% below to 10% above) while above its 50 and 200 EMAs. Within 15 sessions of the latest high (a new high restarts the clock), the buy is the first pullback to the daily 21 EMA, but only when the <strong>9 EMA was at least 2.4% above the 21 EMA</strong> the day before (a strong push into the pullback; a slow drift is skipped). <strong>In zone</strong> means price is already between the 21 and 9 EMA. A close below the 50 EMA cancels a setup. Stop: <strong>3x ATR</strong> below the 21 EMA; once the trade is up 1.5 ATR, the stop moves to entry + 0.375 ATR (a small locked-in profit). Exit: <strong>two daily closes in a row below the 50 EMA</strong> (no fixed target), or after 120 sessions. The wider stop means about half the usual position size for the same dollar risk.</p>
+                  <p class="sec-sub pb-note">Backtest (S&amp;P 500 + Nasdaq-100, 2018-2026, ADR 4%+): about 58% winners (59% before 2024, 58% from 2024), +11.0% average and +1.6% median per trade, profit factor 3.9, over 197 trades; about +5.0% per trade without the 5 best stocks. The earlier rule (12-35% base, 1.5 ATR stop, one close below the 50 EMA) made 31% winners, +4.4% average, -3.6% median. Worst 5% of trades: about -16%. Not advice.</p>
                 </div>
                 <span class="sec-rule" aria-hidden="true"></span>
                 <div class="sec-meta-right">
@@ -927,6 +928,6 @@
     <div id="drawerBody" class="drawer-body"></div>
   </aside>
 
-  <script src="app.js?v=20261217us10"></script>
+  <script src="app.js?v=20261217us11"></script>
 </body>
 </html>

@@ -190,6 +190,14 @@ BASE_MIN_ADR = 4.0
 V2_MAX_DAYS = 5
 V2_ATR_MULT = 2.0
 V2_MIN_UDR = 1.0
+# Base pullback v1 (research Dec 2026, replaces the earlier v1): a deeper base (25-60%), the 9 EMA at least 2.4% above
+# the 21 EMA the day before the touch (a strong push into the pullback), stop 3 ATR below; once the trade is up
+# 1.5 ATR the stop rises to entry + 0.375 ATR; exit after two daily closes in a row below the 50 EMA.
+V1_MIN_DEPTH, V1_MAX_DEPTH = 0.25, 0.60
+V1_MIN_SPREAD = 2.4       # (9 EMA / 21 EMA - 1) in %, the day before the touch
+V1_ATR_MULT = 3.0
+V1_LOCK_AT_ATR = 1.5      # profit (in ATRs) that moves the stop up
+V1_LOCK_STOP_ATR = 0.375  # where it moves to (ATRs above the entry)
 
 
 def _up_down_volume(c: np.ndarray, v: np.ndarray, days: int = 50) -> np.ndarray:
@@ -217,6 +225,10 @@ def scan_base_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetim
                      cfg: Dict[str, Any] = CONFIG, v2: bool = False) -> Optional[Dict[str, Any]]:
     """Return the stock's live base-pullback setup (WATCH or TRIGGERED), or None.
 
+    v1: a 25-60% deep base; the touch only counts when the 9 EMA was ``V1_MIN_SPREAD``% or more above the 21 EMA the
+    day before (otherwise the setup is skipped); stop ``V1_ATR_MULT`` ATR below the buy level, with a profit lock
+    (``lock_atr``) and a two-close 50 EMA exit handled by the trade ledger.
+
     ``v2``: only touches within ``V2_MAX_DAYS`` of the latest high count, the touch day must close back at/above the
     21 EMA (bought at that close; while the day is still forming the status is TOUCHING), the stock's 50-day up/down
     volume must be above ``V2_MIN_UDR``, and the stop is ``V2_ATR_MULT`` ATR below the entry."""
@@ -243,6 +255,9 @@ def scan_base_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetim
     udr = _up_down_volume(c, closed["volume"].to_numpy(float)) if v2 else None
     dates = closed.index
 
+    def spread(i: int) -> float:
+        return (float(e9[i]) / float(e21[i]) - 1.0) * 100.0
+
     def base_at(t: int) -> Optional[Dict[str, Any]]:
         if t < 160 or not (h[t] >= hh20[t] and c[t] > e50[t] > e200[t]):
             return None
@@ -250,7 +265,8 @@ def scan_base_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetim
         peak = float(h[ip])
         low = float(np.min(l[ip:t]))
         depth = (peak - low) / peak
-        if BASE_MIN_DEPTH <= depth <= BASE_MAX_DEPTH and t - ip >= BASE_MIN_SESSIONS and 0.95 * peak <= h[t] <= 1.10 * peak:
+        dmin, dmax = (BASE_MIN_DEPTH, BASE_MAX_DEPTH) if v2 else (V1_MIN_DEPTH, V1_MAX_DEPTH)
+        if dmin <= depth <= dmax and t - ip >= BASE_MIN_SESSIONS and 0.95 * peak <= h[t] <= 1.10 * peak:
             return {"base_peak": round(peak, 2), "base_low": round(low, 2), "base_depth_pct": round(depth * 100, 1),
                     "base_weeks": round((t - ip) / 5.0, 1), "peak_date": str(pd.Timestamp(dates[ip]).date())}
         return None
@@ -270,7 +286,10 @@ def scan_base_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetim
                 continue
             lvl = float(e21[u - 1])
             if l[u] <= lvl and not v2:
-                state, trig = "TRIGGERED", (u, min(float(o[u]), lvl), lvl, lvl - BASE_ATR_MULT * float(atr[u - 1]))
+                if spread(u - 1) < V1_MIN_SPREAD:
+                    state = "FILTERED"  # a slow drift into the EMA: skip this setup
+                else:
+                    state, trig = "TRIGGERED", (u, min(float(o[u]), lvl), lvl, lvl - V1_ATR_MULT * float(atr[u - 1]))
                 break
             if l[u] <= lvl and c[u] >= lvl:  # v2: a touch that closes back above the EMA
                 if u - last_high > V2_MAX_DAYS:
@@ -289,8 +308,11 @@ def scan_base_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetim
             if float(fb["high"]) > hi:
                 last_high, hi = n, float(fb["high"])
             elif float(fb["low"]) <= lvl and not v2:
-                state = "TRIGGERED"
-                trig = (n, min(float(fb["open"]), lvl), lvl, lvl - BASE_ATR_MULT * float(atr[-1]))
+                if spread(n - 1) < V1_MIN_SPREAD:
+                    state = "FILTERED"
+                else:
+                    state = "TRIGGERED"
+                    trig = (n, min(float(fb["open"]), lvl), lvl, lvl - V1_ATR_MULT * float(atr[-1]))
             elif float(fb["low"]) <= lvl and n - last_high <= V2_MAX_DAYS:
                 # v2: touching today; it triggers only if the day closes at/above the EMA (bought at that close).
                 fc = float(fb["close"])
@@ -317,9 +339,14 @@ def scan_base_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetim
                    ema9=round(float(e9[-1]), 2), adr_pct=round(adr_now, 2))
         if v2:
             out["udr"] = round(udr_now, 2)
+        else:
+            ref = trig[0] - 1 if state == "TRIGGERED" else n - 1  # the day before the touch (or the latest day)
+            lock_atr = float(atr[ref])
+            out.update(spread_pct=round(spread(ref), 2), spread_ok=bool(spread(ref) >= V1_MIN_SPREAD),
+                       lock_atr=round(lock_atr, 4))
         if state in ("WATCH", "IN_ZONE"):
             lvl = float(e21[-1])
-            stop = round(lvl - (V2_ATR_MULT if v2 else BASE_ATR_MULT) * float(atr[-1]), 2)
+            stop = round(lvl - (V2_ATR_MULT if v2 else V1_ATR_MULT) * float(atr[-1]), 2)
             used = (n - 1 - last_high) + (1 if has_forming and last_high < n else 0)
             left = (V2_MAX_DAYS if last_high == n else V2_MAX_DAYS + 1 - (n - last_high)) if v2 else BASE_WINDOW - used
             out.update(buy_level=round(lvl, 2), stop=stop, risk_pct=round((lvl - stop) / lvl * 100, 2),
@@ -327,6 +354,9 @@ def scan_base_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetim
                        dist_to_level_pct=round((last_close / lvl - 1) * 100, 2))
             if v2:
                 out["target_1r"] = round(lvl + (lvl - stop), 2)
+            else:
+                out.update(lock_at=round(lvl + V1_LOCK_AT_ATR * lock_atr, 2),
+                           lock_stop=round(lvl + V1_LOCK_STOP_ATR * lock_atr, 2))
         elif state == "TOUCHING":
             _, est, lvl, stop = trig
             out.update(buy_level=round(lvl, 2), entry=round(est, 2), stop=round(stop, 2),
@@ -345,6 +375,9 @@ def scan_base_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetim
                        dist_to_level_pct=round((last_close / lvl - 1) * 100, 2))
             if v2:
                 out.update(target_1r=round(entry + (entry - stop), 2), days_to_touch=int(u - last_high))
+            else:
+                out.update(lock_at=round(entry + V1_LOCK_AT_ATR * lock_atr, 2),
+                           lock_stop=round(entry + V1_LOCK_STOP_ATR * lock_atr, 2))
         return out
     return None
 
@@ -612,7 +645,8 @@ def update_pullback_ledger(ledger_path: Path, setups: List[Dict[str, Any]], prov
             extra = {
                 "VOLEV": ("event_date", "event_gain_pct", "event_vol_x", "event_low", "event_mid", "uptrend", "adr_pct",
                           "stop_kind", "down_up_vol"),
-                "BASE": ("base_peak", "base_depth_pct", "base_weeks", "peak_date", "local_high", "high_date", "adr_pct"),
+                "BASE": ("base_peak", "base_depth_pct", "base_weeks", "peak_date", "local_high", "high_date", "adr_pct",
+                         "spread_pct", "lock_atr"),
                 "BASE2": ("base_peak", "base_depth_pct", "base_weeks", "peak_date", "local_high", "high_date", "adr_pct",
                           "udr", "days_to_touch"),
                 "CUP": ("rim", "rim_date", "cup_low", "cup_low_date", "cup_depth_pct", "cup_weeks", "breakout_date",
