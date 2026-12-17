@@ -46,10 +46,10 @@
    "risk_per_share": 2.91,
    "risk_pct": 8.6,
    "target": null,
-   "last_price": 34.22,
+   "last_price": 34.33,
    "last_time": "2026-12-17T12:30:00-05:00",
-   "r_multiple": 0.13,
-   "pct_return": 1.12,
+   "r_multiple": 0.17,
+   "pct_return": 1.45,
    "mfe_r": 0.29,
    "mae_r": -0.39,
    "sessions_held": 4,
@@ -70,7 +70,7 @@
    "days_to_touch": 2,
    "exit_rule": "pullback_ema50",
    "max_sessions": 120,
-   "ema50": 32.29,
+   "ema50": 32.3,
    "below_ema": false
   },
   {
@@ -118,11 +118,11 @@
    "risk_per_share": 18.59,
    "risk_pct": 7.71,
    "target": null,
-   "last_price": 246.91,
+   "last_price": 248.84,
    "last_time": "2026-12-17T12:30:00-05:00",
-   "r_multiple": 0.31,
-   "pct_return": 2.35,
-   "mfe_r": 0.39,
+   "r_multiple": 0.41,
+   "pct_return": 3.15,
+   "mfe_r": 0.44,
    "mae_r": -0.21,
    "sessions_held": 4,
    "below_breakout": false,
@@ -142,7 +142,7 @@
    "days_to_touch": 4,
    "exit_rule": "pullback_ema50",
    "max_sessions": 120,
-   "ema50": 223.66,
+   "ema50": 223.73,
    "below_ema": false
   }
  ]
