@@ -190,6 +190,47 @@ BASE_MIN_ADR = 4.0
 V2_MAX_DAYS = 5
 V2_ATR_MULT = 2.0
 V2_MIN_UDR = 1.0
+# "Options-grade" v2 signals (call-options research, Dec 2026): the stock is calm (20-day realized vol below the top
+# third of its 1-year range) AND the setup is strong: a reclaim day with a range >= 1 ATR closing >= 7% above the
+# 50 EMA, or 2 of 3 of (an earnings-like gap in the last 60 sessions, a 25%+ base, entry >= 7% above the 50 EMA).
+OPT_MAX_RV_RANK = 66.7
+OPT_MIN_RANGE_ATR = 1.0
+OPT_MIN_EXT50 = 7.0
+OPT_GAP_SESSIONS = 60
+OPT_MIN_DEPTH = 25.0
+OPT_DTE, OPT_DELTA, OPT_SELL_DTE = 60, 0.70, 21   # suggested call: ~60 DTE monthly, ~0.70 delta, close at 21 DTE
+OPT_IV_FACTOR = 1.15                                # IV estimate = 1.15 x average of 20- and 60-day realized vol
+
+
+def _third_friday(y: int, m: int) -> dt.date:
+    d = dt.date(y, m, 15)
+    return d + dt.timedelta(days=(4 - d.weekday()) % 7)
+
+
+def _strike_step(px: float) -> float:
+    return 0.5 if px < 25 else 1.0 if px < 50 else 2.5 if px < 200 else 5.0 if px < 500 else 10.0
+
+
+def call_plan(price: float, iv: float, day: dt.date, rate: float = 0.04) -> Dict[str, Any]:
+    """A suggested ~``OPT_DTE`` monthly call near ``OPT_DELTA`` (Black-Scholes with ``iv``), and when to sell it."""
+    from statistics import NormalDist
+    y, m = day.year, day.month
+    exp = _third_friday(y, m)
+    while (exp - day).days < OPT_DTE - 10:
+        m = m % 12 + 1
+        y += 1 if m == 1 else 0
+        exp = _third_friday(y, m)
+    t = (exp - day).days / 365.0
+    nd = NormalDist()
+    d1 = nd.inv_cdf(OPT_DELTA)
+    k = price * float(np.exp(-(d1 * iv * np.sqrt(t) - (rate + iv * iv / 2) * t)))
+    step = _strike_step(price)
+    k = round(k / step) * step
+    d1k = (np.log(price / k) + (rate + iv * iv / 2) * t) / (iv * np.sqrt(t))
+    prem = price * nd.cdf(d1k) - k * float(np.exp(-rate * t)) * nd.cdf(d1k - iv * np.sqrt(t))
+    return {"call_expiry": exp.isoformat(), "call_dte": (exp - day).days, "call_strike": round(k, 2),
+            "call_delta": round(nd.cdf(d1k), 2), "call_iv_est": round(iv * 100, 1), "call_premium_est": round(prem, 2),
+            "call_sell_by": (exp - dt.timedelta(days=OPT_SELL_DTE)).isoformat()}
 # Base pullback v1 (research Dec 2026, replaces the earlier v1): a deeper base (25-60%), the 9 EMA at least 2.4% above
 # the 21 EMA the day before the touch (a strong push into the pullback), stop 3 ATR below; once the trade is up
 # 1.5 ATR the stop rises to entry + 0.375 ATR; exit after two daily closes in a row below the 50 EMA.
@@ -254,6 +295,48 @@ def scan_base_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetim
     adr = _adr_pct(h, l)
     udr = _up_down_volume(c, closed["volume"].to_numpy(float)) if v2 else None
     dates = closed.index
+
+    def _options_grade(state, trig, n, has_forming, forming, info) -> Dict[str, Any]:
+        """Options-grade checks for a v2 setup (see ``OPT_MAX_RV_RANK``); the full grade needs a touch day."""
+        lr = np.r_[np.nan, np.diff(np.log(c))]
+        rv20 = pd.Series(lr).rolling(20).std() * np.sqrt(252) * 100
+        rv60 = pd.Series(lr).rolling(60).std() * np.sqrt(252) * 100
+        lo, hi_ = rv20.rolling(252).min(), rv20.rolling(252).max()
+        rank = ((rv20 - lo) / (hi_ - lo) * 100).to_numpy()
+        vol = closed["volume"].to_numpy(float)
+        av50 = pd.Series(vol).shift(1).rolling(50).mean().to_numpy()
+        gap = np.r_[np.nan, o[1:] / c[:-1] - 1]
+        eg = np.flatnonzero((np.abs(gap) >= 0.04) & (vol >= 2 * av50))
+        touch = state in ("TRIGGERED", "TOUCHING")
+        u = trig[0] if touch else n
+        ref = u if u < n else n - 1               # the touch day's close (or the latest close while forming)
+        p = u - 1                                 # the day before the touch
+        rv_rank = float(rank[ref]) if np.isfinite(rank[ref]) else None
+        out: Dict[str, Any] = {"rv_rank": round(rv_rank, 1) if rv_rank is not None else None,
+                               "rv_calm": bool(rv_rank is not None and rv_rank < OPT_MAX_RV_RANK)}
+        if not touch:
+            return out
+        if u < n:
+            rng = float(h[u] - l[u])
+        else:
+            fb = forming.iloc[-1]
+            rng = float(fb["high"]) - float(fb["low"])
+        entry = float(trig[1])
+        rng_atr = rng / float(atr[p])
+        ext50 = (entry / float(e50[p]) - 1) * 100
+        prior = eg[eg <= p]
+        since_gap = int(p - prior[-1]) if len(prior) else None
+        strong = rng_atr >= OPT_MIN_RANGE_ATR and ext50 >= OPT_MIN_EXT50
+        two_of_three = sum([since_gap is not None and since_gap <= OPT_GAP_SESSIONS,
+                            float(info["base_depth_pct"]) >= OPT_MIN_DEPTH, ext50 >= OPT_MIN_EXT50]) >= 2
+        grade = bool(out["rv_calm"] and (strong or two_of_three))
+        out.update(range_atr=round(rng_atr, 2), ext50_pct=round(ext50, 2), since_gap=since_gap,
+                   strong_reclaim=bool(strong), two_of_three=bool(two_of_three), options_grade=grade)
+        if grade:
+            iv = OPT_IV_FACTOR * float(np.nanmean([rv20.iloc[ref], rv60.iloc[ref]])) / 100
+            day = pd.Timestamp(dates[u] if u < n else forming.index[-1]).date()
+            out.update(call_plan(entry, max(iv, 0.15), day))
+        return out
 
     def spread(i: int) -> float:
         return (float(e9[i]) / float(e21[i]) - 1.0) * 100.0
@@ -339,6 +422,7 @@ def scan_base_symbol(daily: Optional[pd.DataFrame], symbol: str, now: dt.datetim
                    ema9=round(float(e9[-1]), 2), adr_pct=round(adr_now, 2))
         if v2:
             out["udr"] = round(udr_now, 2)
+            out.update(_options_grade(state, trig, n, has_forming, forming, info))
         else:
             ref = trig[0] - 1 if state == "TRIGGERED" else n - 1  # the day before the touch (or the latest day)
             lock_atr = float(atr[ref])

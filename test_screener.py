@@ -2122,7 +2122,7 @@ def test_nasdaq_earnings_calendar_parses_and_caches(tmp_path):
     assert cal["BRK.B"]["time"] == "BMO" and cal["ACN"]["time"] is None
     assert len(calls) == 8  # weekdays only
     # Second call the same day reads the cache
-    assert es._fetch_nasdaq_earnings_calendar(today, tmp_path, fetch_json=lambda u: 1 / 0) == cal
+    assert es._fetch_nasdaq_earnings_calendar(today, tmp_path, days_ahead=9, fetch_json=lambda u: 1 / 0) == cal
     within = es._earnings_within(cal, ["MU", "ACN", "AAPL"], today, warn_days=2)
     assert within == {"MU": {"date": "2026-12-15", "days": 1, "time": "AMC"}}
 
@@ -2786,3 +2786,28 @@ def test_cup_v2_needs_depth_and_relative_strength():
     # RS score: 40/20/20/20 of the 3/6/9/12-month returns; ranks are percentiles.
     up = pd.Series(np.linspace(50, 100, 300))
     assert ps.rs_score(up) > ps.rs_score(pd.Series(np.linspace(100, 50, 300))) and ps.rs_score(up.iloc[:100]) is None
+
+
+def test_base_pullback_v2_options_grade_and_call_plan():
+    import datetime as dt
+    import pullback_scan as ps
+
+    df = _base_daily(touch=True, low=70)
+    now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
+    t = ps.scan_base_v2_symbol(df, "ABC", now)
+    assert t["status"] == "TRIGGERED"
+    for k in ("rv_rank", "rv_calm", "range_atr", "ext50_pct", "strong_reclaim", "two_of_three", "options_grade"):
+        assert k in t
+    # The checks combine as documented.
+    assert t["options_grade"] == (t["rv_calm"] and (t["strong_reclaim"] or t["two_of_three"]))
+    if t["options_grade"]:
+        assert t["call_strike"] < t["entry"] and t["call_sell_by"] < t["call_expiry"]
+    w = ps.scan_base_v2_symbol(df.iloc[:-1], "ABC", now)
+    assert "rv_calm" in w and "options_grade" not in w  # waiting: only the volatility check is known
+
+    # Call plan: the next monthly expiry 50+ days out, strike near 0.70 delta, sell 21 days before expiry.
+    plan = ps.call_plan(100.0, 0.50, dt.date(2026, 12, 17))
+    exp = dt.date.fromisoformat(plan["call_expiry"])
+    assert exp.weekday() == 4 and 15 <= exp.day <= 21 and plan["call_dte"] >= 50
+    assert 0.62 <= plan["call_delta"] <= 0.78 and plan["call_strike"] < 100 and plan["call_premium_est"] > 0
+    assert plan["call_sell_by"] == (exp - dt.timedelta(days=21)).isoformat()

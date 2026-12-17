@@ -2197,6 +2197,25 @@
       emptyTitle: "No base pullback setups right now",
       emptyHint: "Setups appear when a stock with ADR of 4%+ that built a 25-60% deep base makes a new 20-day high near the old peak.",
     });
+    // Options-grade badge (call-options research): calm stock + strong reclaim (or 2 of 3), with a suggested call.
+    function base2OptionsHtml(r) {
+      if (r.options_grade) {
+        const why = r.strong_reclaim ? "strong reclaim day" : "2 of 3: recent earnings gap / 25%+ base / 7%+ above 50 EMA";
+        const earn = r.earnings_before_exit
+          ? ` <span class="tag tag-warn" title="Earnings ${esc(r.earnings_next_date || "")} fall before the planned exit (${esc(r.call_sell_by || "")}). Research rule: don't open a call; if already in before +1R, close before the report">Earnings ${esc(fmtDay(r.earnings_next_date))} before exit</span>` : "";
+        const plan = r.call_strike != null
+          ? `<div class="cell-sub" title="Modelled suggestion, not a quote: a monthly call ~${esc(r.call_dte)} days out near 0.70 delta, priced with an estimated IV of ${esc(fmtNum(r.call_iv_est, 0))}%. Sell half when the stock reaches +1R; sell the rest if the call falls 30% from its best close, at the stock stop, or by ${esc(r.call_sell_by)} (21 days before expiry). Check the real chain for open interest and a tight bid-ask.">Call ~${esc(fmtNum(r.call_strike))} exp ${esc(fmtDay(r.call_expiry))} (&Delta;${esc(fmtNum(r.call_delta, 2))}, est. $${esc(fmtNum(r.call_premium_est))}) · sell by ${esc(fmtDay(r.call_sell_by))}</div>` : "";
+        return ` <span class="tag tag-confirmed" title="Options-grade: the stock is calm (20-day volatility rank ${esc(fmtNum(r.rv_rank, 0))} of 100, below 67) and ${esc(why)}. Backtest: ~59-63% winners on modelled 60-day 0.70-delta calls. Not advice.">Options-grade</span>${earn}${plan}`;
+      }
+      if (r.options_grade === false) {
+        const why = !r.rv_calm ? `volatility high (rank ${fmtNum(r.rv_rank, 0)})` : "reclaim not strong enough";
+        return `<div class="cell-sub muted" title="Not options-grade: ${esc(why)}. Stock rules still apply.">Not for calls: ${esc(why)}</div>`;
+      }
+      if (r.rv_calm === false) {
+        return `<div class="cell-sub muted" title="20-day volatility is in the top third of its 1-year range: calls are expensive and the setup did worse. A touch would not be options-grade.">Vol high (rank ${esc(fmtNum(r.rv_rank, 0))}): not for calls</div>`;
+      }
+      return "";
+    }
     const t4 = renderPullbackSection({
       prefix: "base2Pullback",
       bentoId: "base2PullbacksBento",
@@ -2209,8 +2228,8 @@
       halfAt1R: true,
       exitText: "Half at +1R, rest close < 50 EMA",
       contextLabel: "Base",
-      contextHtml: (r) => `${esc(fmtNum(r.base_depth_pct, 0))}% deep, ${esc(fmtNum(r.base_weeks, 0))} wks<div class="cell-sub">High ${esc(fmtNum(r.local_high))} ${esc(fmtDay(r.high_date))} · up/down vol ${esc(fmtNum(r.udr, 2))}</div>`,
-      contextShort: (r) => `${esc(fmtNum(r.base_depth_pct, 0))}% / ${esc(fmtNum(r.base_weeks, 0))} wks`,
+      contextHtml: (r) => `${esc(fmtNum(r.base_depth_pct, 0))}% deep, ${esc(fmtNum(r.base_weeks, 0))} wks${base2OptionsHtml(r)}<div class="cell-sub">High ${esc(fmtNum(r.local_high))} ${esc(fmtDay(r.high_date))} · up/down vol ${esc(fmtNum(r.udr, 2))}</div>`,
+      contextShort: (r) => `${esc(fmtNum(r.base_depth_pct, 0))}% / ${esc(fmtNum(r.base_weeks, 0))} wks${r.options_grade ? " · Options-grade" : ""}`,
       contextSort: (r) => (r.base_depth_pct == null ? null : Number(r.base_depth_pct)),
       emptyTitle: "No base pullback v2 setups right now",
       emptyHint: "Setups appear for 5 sessions after a base stock (ADR 4%+, buyers in control) makes a new high near its old peak.",

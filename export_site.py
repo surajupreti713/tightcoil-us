@@ -720,7 +720,7 @@ EARNINGS_TIME_LABELS = {"time-pre-market": "BMO", "time-after-hours": "AMC"}
 def _fetch_nasdaq_earnings_calendar(
     now_date: dt.date,
     cache_dir: Optional[Path] = None,
-    days_ahead: int = 9,
+    days_ahead: int = 45,
     fetch_json: Optional[Any] = None,
 ) -> Optional[Dict[str, Dict[str, Any]]]:
     """Upcoming earnings for every US company from Nasdaq's public calendar, one request per weekday.
@@ -734,7 +734,8 @@ def _fetch_nasdaq_earnings_calendar(
     if cache_file is not None and cache_file.exists():
         try:
             cached = json.loads(cache_file.read_text(encoding="utf-8"))
-            if cached.get("fetched") == today_str and isinstance(cached.get("calendar"), dict):
+            if (cached.get("fetched") == today_str and isinstance(cached.get("calendar"), dict)
+                    and int(cached.get("days_ahead", 9)) >= days_ahead):
                 return cached["calendar"]
         except Exception:
             pass
@@ -777,7 +778,8 @@ def _fetch_nasdaq_earnings_calendar(
     if cache_file is not None:
         try:
             cache_file.parent.mkdir(parents=True, exist_ok=True)
-            cache_file.write_text(json.dumps({"fetched": today_str, "calendar": calendar}, sort_keys=True), encoding="utf-8")
+            cache_file.write_text(json.dumps({"fetched": today_str, "days_ahead": days_ahead, "calendar": calendar},
+                                             sort_keys=True), encoding="utf-8")
         except Exception:
             pass
     return calendar
@@ -1800,6 +1802,12 @@ def run_export(
     for r in base2_setups:
         r["sector"] = sector_map.get(r["symbol"], "Other")
         r["universe"] = universe_tags.get(r["symbol"], "US")
+        # Next earnings (up to 45 days out) so an options-grade call can be checked against its planned exit.
+        nxt = (earnings_calendar or {}).get(r["symbol"])
+        if nxt and nxt.get("date"):
+            r["earnings_next_date"], r["earnings_next_time"] = nxt["date"], nxt.get("time")
+            if r.get("call_sell_by"):
+                r["earnings_before_exit"] = nxt["date"] <= r["call_sell_by"]
     pullbacks_view["base2_setups"] = base2_setups
     try:
         pullbacks_view["base2_trades"] = pullback_scan.update_pullback_ledger(

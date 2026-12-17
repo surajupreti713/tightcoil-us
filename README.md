@@ -240,6 +240,20 @@ base pullbacks so the two can be compared live. `pullback_scan.scan_base_v2_symb
   +5.1% average and +1.9% median per trade, profit factor 2.5, versus 31% / +4.5% / -3.6% for the original rule.
   Without the 5 best stocks about +1.7% per trade (the same as the original rule).
 
+#### Options-grade badge (Base pullback v2)
+
+From the Dec 2026 call-options research (five agents: web playbook, fast follow-through, option P&L simulator,
+short-hold exits, volatility/earnings/regime). A triggered v2 setup is **Options-grade** when the stock is calm (its
+20-day realized volatility is below the top third of its 1-year range, `OPT_MAX_RV_RANK`) and either the reclaim day is
+strong (range >= 1 ATR and a close >= 7% above the 50 EMA) or 2 of 3 hold: an earnings-like gap (4%+ on 2x volume) in
+the last 60 sessions, a 25%+ base, an entry >= 7% above the 50 EMA. Each one shows a suggested call (`call_plan`: the
+monthly expiry ~60 days out near 0.70 delta, priced with IV = 1.15 x the average of 20/60-day realized vol; sell by 21
+days before expiry) and warns when the next earnings date (Nasdaq calendar, now read 45 days ahead) falls before that.
+Call rules: sell half when the stock reaches +1R, the rest if the call falls 30% from its best close, at the stock stop,
+or by the sell-by date. Modelled backtest (no real option quotes): ADR 4%+ 68 trades, 63% winners, +16% average on
+premium; ADR 3%+ 145 trades, 59%, +10%; calls on all v2 signals at ADR 3%+ lost money. A stopped trade loses about
+40-50% of the premium. Debit spreads, short-dated at-the-money calls and a 10-day time stop did worse.
+
 ### Base cup detector (Pullbacks tab, fourth section)
 
 `pullback_scan.scan_cup_symbol` looks for a cup-shaped base whose right side climbs in higher highs and higher lows.
