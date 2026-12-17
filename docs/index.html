@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261216us7" />
+  <link rel="stylesheet" href="style.css?v=20261216us8" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -648,6 +648,42 @@
               <p class="sec-sub pb-note">Backtest (S&amp;P 500 + Nasdaq-100, 2018-2026, these rules with ADR 4%+): about 31% winners, +4.6% and +0.63R per trade over 324 trades in 142 stocks; about +1.6% per trade without the 5 best stocks. Stops are wide (about 7%), so size positions smaller. Not advice.</p>
             </section>
 
+            <section class="sec-block" id="base2PullbacksCard">
+              <header class="sec-head">
+                <div class="sec-title-col">
+                  <p class="sec-eyebrow"><span class="idx-chip bg-yellow">DAILY</span>Same Base, Stricter Entry, Half Off at +1R</p>
+                  <h2>Base Pullback v2</h2>
+                  <p class="sec-sub">The base pullback setup with the rules that tested best for win rate. <strong>Quick pullback:</strong> the stock must touch the daily 21 EMA within 5 sessions of its latest high. <strong>Buyers in control:</strong> over the last 50 days, volume on up days is larger than on down days. ADR 4%+. <strong>Entry:</strong> on a day that touches the 21 EMA and <strong>closes back at or above it</strong>, buy at that close (<strong>Touching</strong> shows it during the day). <strong>Stop:</strong> 2x ATR below the entry. <strong>Exit:</strong> sell half at +1R; the rest rides until a daily close below the 50 EMA (or the stop, or 120 sessions).</p>
+                </div>
+                <span class="sec-rule" aria-hidden="true"></span>
+                <div class="sec-meta-right">
+                  <div class="sec-big-count">
+                    <span class="mono-num" id="base2PullbacksCount">0</span>
+                    <span class="label-mono">setups</span>
+                  </div>
+                </div>
+              </header>
+
+              <div class="outcomes-bento-grid" id="base2PullbacksBento"></div>
+
+              <div class="forward-sub-head"><span class="label-mono">Setups: waiting for the 21 EMA, touching it today, or just triggered</span></div>
+              <div class="card-frame">
+                <div class="table-scroll">
+                  <table class="data-table" id="base2PullbackSetupsTable"></table>
+                </div>
+                <div class="mobile-cards" id="base2PullbackSetupsCards"></div>
+              </div>
+
+              <div class="forward-sub-head"><span class="label-mono">Base pullback v2 trades: every trigger, tracked to the exit (R counts both halves)</span></div>
+              <div class="card-frame">
+                <div class="table-scroll">
+                  <table class="data-table" id="base2PullbackTradesTable"></table>
+                </div>
+                <div class="mobile-cards" id="base2PullbackTradesCards"></div>
+              </div>
+              <p class="sec-sub pb-note">Backtest (S&amp;P 500 + Nasdaq-100, 2018-2026, ADR 4%+): about 52% winners (53% before 2024, 50% from 2024), +5.1% average and +1.9% median per trade, profit factor 2.5, over 143 trades. The current rule in the same test: 31% winners, +4.5% average, -3.6% median. About +1.7% per trade without the 5 best stocks. Not advice.</p>
+            </section>
+
             <section class="sec-block" id="cupPullbacksCard">
               <header class="sec-head">
                 <div class="sec-title-col">
@@ -891,6 +927,6 @@
     <div id="drawerBody" class="drawer-body"></div>
   </aside>
 
-  <script src="app.js?v=20261216us7"></script>
+  <script src="app.js?v=20261216us8"></script>
 </body>
 </html>

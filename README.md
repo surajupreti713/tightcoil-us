@@ -221,6 +221,22 @@ Also daily, also in `pullback_scan.py` (`scan_base_symbol`):
   142 stocks, about 31% winners, +4.6% and +0.63R per trade (+3.8% before 2024, +5.7% from 2024; about +1.6% per
   trade without the 5 best stocks). Stops are wide, about 7%.
 
+### Base pullback v2 (Pullbacks tab, second section)
+
+The same base setup with the rules that tested best for win rate (research, Dec 2026), shown next to the original
+base pullbacks so the two can be compared live. `pullback_scan.scan_base_v2_symbol`:
+
+- **Quick pullback:** the touch of the prior day's 21 EMA must come within 5 sessions of the latest high
+  (`V2_MAX_DAYS`). In the backtest, slower pullbacks lost money on average.
+- **Buyers in control:** 50-day volume on up days above volume on down days (`V2_MIN_UDR`). ADR 4%+.
+- **Entry:** a day that touches the 21 EMA and **closes back at or above it**; bought at that close. During the day
+  the setup shows as *Touching* (holding above / below the EMA). A touch that closes below the EMA keeps waiting.
+- **Stop** 2x ATR below the entry. **Exit:** half the position at +1R; the rest on a daily close below the 50 EMA,
+  the stop, or after 120 sessions. Ledger `base_pullbacks_v2_ledger.json`; a trade's R and % count both halves.
+- **Backtest** (S&P 500 + Nasdaq-100, 2018-2026, ADR 4%+): 143 trades, 52% winners (53% before 2024, 50% from 2024),
+  +5.1% average and +1.9% median per trade, profit factor 2.5, versus 31% / +4.5% / -3.6% for the original rule.
+  Without the 5 best stocks about +1.7% per trade (the same as the original rule).
+
 ### Base cup detector (Pullbacks tab, third section)
 
 `pullback_scan.scan_cup_symbol` looks for a cup-shaped base whose right side climbs in higher highs and higher lows:

@@ -2127,11 +2127,12 @@
     const items = (state.summary && state.summary.trades && state.summary.trades.items) || [];
     const events = new Map();
     const pbs = (state.summary && state.summary.pullbacks) || {};
-    for (const [list, label] of [[pbs.setups || [], "volume pullback"], [pbs.base_setups || [], "base pullback"], [pbs.cup_setups || [], "cup base"]]) {
+    for (const [list, label] of [[pbs.setups || [], "volume pullback"], [pbs.base_setups || [], "base pullback"], [pbs.base2_setups || [], "base pullback v2"], [pbs.cup_setups || [], "cup base"]]) {
       for (const r of list) {
         if (r.below_stop) continue;
         if (r.status === "TRIGGERED") events.set(`PB|${r.symbol}|${r.trigger_date}|T`, { symbol: r.symbol, _pb: `${label} triggered at ${fmtNum(r.entry)}` });
         else if (r.status === "IN_ZONE") events.set(`PB|${r.symbol}|${r.high_date || r.breakout_date}|Z`, { symbol: r.symbol, _pb: `${label} in the 9/21 EMA zone (buy at ${fmtNum(r.buy_level)})` });
+        else if (r.status === "TOUCHING" && r.holding_above) events.set(`PB|${r.symbol}|${r.high_date}|T`, { symbol: r.symbol, _pb: `${label} touched the 21 EMA and is holding above ${fmtNum(r.buy_level)}: buy near the close if it holds` });
         else if (r.status === "BROKE_OUT") events.set(`PB|${r.symbol}|${r.breakout_date}|B`, { symbol: r.symbol, _pb: `${label} broke above its rim ${fmtNum(r.rim)}` });
       }
     }
@@ -2189,6 +2190,25 @@
       emptyTitle: "No base pullback setups right now",
       emptyHint: "Setups appear when a stock with ADR of 4%+ that built a 12-35% base makes a new 20-day high near the old peak.",
     });
+    const t4 = renderPullbackSection({
+      prefix: "base2Pullback",
+      bentoId: "base2PullbacksBento",
+      countId: "base2PullbacksCount",
+      setups: pb.base2_setups || [],
+      tradesView: pb.base2_trades || {},
+      src: "base2_pullbacks",
+      levelLabel: "21 EMA",
+      hasZone: true,
+      halfAt1R: true,
+      exitText: "Half at +1R, rest close < 50 EMA",
+      contextLabel: "Base",
+      contextHtml: (r) => `${esc(fmtNum(r.base_depth_pct, 0))}% deep, ${esc(fmtNum(r.base_weeks, 0))} wks<div class="cell-sub">High ${esc(fmtNum(r.local_high))} ${esc(fmtDay(r.high_date))} · up/down vol ${esc(fmtNum(r.udr, 2))}</div>`,
+      contextShort: (r) => `${esc(fmtNum(r.base_depth_pct, 0))}% / ${esc(fmtNum(r.base_weeks, 0))} wks`,
+      contextSort: (r) => (r.base_depth_pct == null ? null : Number(r.base_depth_pct)),
+      emptyTitle: "No base pullback v2 setups right now",
+      emptyHint: "Setups appear for 5 sessions after a base stock (ADR 4%+, buyers in control) makes a new high near its old peak.",
+      tradeHint: "A trade opens at the close of a day that touched the 21 EMA and closed back above it.",
+    });
     const t3 = renderPullbackSection({
       prefix: "cupPullback",
       bentoId: "cupPullbacksBento",
@@ -2208,7 +2228,7 @@
       emptyHint: "Setups appear when a stock with ADR of 4%+ climbs back to the rim of a cup-shaped base in higher highs and higher lows.",
     });
     const tab = document.getElementById("pullbacksTabCount");
-    if (tab) tab.textContent = t1 + t2 + t3 ? String(t1 + t2 + t3) : "";
+    if (tab) tab.textContent = t1 + t2 + t3 + t4 ? String(t1 + t2 + t3 + t4) : "";
   }
 
   // Renders one pullback section; returns how many setups triggered in the last 3 sessions.
@@ -2248,6 +2268,10 @@
     const fstr = (k) => (r) => String(r[k] ?? "");
     const statusHtml = (r) => r.status === "TRIGGERED"
       ? `<span class="tag tag-hit-target" title="Traded down to the ${esc(o.levelLabel)} on ${esc(r.trigger_date)}">Triggered ${esc(fmtSignalTime(`${r.trigger_date} 00:00`))}</span>`
+      : r.status === "TOUCHING"
+        ? (r.holding_above
+          ? `<span class="tag tag-confirmed" title="Touched the ${esc(o.levelLabel)} today and is back above it: buy near the close if it still closes at or above ${esc(fmtNum(r.buy_level))}">Touching · holding above</span>`
+          : `<span class="tag tag-warn" title="Touched the ${esc(o.levelLabel)} today but is below it: it triggers only if the day closes back at or above ${esc(fmtNum(r.buy_level))}">Touching · below EMA</span>`)
       : r.status === "IN_ZONE"
         ? `<span class="tag tag-warn" title="Price is between the 21 and 9 EMA: the buy level (${esc(o.levelLabel)}) is close">In zone</span>`
         : r.status === "NEAR_RIM"
@@ -2255,13 +2279,15 @@
           : r.status === "BROKE_OUT"
             ? `<span class="tag tag-confirmed" title="Broke above the rim on ${esc(r.breakout_date || "")}; waiting for the first pullback to the ${esc(o.levelLabel)}">Broke out</span>`
             : `<span class="tag tag-tracking" title="Waiting for a pullback to the ${esc(o.levelLabel)}">Watching</span>`;
-    const statusRank = { TRIGGERED: 0, IN_ZONE: 1, BROKE_OUT: 2, WATCH: 3, NEAR_RIM: 4 };
+    const statusRank = { TRIGGERED: 0, TOUCHING: 0.5, IN_ZONE: 1, BROKE_OUT: 2, WATCH: 3, NEAR_RIM: 4 };
     const stopHtml = (r) => fmtNum(r.stop) + (r.stop_kind === "gap_atr"
       ? '<div class="cell-sub" title="Gap-up: the event-day low is above the 9 EMA, so the stop is 1.5x ATR below the buy">1.5 ATR (gap-up)</div>' : "");
     const adrHtml = (r) => (r.adr_pct != null ? `${esc(fmtNum(r.adr_pct, 1))}%` : '<span class="muted-dash">&ndash;</span>');
-    const exitHtml = (r) => (o.exitText ? `<span class="muted">${esc(o.exitText)}</span>` : fmtNum(r.target_2r));
+    const exitHtml = (r) => (o.halfAt1R && r.target_1r != null
+      ? `Half at ${esc(fmtNum(r.target_1r))}<div class="cell-sub">rest: close &lt; 50 EMA</div>`
+      : o.exitText ? `<span class="muted">${esc(o.exitText)}</span>` : fmtNum(r.target_2r));
     const symHtml = (r) => `<span class="sym-cell"><strong>${esc(r.symbol)}</strong>${earningsBadgeHtml(earningsFor(r.symbol))}${optionsBadgeHtml(r.symbol)}</span><div class="cell-sub">${esc(r.sector || "")}</div>`;
-    const buyAt = (r) => (r.status === "TRIGGERED" ? `${fmtNum(r.entry)}<div class="cell-sub">${esc(o.levelLabel)} ${esc(fmtNum(r.buy_level))}</div>` : `${fmtNum(r.buy_level)}<div class="cell-sub">${esc(o.levelLabel)}</div>`);
+    const buyAt = (r) => (r.status === "TRIGGERED" || r.status === "TOUCHING" ? `${fmtNum(r.entry)}<div class="cell-sub">${esc(o.levelLabel)} ${esc(fmtNum(r.buy_level))}</div>` : `${fmtNum(r.buy_level)}<div class="cell-sub">${esc(o.levelLabel)}</div>`);
     renderTable(
       `${o.prefix}SetupsTable`,
       `${o.prefix}_setups`,
@@ -2314,7 +2340,11 @@
         { label: o.contextLabel, render: tradeCtx, sort: o.src === "pullbacks" ? fstr("event_date") : fn("base_depth_pct") },
         { label: "Entry", render: (r) => (r.entry_price != null ? `${fmtNum(r.entry_price)}<div class="cell-sub">${esc(fmtSignalTime(r.entry_time))}</div>` : `<span class="muted-dash">at ${esc(o.levelLabel)} ${esc(fmtNum(r.entry_level))}</span>`), sort: fn("entry_price") },
         { label: "Stop", render: stopHtml, sort: fn("stop") },
-        { label: o.exitText ? "Exit" : "2R Target", render: tradeTargetHtml, sort: fn("target") },
+        { label: o.exitText ? "Exit" : "2R Target", render: (r) => tradeTargetHtml(r) + (o.halfAt1R
+          ? (r.partial_price != null
+            ? `<div class="cell-sub pos" title="Half the position sold at +1R">Half sold ${esc(fmtNum(r.partial_price))}</div>`
+            : r.entry_price != null && r.risk_per_share != null ? `<div class="cell-sub">Half at ${esc(fmtNum(r.entry_price + r.risk_per_share))}</div>` : "")
+          : ""), sort: fn("target") },
         { label: "ADR%", render: adrHtml, sort: fn("adr_pct") },
         { label: "Last / Exit", render: (r) => fmtNum(r.last_or_exit), sort: fn("last_or_exit") },
         { label: "R", render: (r) => fmtR(r.r_multiple), sort: fn("r_multiple") },
@@ -2322,7 +2352,7 @@
         { label: "Status", render: fmtTradeStatus, sort: (r) => statusOrder[r.status] ?? 9 },
       ],
       "No trades yet",
-      `A trade opens when a setup touches its ${o.levelLabel}, buying at that level.`
+      o.tradeHint || `A trade opens when a setup touches its ${o.levelLabel}, buying at that level.`
     );
     renderMobileCards(`${o.prefix}TradesCards`, "forward", trades, "No trades yet", `A trade opens when a setup touches its ${o.levelLabel}.`);
     return triggered;
@@ -2835,6 +2865,7 @@
         const pool = bsrc === "pullbacks" ? ((pbs.trades || {}).items || [])
           : bsrc === "base_pullbacks" ? ((pbs.base_trades || {}).items || [])
           : bsrc === "cup_pullbacks" ? ((pbs.cup_trades || {}).items || [])
+          : bsrc === "base2_pullbacks" ? ((pbs.base2_trades || {}).items || [])
           : (((state.summary || {}).trades || {}).items || []);
         const t = pool.find((x) => x.id === buy.getAttribute("data-buy-trade"));
         if (t) openPositionDialog("buy", prefillFromTrade(t));

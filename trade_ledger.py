@@ -253,7 +253,7 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     # Pullback trades (pullback_scan.py) buy intraday at the EMA touch, with no failed-breakout exit. Volume-event
     # pullbacks take a 2R target; base pullbacks ride until a daily close below the 50 EMA.
     kind = trade.get("setup_kind")
-    rule = ("pullback_2r" if kind == "VOLEV" else "pullback_ema50" if kind in ("BASE", "CUP")
+    rule = ("pullback_2r" if kind == "VOLEV" else "pullback_ema50" if kind in ("BASE", "BASE2", "CUP")
             else EXIT_RULES.get(str(trade.get("trigger_tf", "")).lower(), "breakout"))
     trend = rule in TREND_RULES
     if trend:
@@ -270,13 +270,25 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     df = drop_open_bar(bars_1h, "1h", now=now, cfg=cfg)
     trig_close = pd.Timestamp(trade["trigger_close_et"])
     df = df[df.index >= trig_close]
-    if df.empty:
+    if df.empty and trade.get("setup_kind") != "BASE2":
         trade["status"] = "PENDING"
         return trade
 
     stop = float(trade["stop"])
     brk = float(trade["breakout_level"])
     intraday_entry = False
+    # Base pullback v2 buys at the trigger day's close (its trigger_close_et) and sells half at +1R.
+    close_entry = kind == "BASE2"
+    half_at_1r = kind == "BASE2"
+    if close_entry and df.empty and float(trade["signal_close"]) > stop:
+        entry = float(trade["signal_close"])
+        risk = entry - stop
+        trade.update({"status": "OPEN", "entry_time": _iso(trig_close), "entry_price": round(entry, 2),
+                      "risk_per_share": round(risk, 4), "risk_pct": round(risk / entry * 100.0, 2), "target": None,
+                      "last_price": round(entry, 2), "last_time": _iso(trig_close), "r_multiple": 0.0,
+                      "pct_return": 0.0, "mfe_r": 0.0, "mae_r": 0.0, "sessions_held": 0, "below_ema": False,
+                      "below_breakout": False})
+        return trade
     if kind in ("VOLEV", "BASE", "CUP"):
         lvl = float(trade["entry_level"])
         trig_day = trig_close.date()
@@ -292,11 +304,16 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
             return trade
         df = df[df.index >= touched.index[0]]
         intraday_entry = True
+    if df.empty:
+        trade["status"] = "PENDING"
+        return trade
     first = df.iloc[0]
     entry = float(first["open"]) if pd.notna(first["open"]) and float(first["open"]) > 0 else float(first["close"])
     if intraday_entry:
         entry = min(entry, lvl)
-    trade["entry_time"] = _iso(df.index[0])
+    if close_entry:
+        entry = float(trade["signal_close"])
+    trade["entry_time"] = _iso(trig_close) if close_entry else _iso(df.index[0])
     trade["entry_price"] = round(entry, 2)
     if entry <= stop:
         trade.update({
@@ -315,13 +332,15 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     lo_min = entry
     sessions: List[dt.date] = []
     status, exit_px, exit_ts, reason = "OPEN", None, None, None
+    part_px, part_ts = None, None
     for i, (ts, bar) in enumerate(df.iterrows()):
         d = ts.date()
         if not sessions or sessions[-1] != d:
             sessions.append(d)
         op, hi, lo, cl = float(bar["open"]), float(bar["high"]), float(bar["low"]), float(bar["close"])
+        after_entry = i > 0 or close_entry  # the whole bar came after the buy
         if lo <= stop:
-            exit_px = op if (i > 0 and op < stop) else stop
+            exit_px = op if (after_entry and op < stop) else stop
             status, exit_ts, reason = "STOPPED", ts, "Stop hit"
             lo_min = min(lo_min, exit_px)
             if hi < target:
@@ -334,6 +353,8 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
             hi_max = max(hi_max, exit_px)
             lo_min = min(lo_min, lo)
             break
+        if half_at_1r and part_px is None and hi >= entry + risk:
+            part_px, part_ts = (max(entry + risk, op) if after_entry else entry + risk), ts
         hi_max = max(hi_max, hi)
         lo_min = min(lo_min, lo)
         if trend and _is_session_last_bar(ts, cfg):
@@ -363,8 +384,17 @@ def update_trade(trade: Dict[str, Any], bars_1h: Optional[pd.DataFrame], now: dt
     trade["sessions_held"] = len(sessions)
     trade["last_price"] = round(last_px, 2)
     trade["last_time"] = _iso(last_ts)
-    trade["r_multiple"] = round((last_px - entry) / risk, 2)
-    trade["pct_return"] = round((last_px / entry - 1.0) * 100.0, 2)
+    if part_px is not None:
+        # Half sold at +1R; the R and % returns cover the whole position (half + the rest at the last / exit price).
+        trade.update({"partial_price": round(part_px, 2), "partial_time": _iso(part_ts),
+                      "partial_r": round((part_px - entry) / risk, 2)})
+        trade["r_multiple"] = round(0.5 * (part_px - entry) / risk + 0.5 * (last_px - entry) / risk, 2)
+        trade["pct_return"] = round((0.5 * part_px / entry + 0.5 * last_px / entry - 1.0) * 100.0, 2)
+    else:
+        for k in ("partial_price", "partial_time", "partial_r"):
+            trade.pop(k, None)
+        trade["r_multiple"] = round((last_px - entry) / risk, 2)
+        trade["pct_return"] = round((last_px / entry - 1.0) * 100.0, 2)
     trade["mfe_r"] = round((hi_max - entry) / risk, 2)
     trade["mae_r"] = round((lo_min - entry) / risk, 2)
     if trend:

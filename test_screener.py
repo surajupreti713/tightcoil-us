@@ -2627,3 +2627,77 @@ def test_cup_trades_use_the_50_ema_exit(tmp_path):
     t = view["items"][0]
     assert t["setup"] == "CUP_PULLBACK" and t["setup_kind"] == "CUP" and t["rim"] == 120.0
     assert t["status"] == "OPEN" and t["exit_rule"] == "pullback_ema50" and t["target"] is None
+
+
+def test_base_pullback_v2_scan_needs_a_close_back_above_the_21_ema():
+    import datetime as dt
+    import pullback_scan as ps
+
+    def at(df, hour=8, same_day=False):
+        d = df.index[-1].date() if same_day else df.index[-1].date() + dt.timedelta(days=1)
+        return dt.datetime.combine(d, dt.time(hour, 0), tzinfo=ET)
+
+    # Waiting: 3 sessions since the high, so 3 sessions left to touch (the touch must come within 5).
+    df = _base_daily(touch=False)
+    w = ps.scan_base_v2_symbol(df, "ABC", at(df))
+    assert w["kind"] == "BASE2" and w["status"] in ("WATCH", "IN_ZONE") and w["sessions_left"] == 3
+    assert w["udr"] > ps.V2_MIN_UDR and w["target_1r"] > w["buy_level"] > w["stop"]
+
+    # Touch day closing back above the 21 EMA: bought at that close, stop 2 ATR below.
+    df = _base_daily(touch=True)
+    t = ps.scan_base_v2_symbol(df, "ABC", at(df))
+    assert t["status"] == "TRIGGERED" and t["entry"] == round(float(df["close"].iloc[-1]), 2)
+    assert t["entry"] > t["buy_level"] and t["days_to_touch"] == 3
+    assert t["target_1r"] == round(t["entry"] + (t["entry"] - t["stop"]), 2)
+    v1 = ps.scan_base_symbol(df, "ABC", at(df))
+    assert v1["entry"] == v1["buy_level"] and (t["entry"] - t["stop"]) > (v1["entry"] - v1["stop"])
+
+    # Same touch while the day is still forming: TOUCHING (not a trade yet).
+    mid = ps.scan_base_v2_symbol(df, "ABC", at(df, hour=14, same_day=True))
+    assert mid["status"] == "TOUCHING" and mid["holding_above"] is True
+
+    # A touch that closes below the 21 EMA does not trigger; the setup keeps waiting.
+    below = df.copy()
+    below.iloc[-1, below.columns.get_loc("close")] = float(below["low"].iloc[-1]) + 0.05
+    assert ps.scan_base_v2_symbol(below, "ABC", at(below))["status"] in ("WATCH", "IN_ZONE")
+
+    # Sellers in control (heavy volume on down days) -> filtered out.
+    heavy = df.copy()
+    down = heavy["close"].diff() < 0
+    heavy.loc[down, "volume"] = 10000.0
+    assert ps.scan_base_v2_symbol(heavy, "ABC", at(heavy)) is None
+
+
+def test_base_pullback_v2_trade_buys_the_close_and_sells_half_at_1r(tmp_path):
+    import datetime as dt
+    import pullback_scan as ps
+
+    setup = {"symbol": "ABC", "status": "TRIGGERED", "trigger_date": "2026-12-08", "sessions_since_trigger": 0,
+             "entry": 123.0, "buy_level": 122.0, "stop": 115.0, "risk_pct": 6.5, "base_peak": 120.0,
+             "base_depth_pct": 20.0, "base_weeks": 13.0, "peak_date": "2026-09-01", "local_high": 126.0,
+             "high_date": "2026-12-05", "adr_pct": 5.0, "udr": 1.3, "days_to_touch": 2}
+    touch_day = {"2026-12-08": [(125.0, 125.2, 121.5, 122.5)] * 6 + [(122.5, 123.2, 122.4, 123.0)]}
+
+    class _Prov:
+        def __init__(self, bars):
+            self.bars = bars
+
+        def fetch_ohlcv(self, sym, tf, lookback_days=0, refresh_cache=False):
+            return self.bars
+
+    # Right after the close: open at the close price, nothing traded since.
+    path = tmp_path / "v2.json"
+    view = ps.update_pullback_ledger(path, [setup], _Prov(_ledger_bars(touch_day)), {"1h": 180},
+                                     dt.datetime(2026, 12, 8, 17, 0, tzinfo=ET), kind="BASE2")
+    t = view["items"][0]
+    assert t["setup"] == "BASE_PULLBACK_V2" and t["status"] == "OPEN" and t["entry_price"] == 123.0
+    assert t["entry_time"].startswith("2026-12-08T16:00") and t["udr"] == 1.3 and t["r_multiple"] == 0.0
+
+    # Next day: +1R (131) is reached, so half is sold; the day after, the stop takes the rest: 0.5R - 0.5R = 0.
+    bars = _ledger_bars(dict(touch_day, **{"2026-12-09": [(123.5, 131.5, 123.0, 130.0)],
+                                           "2026-12-10": [(129.0, 129.0, 114.0, 114.5)]}))
+    view = ps.update_pullback_ledger(path, [], _Prov(bars), {"1h": 180},
+                                     dt.datetime(2026, 12, 10, 17, 0, tzinfo=ET), kind="BASE2")
+    t = view["items"][0]
+    assert t["status"] == "STOPPED" and t["partial_price"] == 131.0 and t["partial_r"] == 1.0
+    assert t["r_multiple"] == 0.0 and t["exit_price"] == 115.0

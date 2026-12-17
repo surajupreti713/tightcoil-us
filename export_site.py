@@ -1483,6 +1483,17 @@ def run_export(
                  sum(1 for r in base_setups if r["status"] == "TRIGGERED"))
     except Exception as exc:
         log.warning("Base pullback scan failed: %s", exc)
+    base2_setups: List[Dict[str, Any]] = []
+    try:
+        base2_setups = pullback_scan.scan(provider, sorted({ev.symbol for ev in results_by_tf.get("1d", [])}), now,
+                                          int(lookback_map.get("1d", 500)), cfg,
+                                          scanner=pullback_scan.scan_base_v2_symbol)
+        chart_targets.update(r["symbol"] for r in base2_setups)
+        log.info("Base pullback v2 scan: %d setups (%d touching, %d triggered)", len(base2_setups),
+                 sum(1 for r in base2_setups if r["status"] == "TOUCHING"),
+                 sum(1 for r in base2_setups if r["status"] == "TRIGGERED"))
+    except Exception as exc:
+        log.warning("Base pullback v2 scan failed: %s", exc)
     cup_setups: List[Dict[str, Any]] = []
     try:
         # The cup scan needs about two years of daily bars: top the cache up in batches first.
@@ -1780,6 +1791,20 @@ def run_export(
         )
     except Exception as exc:
         log.warning("Base pullback ledger update failed: %s", exc)
+    for r in base2_setups:
+        r["sector"] = sector_map.get(r["symbol"], "Other")
+        r["universe"] = universe_tags.get(r["symbol"], "US")
+    pullbacks_view["base2_setups"] = base2_setups
+    try:
+        pullbacks_view["base2_trades"] = pullback_scan.update_pullback_ledger(
+            root / str(cfg.get("base2_pullbacks_ledger_json", "base_pullbacks_v2_ledger.json")),
+            base2_setups, provider, lookback_map, now, cfg=cfg,
+            meta={sym: {"universe": universe_tags.get(sym), "sector": sector_map.get(sym)}
+                  for sym in {r["symbol"] for r in base2_setups}},
+            kind="BASE2",
+        )
+    except Exception as exc:
+        log.warning("Base pullback v2 ledger update failed: %s", exc)
     sector_counts = [
         {"sector": sec, "count": cnt}
         for sec, cnt in sorted(sector_counter.items(), key=lambda x: (-x[1], x[0]))
