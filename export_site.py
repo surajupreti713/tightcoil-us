@@ -744,7 +744,7 @@ def _fetch_nasdaq_earnings_calendar(
         def fetch_json(url: str) -> Any:
             import requests
 
-            resp = requests.get(url, timeout=15, headers={
+            resp = requests.get(url, timeout=8, headers={
                 "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
                               "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
                 "Accept": "application/json, text/plain, */*",
@@ -753,18 +753,25 @@ def _fetch_nasdaq_earnings_calendar(
             return resp.json()
 
     calendar: Dict[str, Dict[str, Any]] = {}
-    ok_days = 0
+    ok_days, fails, read_to = 0, 0, now_date
+    started = time.monotonic()
     for offset in range(days_ahead + 1):
         day = now_date + dt.timedelta(days=offset)
         if day.weekday() >= 5:
             continue
+        # Days past the first two weeks are best effort: stop on a time budget or repeated failures.
+        if offset > 13 and (time.monotonic() - started > 90 or fails >= 2):
+            log.info("Earnings calendar: stopped early at %s (time budget or failures).", day)
+            break
         try:
             payload = fetch_json(NASDAQ_EARNINGS_URL.format(date=day.isoformat()))
             rows = ((payload or {}).get("data") or {}).get("rows") or []
         except Exception as exc:
             log.debug("Nasdaq earnings calendar failed for %s: %s", day, exc)
+            fails += 1
             continue
         ok_days += 1
+        read_to = day
         for row in rows:
             sym = str(row.get("symbol") or "").strip().upper().replace("/", ".").replace("-", ".")
             if not sym or sym in calendar:
@@ -778,7 +785,8 @@ def _fetch_nasdaq_earnings_calendar(
     if cache_file is not None:
         try:
             cache_file.parent.mkdir(parents=True, exist_ok=True)
-            cache_file.write_text(json.dumps({"fetched": today_str, "days_ahead": days_ahead, "calendar": calendar},
+            cache_file.write_text(json.dumps({"fetched": today_str, "days_ahead": (read_to - now_date).days,
+                                              "calendar": calendar},
                                              sort_keys=True), encoding="utf-8")
         except Exception:
             pass
@@ -1803,6 +1811,7 @@ def run_export(
         r["sector"] = sector_map.get(r["symbol"], "Other")
         r["universe"] = universe_tags.get(r["symbol"], "US")
         # Next earnings (up to 45 days out) so an options-grade call can be checked against its planned exit.
+        r["earnings_checked"] = earnings_calendar is not None
         nxt = (earnings_calendar or {}).get(r["symbol"])
         if nxt and nxt.get("date"):
             r["earnings_next_date"], r["earnings_next_time"] = nxt["date"], nxt.get("time")
