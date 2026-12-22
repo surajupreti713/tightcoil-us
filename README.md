@@ -172,8 +172,10 @@ Every breakout the site reports becomes a tracked trade in `trades_ledger.json` 
   *Caution*.
 - **Earnings warning:** the next earnings date of every scanned stock comes from Yahoo's quote service (150 stocks per
   request). Stocks and open trades reporting within 7 days get an *Earnings Nd* badge (BMO = before the open, AMC =
-  after the close); `~` marks a date the company has not confirmed. If Yahoo can't be reached, the exporter reads
-  Nasdaq's public earnings calendar (cached per day in `cache/earnings_calendar.json`).
+  after the close); `~` marks a date the company has not confirmed. Yahoo turns away these
+  requests from GitHub's servers, so the site uses `universe/earnings_dates.json` there, and Nasdaq's public calendar
+  if that file is over two weeks old. **About once a week, run `python scripts/refresh_market_info.py` on your own
+  machine** and commit the two files it writes (earnings dates and option ratings).
 - **My Positions:** press *I bought* on an open trade, *I bought this* on a chart, or *Add position*, and enter your
   real price, date, shares, stop and target. The site tracks each one against the latest scanned price (Holding,
   Below breakout, At or below stop, Target reached) and moves it to *Sold* when you record the sale. Positions live
@@ -307,7 +309,7 @@ Nasdaq's public data as backup (cached in `options_quality.json`, refreshed once
 
 The site's **Weekly options** switch (on by default; `?opts=0` turns it off) hides every stock that is not rated
 *good*, including stocks not rated yet, from the scanner lists, the pullback setups and the momentum watchlist. If a
-run cannot reach either source it keeps the stored ratings. Each rated stock shows a small badge with its rating. Trade records are not filtered, so their statistics stay complete. Bid/ask spreads are
+run cannot reach either source it keeps the stored ratings (see `scripts/refresh_market_info.py` above). Each rated stock shows a small badge with its rating. Trade records are not filtered, so their statistics stay complete. Bid/ask spreads are
 not used, because outside market hours they are stale.
 
 The site logs its breakouts to `site_signals_log.csv`. The local dashboard and `screener.py` write `signals_log.csv`,

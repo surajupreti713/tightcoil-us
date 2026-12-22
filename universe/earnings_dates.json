@@ -1,0 +1,11853 @@
+{
+"updated": "2026-12-22",
+"calendar": {
+"A": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"AA": {
+"date": "2027-01-21",
+"time": "AMC"
+},
+"AAL": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"AAMI": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"AAOI": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"AAON": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"AAP": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"AAPL": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"AAT": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"AAUC": {
+"date": "2027-03-30",
+"time": null,
+"est": true
+},
+"AB": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ABBV": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"ABCB": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"ABCL": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"ABG": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"ABM": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"ABNB": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"ABT": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"ABVX": {
+"date": "2027-03-22",
+"time": null,
+"est": true
+},
+"ACAD": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"ACCV": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"ACEL": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"ACGL": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"ACHC": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"ACI": {
+"date": "2027-01-06",
+"time": null,
+"est": true
+},
+"ACIW": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ACLS": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"ACM": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"ACMR": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ACN": {
+"date": "2027-03-18",
+"time": "BMO"
+},
+"ACT": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"AD": {
+"date": "2027-02-19",
+"time": null,
+"est": true
+},
+"ADBE": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"ADC": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"ADEA": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"ADI": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"ADIG": {
+"date": "2027-03-31",
+"time": null,
+"est": true
+},
+"ADM": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"ADMA": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"ADNT": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"ADP": {
+"date": "2027-01-27",
+"time": "BMO"
+},
+"ADPT": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ADRX": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"ADSK": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ADT": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"ADUS": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"AEE": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"AEHR": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"AEIS": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"AEM": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"AEO": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"AEP": {
+"date": "2027-02-25",
+"time": "BMO"
+},
+"AER": {
+"date": "2027-02-05",
+"time": null,
+"est": true
+},
+"AERO": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"AEVA": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"AFG": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"AFL": {
+"date": "2027-02-03",
+"time": "AMC"
+},
+"AFRM": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"AG": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"AGCO": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"AGI": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"AGIO": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"AGL": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"AGM": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"AGO": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"AGX": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"AGYS": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"AHR": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"AIG": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"AII": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"AIN": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"AIP": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"AIR": {
+"date": "2027-01-06",
+"time": "AMC"
+},
+"AIT": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"AIZ": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"AJG": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"AKAM": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"AKR": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"AKTS": {
+"date": "2027-03-29",
+"time": null,
+"est": true
+},
+"ALAB": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"ALB": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"ALC": {
+"date": "2027-02-23",
+"time": "BMO"
+},
+"ALG": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"ALGM": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"ALGN": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"ALGT": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"ALH": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"ALIT": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"ALK": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"ALKS": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"ALKT": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"ALL": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"ALLE": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"ALLY": {
+"date": "2027-01-22",
+"time": "BMO"
+},
+"ALMR": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"ALNT": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"ALNY": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"ALRM": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"ALSN": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"ALV": {
+"date": "2027-01-29",
+"time": "BMO"
+},
+"ALX": {
+"date": "2027-02-08",
+"time": "BMO"
+},
+"AM": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"AMAL": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"AMAT": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"AMBA": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"AMBQ": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"AMCR": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"AMCX": {
+"date": "2027-02-12",
+"time": null,
+"est": true
+},
+"AMD": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"AME": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"AMG": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"AMGN": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"AMH": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"AMKR": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"AMLX": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"AMN": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"AMP": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"AMPH": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"AMPL": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"AMR": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"AMRC": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"AMRX": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"AMRZ": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"AMSC": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"AMSF": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"AMT": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"AMTB": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"AMTM": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"AMZN": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"AN": {
+"date": "2027-02-12",
+"time": null,
+"est": true
+},
+"ANAB": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"ANDE": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"ANDG": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"ANET": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"ANF": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"ANGO": {
+"date": "2027-01-05",
+"time": "BMO"
+},
+"ANIP": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"ANRO": {
+"date": "2027-03-15",
+"time": null,
+"est": true
+},
+"AON": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"AORT": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"AOS": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"AOSL": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"APA": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"APAM": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"APD": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"APEI": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"APG": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"APH": {
+"date": "2027-01-27",
+"time": "BMO"
+},
+"APLD": {
+"date": "2027-01-07",
+"time": "AMC"
+},
+"APLE": {
+"date": "2027-02-22",
+"time": "AMC"
+},
+"APMD": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"APO": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"APOG": {
+"date": "2027-01-06",
+"time": "BMO"
+},
+"APP": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"APPF": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"APPN": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"APTV": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"AR": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"ARCB": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"ARDT": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"ARE": {
+"date": "2027-01-25",
+"time": "AMC"
+},
+"ARES": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ARGX": {
+"date": "2027-02-25",
+"time": "BMO"
+},
+"ARHS": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ARIS": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"ARLO": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ARLP": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"ARM": {
+"date": "2027-02-03",
+"time": "AMC"
+},
+"ARMK": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"AROC": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"ARQQ": {
+"date": "2027-05-20",
+"time": null,
+"est": true
+},
+"ARQT": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"ARR": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"ARW": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ARWR": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ARX": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"ARXS": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"AS": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"ASB": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"ASC": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"ASH": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"ASML": {
+"date": "2027-01-27",
+"time": "BMO"
+},
+"ASO": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"ASR": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"ASST": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"ASTE": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"ASTH": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"ASTS": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"ASX": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ATAT": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"ATEN": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"ATEX": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"ATHM": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"ATI": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"ATLC": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"ATMU": {
+"date": "2027-02-12",
+"time": null,
+"est": true
+},
+"ATO": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"ATR": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ATRC": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"ATRO": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"ATTO": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"AU": {
+"date": "2027-02-18",
+"time": "BMO"
+},
+"AUB": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"AUGO": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"AUPH": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"AVA": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"AVAH": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"AVAV": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"AVBP": {
+"date": "2027-03-08",
+"time": null,
+"est": true
+},
+"AVEX": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"AVGO": {
+"date": "2027-03-03",
+"time": "AMC"
+},
+"AVLN": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"AVNT": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"AVO": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"AVPT": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"AVT": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"AVTR": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"AVY": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"AWI": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"AWK": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"AWR": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"AX": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"AXGN": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"AXON": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"AXP": {
+"date": "2027-01-29",
+"time": "BMO"
+},
+"AXS": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"AXSM": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"AXTA": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"AXTI": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"AYA": {
+"date": "2027-03-30",
+"time": null,
+"est": true
+},
+"AYI": {
+"date": "2027-01-07",
+"time": "BMO"
+},
+"AZN": {
+"date": "2027-02-09",
+"time": "BMO"
+},
+"AZO": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"AZTA": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"AZZ": {
+"date": "2027-01-06",
+"time": "AMC"
+},
+"B": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"BA": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"BABA": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"BAC": {
+"date": "2027-01-15",
+"time": "BMO"
+},
+"BAH": {
+"date": "2027-01-22",
+"time": null,
+"est": true
+},
+"BALL": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"BAM": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"BANC": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"BAND": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"BANF": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"BANR": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"BAP": {
+"date": "2027-02-11",
+"time": "AMC"
+},
+"BATRK": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"BAX": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"BB": {
+"date": "2027-04-08",
+"time": "BMO"
+},
+"BBAR": {
+"date": "2027-03-04",
+"time": "AMC"
+},
+"BBIO": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"BBNX": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"BBSI": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"BBT": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"BBUC": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"BBVA": {
+"date": "2027-02-04",
+"time": "BMO"
+},
+"BBW": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"BBWI": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"BBY": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"BC": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"BCAX": {
+"date": "2027-03-29",
+"time": null,
+"est": true
+},
+"BCC": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"BCE": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"BCH": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"BCO": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"BCPC": {
+"date": "2027-02-19",
+"time": null,
+"est": true
+},
+"BCS": {
+"date": "2027-02-09",
+"time": "BMO"
+},
+"BCSF": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"BDC": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"BDX": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"BE": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"BEAM": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"BEKE": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"BELFA": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"BELFB": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"BEN": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"BEP": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"BEPC": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"BETA": {
+"date": "2027-03-09",
+"time": null,
+"est": true
+},
+"BF.B": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"BFAM": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"BFC": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"BFH": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"BFST": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"BG": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"BGC": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"BH": {
+"date": "2027-02-27",
+"time": "BMO"
+},
+"BHE": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"BHF": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"BHP": {
+"date": "2027-02-15",
+"time": "BMO"
+},
+"BHRB": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"BHVN": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"BIDU": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"BIIB": {
+"date": "2027-02-04",
+"time": "BMO"
+},
+"BILI": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"BILL": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"BIO": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"BIP": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"BIRK": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"BJ": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"BJRI": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"BKD": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"BKE": {
+"date": "2027-03-12",
+"time": null,
+"est": true
+},
+"BKNG": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"BKR": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"BKSY": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"BKU": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"BKV": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"BL": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"BLBD": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"BLCO": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"BLDR": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"BLK": {
+"date": "2027-01-14",
+"time": null,
+"est": true
+},
+"BLKB": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"BLLN": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"BLMN": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"BLSH": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"BLTE": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"BLX": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"BLZE": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"BMA": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"BMI": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"BMNR": {
+"date": "2027-01-12",
+"time": null,
+"est": true
+},
+"BMO": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"BMRN": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"BMY": {
+"date": "2027-02-02",
+"time": "BMO"
+},
+"BN": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"BNL": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"BNS": {
+"date": "2027-02-23",
+"time": "BMO"
+},
+"BNTX": {
+"date": "2027-03-02",
+"time": "BMO"
+},
+"BNY": {
+"date": "2027-01-15",
+"time": "BMO"
+},
+"BOBS": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"BOH": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"BOKF": {
+"date": "2027-01-15",
+"time": "AMC"
+},
+"BOOT": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"BOX": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"BP": {
+"date": "2027-02-09",
+"time": "BMO"
+},
+"BPOP": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"BR": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"BRBR": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"BRC": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"BRK.A": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"BRK.B": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"BRKR": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"BRO": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"BROS": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"BRVE": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"BRX": {
+"date": "2027-02-03",
+"time": "AMC"
+},
+"BRZE": {
+"date": "2027-03-24",
+"time": null,
+"est": true
+},
+"BSAC": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"BSM": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"BSP": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"BSX": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"BSY": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"BTI": {
+"date": "2027-02-11",
+"time": "BMO"
+},
+"BTSG": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"BTU": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"BUD": {
+"date": "2027-02-18",
+"time": "BMO"
+},
+"BURL": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"BUSE": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"BV": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"BVN": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"BVS": {
+"date": "2027-03-09",
+"time": null,
+"est": true
+},
+"BWA": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"BWFG": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"BWIN": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"BWLP": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"BWXT": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"BX": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"BXC": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"BXDC": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"BXMT": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"BXP": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"BY": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"BYD": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"BYND": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"BZ": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"C": {
+"date": "2027-01-14",
+"time": "BMO"
+},
+"CAAP": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"CACC": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"CACI": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"CAE": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"CAG": {
+"date": "2027-01-06",
+"time": "BMO"
+},
+"CAH": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"CAI": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"CAKE": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"CAL": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"CALM": {
+"date": "2027-01-06",
+"time": "BMO"
+},
+"CALX": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"CALY": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"CAMT": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CAR": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CARE": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"CARG": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CARR": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"CARS": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"CART": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"CASH": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"CASY": {
+"date": "2027-03-08",
+"time": null,
+"est": true
+},
+"CAT": {
+"date": "2027-02-02",
+"time": "BMO"
+},
+"CATY": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"CAVA": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"CB": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"CBC": {
+"date": "2027-01-29",
+"time": "BMO"
+},
+"CBL": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"CBLL": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"CBOE": {
+"date": "2027-02-05",
+"time": "BMO"
+},
+"CBRE": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"CBRL": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"CBRS": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"CBSH": {
+"date": "2027-01-21",
+"time": "BMO"
+},
+"CBT": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"CBU": {
+"date": "2027-01-26",
+"time": "BMO"
+},
+"CC": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CCB": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"CCEP": {
+"date": "2027-02-18",
+"time": "BMO"
+},
+"CCI": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"CCJ": {
+"date": "2027-02-12",
+"time": "BMO"
+},
+"CCK": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"CCL": {
+"date": "2027-03-29",
+"time": null,
+"est": true
+},
+"CCS": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"CCSI": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"CDE": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"CDNA": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CDNS": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CDP": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"CDRE": {
+"date": "2027-03-09",
+"time": null,
+"est": true
+},
+"CDW": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"CE": {
+"date": "2027-02-04",
+"time": "AMC"
+},
+"CEG": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CELC": {
+"date": "2027-03-24",
+"time": null,
+"est": true
+},
+"CELH": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"CENTA": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"CENX": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CERT": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"CEVA": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"CF": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"CFFI": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"CFG": {
+"date": "2027-01-15",
+"time": "BMO"
+},
+"CG": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"CGAU": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CGNX": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"CGON": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"CHA": {
+"date": "2027-03-30",
+"time": null,
+"est": true
+},
+"CHCO": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"CHCT": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"CHD": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"CHDN": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CHE": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CHEF": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"CHH": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CHKP": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CHPT": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"CHRD": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CHRW": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"CHT": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"CHTR": {
+"date": "2027-01-29",
+"time": "BMO"
+},
+"CHWY": {
+"date": "2027-03-24",
+"time": null,
+"est": true
+},
+"CHYM": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CI": {
+"date": "2027-02-04",
+"time": "BMO"
+},
+"CIEN": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"CIGI": {
+"date": "2027-02-12",
+"time": null,
+"est": true
+},
+"CINF": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"CL": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"CLBK": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"CLBT": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"CLDT": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CLDX": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"CLF": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"CLH": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CLMB": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CLMT": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"CLS": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"CLX": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"CLYM": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"CM": {
+"date": "2027-02-25",
+"time": "BMO"
+},
+"CMBT": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"CMC": {
+"date": "2027-01-07",
+"time": "BMO"
+},
+"CMCO": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"CMCSA": {
+"date": "2027-01-28",
+"time": "BMO"
+},
+"CME": {
+"date": "2027-02-03",
+"time": "BMO"
+},
+"CMG": {
+"date": "2027-02-02",
+"time": "AMC"
+},
+"CMI": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"CMP": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"CMPR": {
+"date": "2027-02-03",
+"time": "AMC"
+},
+"CMPS": {
+"date": "2027-03-23",
+"time": null,
+"est": true
+},
+"CMRE": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CMS": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"CNA": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"CNC": {
+"date": "2027-02-09",
+"time": "BMO"
+},
+"CNH": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"CNI": {
+"date": "2027-01-29",
+"time": "BMO"
+},
+"CNK": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CNM": {
+"date": "2027-03-23",
+"time": null,
+"est": true
+},
+"CNMD": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"CNNE": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"CNO": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"CNOB": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"CNP": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CNQ": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"CNR": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"CNS": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"CNX": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"CNXC": {
+"date": "2027-01-12",
+"time": "AMC"
+},
+"CNXN": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"COAG": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"COCO": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"CODI": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"COF": {
+"date": "2027-01-26",
+"time": "AMC"
+},
+"COGT": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"COHR": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"COHU": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"COIN": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"COKE": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"COLB": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"COLD": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"COLL": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"COLM": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"COMP": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"CON": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"COO": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"COP": {
+"date": "2027-02-04",
+"time": "BMO"
+},
+"COR": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"CORT": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CORZ": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"COST": {
+"date": "2027-03-04",
+"time": "AMC"
+},
+"CP": {
+"date": "2027-01-27",
+"time": "AMC"
+},
+"CPA": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"CPAY": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"CPB": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"CPF": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"CPK": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CPNG": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"CPRI": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"CPRT": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CPS": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"CPT": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"CQP": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"CR": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"CRAI": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"CRBG": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"CRC": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"CRCL": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CRCT": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"CRDO": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"CRGY": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"CRH": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"CRI": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"CRK": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"CRL": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"CRM": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CROX": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"CRS": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"CRSP": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"CRSR": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"CRTO": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"CRUS": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"CRVL": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"CRVS": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"CRWD": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"CRWV": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"CSBR": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"CSCO": {
+"date": "2027-02-10",
+"time": "AMC"
+},
+"CSGP": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"CSL": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"CSQR": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"CSR": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"CSTL": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"CSTM": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"CSV": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CSW": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"CSWC": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"CSX": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"CTAS": {
+"date": "2027-03-24",
+"time": null,
+"est": true
+},
+"CTBI": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"CTEV": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"CTNM": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"CTO": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CTOS": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"CTRE": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CTRI": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CTRN": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"CTS": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"CTSH": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"CTY": {
+"date": "2027-03-15",
+"time": null,
+"est": true
+},
+"CUBE": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"CUBI": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"CURB": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"CUZ": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"CVBF": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"CVCO": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"CVE": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CVI": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"CVLG": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"CVLT": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"CVNA": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"CVS": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"CVSA": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"CVX": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"CW": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"CWEN": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"CWK": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CWST": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"CWT": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CX": {
+"date": "2027-02-18",
+"time": "BMO"
+},
+"CXT": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"CXW": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"CYRX": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"CYTK": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"CZR": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"D": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"DAC": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"DAKT": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"DAL": {
+"date": "2027-01-12",
+"time": "BMO"
+},
+"DAN": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"DAR": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"DASH": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"DAVE": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"DB": {
+"date": "2027-01-28",
+"time": "BMO"
+},
+"DBD": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"DBX": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"DCI": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"DCO": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"DCOM": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"DCTH": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"DD": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"DDOG": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"DE": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"DEA": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"DEC": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"DECK": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"DEI": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"DELL": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"DEO": {
+"date": "2027-02-10",
+"time": "BMO"
+},
+"DFIN": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"DFTX": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"DG": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"DGII": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"DGX": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"DHI": {
+"date": "2027-01-19",
+"time": "BMO"
+},
+"DHR": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"DHT": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"DIN": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"DINO": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"DIOD": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"DIS": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"DJCO": {
+"date": "2026-12-29",
+"time": null,
+"est": true
+},
+"DK": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"DKL": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"DKNG": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"DKS": {
+"date": "2027-03-09",
+"time": null,
+"est": true
+},
+"DLB": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"DLO": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"DLR": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"DLTR": {
+"date": "2027-03-15",
+"time": null,
+"est": true
+},
+"DLX": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"DMC": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"DMRA": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"DNLI": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"DNOW": {
+"date": "2027-02-19",
+"time": null,
+"est": true
+},
+"DNTH": {
+"date": "2027-03-09",
+"time": null,
+"est": true
+},
+"DOC": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"DOCN": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"DOCS": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"DOCU": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"DOLE": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"DOO": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"DORM": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"DOV": {
+"date": "2027-01-28",
+"time": "BMO"
+},
+"DOW": {
+"date": "2027-01-28",
+"time": "BMO"
+},
+"DOX": {
+"date": "2027-02-03",
+"time": "AMC"
+},
+"DPC": {
+"date": "2027-03-23",
+"time": null,
+"est": true
+},
+"DPZ": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"DQ": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"DRD": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"DRH": {
+"date": "2027-02-24",
+"time": "AMC"
+},
+"DRI": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"DRS": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"DRTS": {
+"date": "2027-03-08",
+"time": null,
+"est": true
+},
+"DRUG": {
+"date": "2026-12-22",
+"time": null,
+"est": true
+},
+"DSGX": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"DT": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"DTE": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"DTM": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"DUK": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"DUOL": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"DVA": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"DVN": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"DX": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"DXC": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"DXCM": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"DXPE": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"DY": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"DYN": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"E": {
+"date": "2027-02-19",
+"time": "BMO"
+},
+"EAT": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"EBAY": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"EBC": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"EC": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"ECG": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"ECHO": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"ECL": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"ECO": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"ECPG": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"ECVT": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ED": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"EDU": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"EE": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"EEFT": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"EFC": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"EFOR": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"EFSC": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"EFX": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"EFXT": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"EG": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"EGBN": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"EGO": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"EGP": {
+"date": "2027-02-03",
+"time": "AMC"
+},
+"EHC": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"EIG": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"EIX": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"EL": {
+"date": "2027-02-03",
+"time": "BMO"
+},
+"ELAN": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"ELE": {
+"date": "2027-03-24",
+"time": null,
+"est": true
+},
+"ELF": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"ELMT": {
+"date": "2027-03-08",
+"time": null,
+"est": true
+},
+"ELPC": {
+"date": "2027-02-25",
+"time": "AMC"
+},
+"ELS": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"ELV": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"ELVN": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"EMA": {
+"date": "2027-02-24",
+"time": "BMO"
+},
+"EMBJ": {
+"date": "2027-03-05",
+"time": "BMO"
+},
+"EME": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"EMN": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"EMR": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"ENB": {
+"date": "2027-02-12",
+"time": null,
+"est": true
+},
+"ENLT": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"ENOV": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ENPH": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"ENR": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"ENS": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"ENSG": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ENTG": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ENVA": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"EOG": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"EPAC": {
+"date": "2027-01-05",
+"time": "AMC"
+},
+"EPAM": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"EPC": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"EPD": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"EPR": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"EPRT": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"EQBK": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"EQH": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"EQIX": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"EQNR": {
+"date": "2027-02-02",
+"time": "BMO"
+},
+"EQPT": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"EQT": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"ERAS": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"ERIC": {
+"date": "2027-01-22",
+"time": "BMO"
+},
+"ERIE": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"ERO": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"EROK": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"ES": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"ESAB": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"ESE": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ESI": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"ESLT": {
+"date": "2027-03-23",
+"time": null,
+"est": true
+},
+"ESNT": {
+"date": "2027-02-12",
+"time": null,
+"est": true
+},
+"ESQ": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"ESS": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"ESTA": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"ESTC": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ETD": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"ETN": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"ETON": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"ETOR": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"ETR": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"ETRA": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"ETSY": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"EVC": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"EVER": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"EVR": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"EVRG": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"EVTC": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"EW": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"EWBC": {
+"date": "2027-01-21",
+"time": "AMC"
+},
+"EWTX": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"EXC": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"EXE": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"EXEL": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"EXLS": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"EXP": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"EXPD": {
+"date": "2027-02-16",
+"time": "BMO"
+},
+"EXPE": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"EXPO": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"EXR": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"EXTR": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"EYE": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"EZPW": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"F": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"FA": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"FAF": {
+"date": "2027-02-10",
+"time": "AMC"
+},
+"FANG": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"FAST": {
+"date": "2027-01-19",
+"time": "BMO"
+},
+"FBIN": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"FBIZ": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"FBK": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"FBNC": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"FBP": {
+"date": "2027-01-27",
+"time": "BMO"
+},
+"FCF": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"FCFS": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"FCN": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"FCNCA": {
+"date": "2027-01-22",
+"time": null,
+"est": true
+},
+"FCPT": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"FCX": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"FDMT": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"FDS": {
+"date": "2027-03-30",
+"time": null,
+"est": true
+},
+"FDX": {
+"date": "2027-02-02",
+"time": "AMC"
+},
+"FDXF": {
+"date": "2027-01-28",
+"time": "AMC"
+},
+"FE": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"FEIM": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"FELE": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"FENC": {
+"date": "2027-03-23",
+"time": null,
+"est": true
+},
+"FER": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"FERG": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"FET": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"FFBC": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"FFIN": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"FFIV": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"FG": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"FHB": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"FHI": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"FHN": {
+"date": "2027-01-20",
+"time": "BMO"
+},
+"FIBK": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"FICO": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"FIG": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"FIGR": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"FIGS": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"FIS": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"FISV": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"FITB": {
+"date": "2027-01-19",
+"time": "BMO"
+},
+"FIVE": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"FIVN": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"FIX": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"FIZZ": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"FLEX": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"FLG": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"FLGT": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"FLNG": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"FLOC": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"FLR": {
+"date": "2027-02-19",
+"time": null,
+"est": true
+},
+"FLS": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"FLUT": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"FLY": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"FLYW": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"FMBH": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"FMS": {
+"date": "2027-02-23",
+"time": "BMO"
+},
+"FMX": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"FN": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"FNB": {
+"date": "2027-01-19",
+"time": null,
+"est": true
+},
+"FND": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"FNF": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"FNV": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"FORM": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"FOUR": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"FOX": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"FOXA": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"FOXF": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"FPI": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"FPS": {
+"date": "2027-02-15",
+"time": null,
+"est": true
+},
+"FR": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"FRHC": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"FRME": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"FRO": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"FROG": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"FRPT": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"FRSH": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"FRT": {
+"date": "2027-02-12",
+"time": "BMO"
+},
+"FRVO": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"FSBC": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"FSK": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"FSLR": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"FSLY": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"FSS": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"FSUN": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"FSV": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"FTAI": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"FTDR": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"FTI": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"FTK": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"FTNT": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"FTRE": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"FTS": {
+"date": "2027-02-11",
+"time": "BMO"
+},
+"FTV": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"FUL": {
+"date": "2027-01-13",
+"time": null,
+"est": true
+},
+"FULT": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"FUTU": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"FWONA": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"FWONK": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"FWRD": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"FWRG": {
+"date": "2027-03-09",
+"time": null,
+"est": true
+},
+"G": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"GABC": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"GAP": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"GATX": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"GBCI": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"GBX": {
+"date": "2027-01-07",
+"time": "AMC"
+},
+"GCMG": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"GCO": {
+"date": "2027-03-05",
+"time": null,
+"est": true
+},
+"GCT": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"GD": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"GDDY": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"GDS": {
+"date": "2027-03-23",
+"time": null,
+"est": true
+},
+"GDYN": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"GE": {
+"date": "2027-01-21",
+"time": "BMO"
+},
+"GEF": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"GEF.B": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"GEHC": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"GEN": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"GENB": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"GEO": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"GEV": {
+"date": "2027-01-27",
+"time": "BMO"
+},
+"GFF": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"GFI": {
+"date": "2027-02-19",
+"time": null,
+"est": true
+},
+"GFL": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"GFS": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"GGAL": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"GGG": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"GH": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"GHC": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"GHM": {
+"date": "2027-02-05",
+"time": null,
+"est": true
+},
+"GHRS": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"GIB": {
+"date": "2027-01-27",
+"time": "BMO"
+},
+"GIC": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"GIII": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"GIL": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"GILD": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"GIS": {
+"date": "2027-03-24",
+"time": null,
+"est": true
+},
+"GKOS": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"GL": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"GLBE": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"GLIBK": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"GLNG": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"GLOB": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"GLPI": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"GLUE": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"GLW": {
+"date": "2027-01-27",
+"time": "BMO"
+},
+"GLXY": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"GM": {
+"date": "2027-01-27",
+"time": "BMO"
+},
+"GMAB": {
+"date": "2027-02-10",
+"time": "BMO"
+},
+"GME": {
+"date": "2027-03-23",
+"time": null,
+"est": true
+},
+"GMED": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"GMRS": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"GNK": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"GNRC": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"GNTX": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"GO": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"GOLD": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"GOLF": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"GOOG": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"GOOGL": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"GPC": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"GPCR": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"GPGI": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"GPI": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"GPK": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"GPN": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"GPOR": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"GPRE": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"GRAL": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"GRBK": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"GRC": {
+"date": "2027-02-05",
+"time": "BMO"
+},
+"GRDN": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"GRMN": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"GRND": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"GRPN": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"GS": {
+"date": "2027-01-19",
+"time": "BMO"
+},
+"GSAT": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"GSBC": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"GSK": {
+"date": "2027-02-03",
+"time": "BMO"
+},
+"GSL": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"GTES": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"GTLB": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"GTX": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"GTY": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"GVA": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"GWRE": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"GWW": {
+"date": "2027-02-02",
+"time": "BMO"
+},
+"GXO": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"H": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"HAE": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"HAFC": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"HAL": {
+"date": "2027-01-26",
+"time": "BMO"
+},
+"HALO": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"HAPN": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"HAS": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"HASI": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"HAWK": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"HAYW": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"HBAN": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"HBM": {
+"date": "2027-02-19",
+"time": null,
+"est": true
+},
+"HBNC": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"HCA": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"HCC": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"HCI": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"HCSG": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"HD": {
+"date": "2027-02-23",
+"time": "BMO"
+},
+"HDB": {
+"date": "2027-01-16",
+"time": null,
+"est": true
+},
+"HEI": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"HEI.A": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"HELE": {
+"date": "2027-01-07",
+"time": "BMO"
+},
+"HESM": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"HFWA": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"HG": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"HGTY": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"HGV": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"HHH": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"HIFS": {
+"date": "2027-01-22",
+"time": null,
+"est": true
+},
+"HIG": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"HII": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"HIMS": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"HIPO": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"HIW": {
+"date": "2027-02-09",
+"time": "AMC"
+},
+"HL": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"HLF": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"HLI": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"HLIO": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"HLIT": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"HLN": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"HLNE": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"HLT": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"HMC": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"HMN": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"HMY": {
+"date": "2027-02-25",
+"time": "BMO"
+},
+"HNGE": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"HNI": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"HNRG": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"HOG": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"HOMB": {
+"date": "2027-01-20",
+"time": "AMC"
+},
+"HON": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"HONA": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"HOOD": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"HOPE": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"HOV": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"HP": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"HPE": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"HPQ": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"HQY": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"HR": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"HRB": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"HRI": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"HRL": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"HRMY": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"HROW": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"HRTG": {
+"date": "2027-03-09",
+"time": null,
+"est": true
+},
+"HSAI": {
+"date": "2027-03-23",
+"time": null,
+"est": true
+},
+"HSBC": {
+"date": "2027-02-23",
+"time": "BMO"
+},
+"HSHP": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"HSIC": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"HST": {
+"date": "2027-02-10",
+"time": "AMC"
+},
+"HSTM": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"HSY": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"HTB": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"HTFL": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"HTGC": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"HTH": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"HTHT": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"HTLD": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"HTO": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"HUBB": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"HUBS": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"HUM": {
+"date": "2027-02-10",
+"time": "BMO"
+},
+"HURN": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"HUT": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"HWC": {
+"date": "2027-01-19",
+"time": null,
+"est": true
+},
+"HWKN": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"HWM": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"HXL": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"HY": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"HYMC": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"HZN": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"IA": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"IAG": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"IAM": {
+"date": "2027-03-31",
+"time": null,
+"est": true
+},
+"IART": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"IBCP": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"IBEX": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"IBKR": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"IBM": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"IBN": {
+"date": "2027-01-14",
+"time": null,
+"est": true
+},
+"IBP": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"IBTA": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"ICE": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ICFI": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"ICHR": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"ICLR": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"ICUI": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"IDA": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"IDCC": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"IDT": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"IDXX": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"IDYA": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"IESC": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"IEX": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"IFF": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"IFS": {
+"date": "2027-02-09",
+"time": "AMC"
+},
+"IHG": {
+"date": "2027-02-23",
+"time": "BMO"
+},
+"IIIV": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"IIPR": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"ILMN": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"IMAX": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"IMCR": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"IMKTA": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"IMMR": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"IMNM": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"IMVT": {
+"date": "2027-02-05",
+"time": null,
+"est": true
+},
+"INBX": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"INCY": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"INDB": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"INFQ": {
+"date": "2027-03-31",
+"time": null,
+"est": true
+},
+"INFY": {
+"date": "2027-01-13",
+"time": "BMO"
+},
+"ING": {
+"date": "2027-01-28",
+"time": "BMO"
+},
+"INGM": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"INGR": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"INIO": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"INMD": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"INNV": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"INOD": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"INSM": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"INSP": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"INSW": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"INTA": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"INTC": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"INTU": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"INVA": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"INVH": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"INVX": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"IOND": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"IONQ": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"IONS": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"IOSP": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"IOT": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"IP": {
+"date": "2027-02-02",
+"time": "BMO"
+},
+"IPAR": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"IPGP": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"IPI": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"IQV": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"IR": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"IRDM": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"IREN": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"IRLA": {
+"date": "2027-03-24",
+"time": null,
+"est": true
+},
+"IRM": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"IRMD": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"IRON": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"IRT": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"IRTC": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ISRG": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"IT": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"ITIC": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"ITRI": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"ITRN": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"ITT": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ITW": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"IVT": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"IVZ": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"IX": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"J": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"JACK": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"JAKK": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"JAN": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"JANX": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"JAZZ": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"JBGS": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"JBHT": {
+"date": "2027-01-15",
+"time": "AMC"
+},
+"JBIO": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"JBL": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"JBS": {
+"date": "2027-03-01",
+"time": "BMO"
+},
+"JBSS": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"JBTM": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"JCAP": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"JCI": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"JD": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"JEF": {
+"date": "2027-01-06",
+"time": "AMC"
+},
+"JHX": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"JJSF": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"JKHY": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"JLL": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"JMKE": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"JNJ": {
+"date": "2027-01-26",
+"time": "BMO"
+},
+"JOE": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"JOYY": {
+"date": "2027-03-09",
+"time": null,
+"est": true
+},
+"JPM": {
+"date": "2027-01-14",
+"time": "BMO"
+},
+"JXN": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"KAI": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"KALU": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"KARD": {
+"date": "2027-03-23",
+"time": null,
+"est": true
+},
+"KB": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"KBH": {
+"date": "2026-12-22",
+"time": "AMC"
+},
+"KBR": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"KD": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"KDP": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"KEP": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"KEX": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"KEY": {
+"date": "2027-01-20",
+"time": "BMO"
+},
+"KEYS": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"KFRC": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"KFY": {
+"date": "2027-03-08",
+"time": null,
+"est": true
+},
+"KGC": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"KGS": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"KHC": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"KIDS": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"KIM": {
+"date": "2027-02-11",
+"time": "BMO"
+},
+"KKR": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"KLAC": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"KLAR": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"KLIC": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"KLRA": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"KMB": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"KMI": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"KMPR": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"KMT": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"KMTS": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"KMX": {
+"date": "2027-04-13",
+"time": null,
+"est": true
+},
+"KN": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"KNF": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"KNSA": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"KNSL": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"KNTK": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"KNX": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"KO": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"KOD": {
+"date": "2027-03-30",
+"time": null,
+"est": true
+},
+"KODK": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"KOF": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"KOP": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"KR": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"KRC": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"KRG": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"KRMN": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"KRNT": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"KRP": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"KRT": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"KRUS": {
+"date": "2027-01-06",
+"time": null,
+"est": true
+},
+"KRYS": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"KSPI": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"KSS": {
+"date": "2027-03-09",
+"time": null,
+"est": true
+},
+"KT": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"KTB": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"KTOS": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"KVYO": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"KWR": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"KYIV": {
+"date": "2027-03-12",
+"time": null,
+"est": true
+},
+"KYMR": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"L": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"LAD": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"LADR": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"LAMR": {
+"date": "2027-02-19",
+"time": null,
+"est": true
+},
+"LASR": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"LAUR": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"LAZ": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"LB": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"LBRT": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"LBRX": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"LBTYA": {
+"date": "2027-02-18",
+"time": "BMO"
+},
+"LBTYK": {
+"date": "2027-02-18",
+"time": "BMO"
+},
+"LCII": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"LCLN": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"LDOS": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"LEA": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"LECO": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"LEGN": {
+"date": "2027-03-09",
+"time": null,
+"est": true
+},
+"LEN": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"LEN.B": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"LEU": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"LEVI": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"LFST": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"LFTO": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"LFUS": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"LGIH": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"LGN": {
+"date": "2027-03-29",
+"time": null,
+"est": true
+},
+"LGND": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"LH": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"LHX": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"LI": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"LIF": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"LIFE": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"LII": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"LILAK": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"LIME": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"LIN": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"LINC": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"LIND": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"LINE": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"LION": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"LITE": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"LIVN": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"LKFN": {
+"date": "2027-01-25",
+"time": "BMO"
+},
+"LKFT": {
+"date": "2027-02-24",
+"time": "AMC"
+},
+"LKQ": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"LLY": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"LLYVA": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"LLYVK": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"LMAT": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"LMB": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"LMND": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"LMRI": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"LMT": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"LNC": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"LNG": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"LNN": {
+"date": "2027-01-07",
+"time": null,
+"est": true
+},
+"LNT": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"LNTH": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"LOAR": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"LOB": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"LOGI": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"LOPE": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"LOW": {
+"date": "2027-02-24",
+"time": "BMO"
+},
+"LPG": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"LPLA": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"LPX": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"LQDA": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"LQDT": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"LRCX": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"LRN": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"LSCC": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"LSPD": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"LSTR": {
+"date": "2027-01-27",
+"time": "AMC"
+},
+"LTC": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"LTH": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"LTM": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"LULU": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"LUNR": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"LUV": {
+"date": "2027-01-27",
+"time": "AMC"
+},
+"LVS": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"LW": {
+"date": "2027-01-07",
+"time": "BMO"
+},
+"LXU": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"LYB": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"LYCA": {
+"date": "2027-03-19",
+"time": null,
+"est": true
+},
+"LYFT": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"LYNX": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"LYTS": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"LYV": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"LZB": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"M": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"MA": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"MAA": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"MAC": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"MAGN": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MAIN": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"MAIR": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"MAMA": {
+"date": "2027-04-13",
+"time": null,
+"est": true
+},
+"MAN": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"MANE": {
+"date": "2027-03-29",
+"time": null,
+"est": true
+},
+"MANH": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"MANU": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"MAR": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"MAS": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"MAT": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"MATW": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"MATX": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"MAX": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"MAZE": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"MBGL": {
+"date": "2027-03-30",
+"time": null,
+"est": true
+},
+"MBIN": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"MBUU": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"MBWM": {
+"date": "2027-01-19",
+"time": "BMO"
+},
+"MBX": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"MC": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"MCB": {
+"date": "2027-01-19",
+"time": null,
+"est": true
+},
+"MCD": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"MCHB": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"MCHP": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MCK": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"MCO": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"MCRI": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"MCY": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"MD": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"MDA": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"MDB": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"MDGL": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"MDLN": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"MDLZ": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"MDT": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"MDU": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MEC": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"MEDP": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"MELI": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"MEOH": {
+"date": "2027-02-17",
+"time": "AMC"
+},
+"MET": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"META": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"MFC": {
+"date": "2027-02-17",
+"time": "AMC"
+},
+"MFG": {
+"date": "2027-02-02",
+"time": "BMO"
+},
+"MFP": {
+"date": "2027-03-31",
+"time": null,
+"est": true
+},
+"MG": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"MGA": {
+"date": "2027-02-12",
+"time": null,
+"est": true
+},
+"MGEE": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"MGM": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MGNI": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"MGRC": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"MGY": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"MH": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"MHK": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MHO": {
+"date": "2027-01-27",
+"time": "BMO"
+},
+"MIAX": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"MICC": {
+"date": "2027-02-09",
+"time": "BMO"
+},
+"MIDD": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"MIR": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"MIRM": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"MITK": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MKC": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"MKL": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"MKSI": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"MKTX": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"MLAB": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"MLI": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"MLKN": {
+"date": "2027-03-24",
+"time": null,
+"est": true
+},
+"MLM": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"MLTX": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"MLYS": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"MMED": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"MMM": {
+"date": "2027-01-19",
+"time": null,
+"est": true
+},
+"MMS": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MMSI": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"MMYT": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"MNDY": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"MNPR": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"MNSO": {
+"date": "2027-03-30",
+"time": null,
+"est": true
+},
+"MNST": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"MO": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"MOD": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"MOG.A": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"MOH": {
+"date": "2027-02-03",
+"time": "BMO"
+},
+"MORN": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"MOS": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"MP": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"MPC": {
+"date": "2027-02-02",
+"time": "BMO"
+},
+"MPLX": {
+"date": "2027-02-02",
+"time": "BMO"
+},
+"MPWR": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MQ": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"MRAM": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"MRCY": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"MRK": {
+"date": "2027-02-02",
+"time": "BMO"
+},
+"MRNA": {
+"date": "2027-02-12",
+"time": null,
+"est": true
+},
+"MRP": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"MRSH": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"MRTN": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"MRVL": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"MRX": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"MS": {
+"date": "2027-01-14",
+"time": "BMO"
+},
+"MSA": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"MSCI": {
+"date": "2027-01-26",
+"time": "BMO"
+},
+"MSEX": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"MSFT": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"MSGE": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"MSGK": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"MSGR": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MSI": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"MSM": {
+"date": "2027-01-06",
+"time": "BMO"
+},
+"MSTR": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MT": {
+"date": "2027-02-04",
+"time": "BMO"
+},
+"MTB": {
+"date": "2027-01-19",
+"time": "BMO"
+},
+"MTCH": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"MTD": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MTDR": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"MTG": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"MTH": {
+"date": "2027-01-27",
+"time": "AMC"
+},
+"MTN": {
+"date": "2027-03-08",
+"time": null,
+"est": true
+},
+"MTRN": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"MTSI": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MTUS": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"MTW": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"MTX": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MTZ": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"MU": {
+"date": "2027-03-24",
+"time": null,
+"est": true
+},
+"MUFG": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MUR": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"MUSA": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"MUX": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"MWA": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"MWH": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"MXL": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"MYE": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"MYRG": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"MZTI": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"NAMS": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"NATL": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"NAVN": {
+"date": "2027-03-24",
+"time": null,
+"est": true
+},
+"NBBK": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"NBHC": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"NBIS": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"NBIX": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"NBN": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"NBR": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"NBTB": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"NCLH": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"NCNO": {
+"date": "2027-03-30",
+"time": null,
+"est": true
+},
+"NDAQ": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"NDSN": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"NE": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"NEE": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"NEM": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"NEO": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"NEOG": {
+"date": "2027-01-07",
+"time": null,
+"est": true
+},
+"NESR": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"NET": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"NEU": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"NEXA": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"NEXN": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"NFG": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"NFLX": {
+"date": "2027-01-21",
+"time": "AMC"
+},
+"NGG": {
+"date": "2027-05-13",
+"time": null,
+"est": true
+},
+"NGNE": {
+"date": "2027-03-24",
+"time": null,
+"est": true
+},
+"NGVT": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"NHI": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"NHP": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"NI": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"NIC": {
+"date": "2027-01-19",
+"time": "AMC"
+},
+"NICE": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"NIQ": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"NJR": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"NKE": {
+"date": "2027-03-30",
+"time": null,
+"est": true
+},
+"NKTR": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"NLY": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"NMIH": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"NMM": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"NMRK": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"NN": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"NNI": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"NNN": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"NOC": {
+"date": "2027-01-26",
+"time": "BMO"
+},
+"NOG": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"NOMD": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"NOV": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"NOVT": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"NOW": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"NP": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"NPK": {
+"date": "2027-02-19",
+"time": null,
+"est": true
+},
+"NPO": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"NRG": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"NRIX": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"NSC": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"NSIT": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"NSP": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"NSSC": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"NTAP": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"NTB": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"NTCT": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"NTES": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"NTGR": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"NTLA": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"NTNX": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"NTR": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"NTRA": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"NTRS": {
+"date": "2027-01-21",
+"time": "BMO"
+},
+"NTSK": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"NTST": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"NU": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"NUE": {
+"date": "2027-01-27",
+"time": "AMC"
+},
+"NUTX": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"NVCR": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"NVDA": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"NVEC": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"NVGS": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"NVMI": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"NVO": {
+"date": "2027-02-03",
+"time": "BMO"
+},
+"NVR": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"NVRI": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"NVS": {
+"date": "2027-02-03",
+"time": "BMO"
+},
+"NVST": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"NVT": {
+"date": "2027-02-05",
+"time": null,
+"est": true
+},
+"NWBI": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"NWG": {
+"date": "2027-02-12",
+"time": "BMO"
+},
+"NWN": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"NWPX": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"NWS": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"NWSA": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"NX": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"NXPI": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"NXRT": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"NXST": {
+"date": "2027-02-25",
+"time": "BMO"
+},
+"NXT": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"NYT": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"O": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"OBDC": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"OC": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"OCFC": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"OCTV": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ODC": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"ODD": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"ODFL": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"ODTX": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"OFG": {
+"date": "2027-01-21",
+"time": "BMO"
+},
+"OFRM": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"OGC": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"OGE": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"OGN": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"OGS": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"OHI": {
+"date": "2027-02-04",
+"time": "AMC"
+},
+"OII": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"OKE": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"OKLO": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"OKTA": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"OLED": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"OLLI": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"OLN": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"OMAB": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"OMC": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"OMCL": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"OMDA": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"OMER": {
+"date": "2027-03-31",
+"time": null,
+"est": true
+},
+"OMF": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ON": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"ONB": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"ONC": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ONON": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"ONT": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"ONTO": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"OOMA": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"OPCH": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"OPLN": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"OPRA": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"OPRT": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"OPY": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"OR": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"ORA": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"ORCL": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"ORI": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"ORKA": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"ORLY": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"OSBC": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"OSCR": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"OSIS": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"OSK": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"OSPN": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"OSW": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"OTEX": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"OTIS": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"OTLY": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"OTTR": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"OUST": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"OUT": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"OVV": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"OWL": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"OXM": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"OXY": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"OZK": {
+"date": "2027-01-19",
+"time": null,
+"est": true
+},
+"P": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"PAA": {
+"date": "2027-02-05",
+"time": null,
+"est": true
+},
+"PAAS": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"PAC": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"PACS": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PAG": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"PAGP": {
+"date": "2027-02-05",
+"time": null,
+"est": true
+},
+"PAHC": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"PAM": {
+"date": "2027-02-24",
+"time": "AMC"
+},
+"PANW": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"PAR": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PARR": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"PATK": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"PAX": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"PAY": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"PAYC": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"PAYP": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"PAYS": {
+"date": "2027-03-23",
+"time": null,
+"est": true
+},
+"PAYX": {
+"date": "2026-12-22",
+"time": "BMO"
+},
+"PB": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"PBA": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PBF": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"PBH": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"PBI": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"PBLS": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"PBR": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"PBT": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"PCAR": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"PCG": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"PCOR": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"PCTY": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"PCVX": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"PD": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"PDD": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"PDFS": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"PDM": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"PDS": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"PEB": {
+"date": "2027-02-25",
+"time": "AMC"
+},
+"PEBO": {
+"date": "2027-01-19",
+"time": null,
+"est": true
+},
+"PECO": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"PEG": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PEGA": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"PEN": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"PENG": {
+"date": "2027-01-05",
+"time": "AMC"
+},
+"PENN": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PEP": {
+"date": "2027-02-10",
+"time": "BMO"
+},
+"PERI": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"PFE": {
+"date": "2027-02-02",
+"time": "BMO"
+},
+"PFG": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"PFGC": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"PFS": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"PFSI": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"PG": {
+"date": "2027-01-22",
+"time": "BMO"
+},
+"PGNY": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PGR": {
+"date": "2027-01-27",
+"time": "BMO"
+},
+"PGY": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"PH": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"PHG": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"PHIN": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"PHM": {
+"date": "2027-01-28",
+"time": "BMO"
+},
+"PHR": {
+"date": "2027-03-29",
+"time": null,
+"est": true
+},
+"PHVS": {
+"date": "2027-04-01",
+"time": null,
+"est": true
+},
+"PI": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"PII": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"PINS": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"PIPR": {
+"date": "2027-02-05",
+"time": null,
+"est": true
+},
+"PJT": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"PK": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PKE": {
+"date": "2027-01-12",
+"time": null,
+"est": true
+},
+"PKG": {
+"date": "2027-01-26",
+"time": "AMC"
+},
+"PKX": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"PL": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"PLAB": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"PLD": {
+"date": "2027-01-21",
+"time": "BMO"
+},
+"PLGO": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"PLMR": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"PLNT": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"PLOW": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"PLPC": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"PLSE": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"PLTR": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"PLUS": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"PLXS": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"PM": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"PNC": {
+"date": "2027-01-15",
+"time": "BMO"
+},
+"PNFP": {
+"date": "2027-01-20",
+"time": "AMC"
+},
+"PNR": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"PNRG": {
+"date": "2027-03-31",
+"time": null,
+"est": true
+},
+"PNTG": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"PNW": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PODD": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"POOL": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"POR": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"POST": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"POWI": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"POWL": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"PPC": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"PPG": {
+"date": "2027-01-26",
+"time": "AMC"
+},
+"PPL": {
+"date": "2027-02-19",
+"time": null,
+"est": true
+},
+"PPLI": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"PPTA": {
+"date": "2027-03-31",
+"time": null,
+"est": true
+},
+"PR": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"PRAA": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PRAX": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"PRCH": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"PRCT": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PRDO": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PRG": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"PRGO": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PRGS": {
+"date": "2027-01-19",
+"time": "AMC"
+},
+"PRI": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"PRIM": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"PRKS": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PRLB": {
+"date": "2027-02-05",
+"time": null,
+"est": true
+},
+"PRM": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"PRMB": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PRSU": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"PRU": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"PRVA": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PS": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"PSA": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"PSIX": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"PSMT": {
+"date": "2027-01-06",
+"time": "AMC"
+},
+"PSN": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"PSO": {
+"date": "2027-02-25",
+"time": "BMO"
+},
+"PSTL": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"PSX": {
+"date": "2027-02-02",
+"time": "BMO"
+},
+"PTC": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"PTCT": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"PTEN": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"PTGX": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PTRN": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"PUBM": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"PUK": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"PVH": {
+"date": "2027-03-30",
+"time": null,
+"est": true
+},
+"PVLA": {
+"date": "2027-03-31",
+"time": null,
+"est": true
+},
+"PWR": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"PYPL": {
+"date": "2027-02-02",
+"time": "BMO"
+},
+"PZZA": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"Q": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"QBTS": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"QCOM": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"QCRH": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"QGEN": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"QLYS": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"QMCO": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"QNST": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"QNT": {
+"date": "2027-03-23",
+"time": null,
+"est": true
+},
+"QSR": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"QTWO": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"QURE": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"QXO": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"R": {
+"date": "2027-02-10",
+"time": "BMO"
+},
+"RACE": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"RAL": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"RAPP": {
+"date": "2027-03-09",
+"time": null,
+"est": true
+},
+"RARE": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"RBA": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"RBC": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"RBCAA": {
+"date": "2027-02-05",
+"time": null,
+"est": true
+},
+"RBLX": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"RBRK": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"RCEL": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"RCI": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"RCL": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"RCUS": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"RDDT": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"RDN": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"RDNT": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"RDVT": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"RDWR": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"RDY": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"REAL": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"REAX": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"REF": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"REG": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"REGN": {
+"date": "2027-01-29",
+"time": "BMO"
+},
+"RELX": {
+"date": "2027-02-11",
+"time": "BMO"
+},
+"RELY": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"REPL": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"REX": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"REXR": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"REYN": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"REZI": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"RF": {
+"date": "2027-01-22",
+"time": "BMO"
+},
+"RGA": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"RGEN": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"RGLD": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"RGR": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"RGTI": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"RH": {
+"date": "2027-03-31",
+"time": null,
+"est": true
+},
+"RHI": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"RHLD": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"RHP": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"RIGL": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"RIO": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"RIOT": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"RIVN": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"RJF": {
+"date": "2027-01-27",
+"time": "AMC"
+},
+"RKLB": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"RKT": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"RL": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"RLAY": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"RLI": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"RLJ": {
+"date": "2027-02-25",
+"time": "AMC"
+},
+"RMBS": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"RMD": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"RNG": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"RNR": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"RNST": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"ROAD": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ROCK": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ROG": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"ROIV": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ROK": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"ROL": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"ROOT": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"ROP": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"ROST": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"RPC": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"RPD": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"RPM": {
+"date": "2027-01-05",
+"time": "BMO"
+},
+"RPRX": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"RRBI": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"RRC": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"RRR": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"RRX": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"RS": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"RSG": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"RSI": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"RSKD": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"RTO": {
+"date": "2027-02-25",
+"time": "BMO"
+},
+"RTX": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"RUSHA": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"RVLV": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"RVMD": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"RVTY": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"RXO": {
+"date": "2027-02-05",
+"time": null,
+"est": true
+},
+"RY": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"RYAAY": {
+"date": "2027-01-25",
+"time": "BMO"
+},
+"RYAN": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"RYN": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"RYTM": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"RYZ": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"S": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"SA": {
+"date": "2027-03-25",
+"time": null,
+"est": true
+},
+"SAFT": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"SAH": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"SAIA": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"SAIC": {
+"date": "2027-03-15",
+"time": null,
+"est": true
+},
+"SAIL": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"SAM": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"SAN": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"SANM": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"SAP": {
+"date": "2027-01-28",
+"time": "BMO"
+},
+"SARO": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"SBAC": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"SBCF": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"SBGI": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"SBH": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"SBLK": {
+"date": "2027-02-24",
+"time": "AMC"
+},
+"SBRA": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"SBUX": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"SCCO": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"SCHL": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"SCHW": {
+"date": "2027-01-21",
+"time": "BMO"
+},
+"SCI": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"SCL": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"SCSC": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"SDGR": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"SDRL": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"SE": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"SEDG": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"SEI": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"SEIC": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"SENEA": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"SENS": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"SEPN": {
+"date": "2027-03-08",
+"time": null,
+"est": true
+},
+"SEZL": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"SF": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"SFBS": {
+"date": "2027-01-19",
+"time": null,
+"est": true
+},
+"SFD": {
+"date": "2027-03-23",
+"time": null,
+"est": true
+},
+"SFL": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"SFM": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"SFNC": {
+"date": "2027-01-19",
+"time": null,
+"est": true
+},
+"SG": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"SGHC": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"SGHT": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"SGI": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"SGMT": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"SGRY": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"SHAK": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"SHAZ": {
+"date": "2027-03-31",
+"time": null,
+"est": true
+},
+"SHC": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"SHEL": {
+"date": "2027-02-04",
+"time": "BMO"
+},
+"SHEN": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"SHG": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"SHIP": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"SHO": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"SHOE": {
+"date": "2027-04-01",
+"time": null,
+"est": true
+},
+"SHOO": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"SHOP": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"SHW": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"SIBN": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"SIG": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"SIGI": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"SII": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"SILC": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"SIMO": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"SIRI": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"SITE": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"SITM": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"SJM": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"SKE": {
+"date": "2027-03-23",
+"time": null,
+"est": true
+},
+"SKHY": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"SKM": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"SKT": {
+"date": "2027-02-23",
+"time": "AMC"
+},
+"SKWD": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"SKY": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"SKYW": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"SLAB": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"SLB": {
+"date": "2027-01-22",
+"time": null,
+"est": true
+},
+"SLDE": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"SLF": {
+"date": "2027-02-09",
+"time": "AMC"
+},
+"SLG": {
+"date": "2027-01-27",
+"time": "AMC"
+},
+"SLGL": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"SLGN": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"SLM": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"SLN": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"SLS": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"SLVM": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"SM": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"SMA": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"SMC": {
+"date": "2027-03-15",
+"time": null,
+"est": true
+},
+"SMCI": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"SMFG": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"SMG": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"SMMT": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"SMP": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"SMPL": {
+"date": "2027-01-07",
+"time": "BMO"
+},
+"SMTC": {
+"date": "2027-03-15",
+"time": null,
+"est": true
+},
+"SN": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"SNA": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"SNDA": {
+"date": "2027-03-08",
+"time": null,
+"est": true
+},
+"SNDK": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"SNDR": {
+"date": "2027-01-28",
+"time": "AMC"
+},
+"SNEX": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"SNN": {
+"date": "2027-03-01",
+"time": "BMO"
+},
+"SNOW": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"SNPS": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"SNX": {
+"date": "2027-01-07",
+"time": "BMO"
+},
+"SNY": {
+"date": "2027-01-28",
+"time": "BMO"
+},
+"SO": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"SOBO": {
+"date": "2027-03-03",
+"time": "AMC"
+},
+"SOFI": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"SOLS": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"SOLV": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"SON": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"SONO": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"SONY": {
+"date": "2027-02-04",
+"time": "BMO"
+},
+"SPB": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"SPCX": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"SPG": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"SPGI": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"SPHR": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"SPNT": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"SPOT": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"SPSC": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"SPT": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"SPTX": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"SPXC": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"SQM": {
+"date": "2027-02-26",
+"time": "AMC"
+},
+"SR": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"SRAD": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"SRCE": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"SRE": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"SRPT": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"SRRK": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"SSB": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"SSD": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"SSL": {
+"date": "2027-02-22",
+"time": "BMO"
+},
+"SSMR": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"SSNC": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"SSRM": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"ST": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"STAA": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"STAG": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"STBA": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"STC": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"STE": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"STEP": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"STGW": {
+"date": "2027-03-09",
+"time": null,
+"est": true
+},
+"STLD": {
+"date": "2027-01-27",
+"time": "AMC"
+},
+"STM": {
+"date": "2027-01-28",
+"time": "BMO"
+},
+"STN": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"STNG": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"STOK": {
+"date": "2027-03-15",
+"time": null,
+"est": true
+},
+"STRA": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"STRL": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"STRZ": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"STT": {
+"date": "2027-01-15",
+"time": "BMO"
+},
+"STVN": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"STWD": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"STX": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"STZ": {
+"date": "2027-01-06",
+"time": "AMC"
+},
+"SU": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"SUI": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"SUNB": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"SUPN": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"SVV": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"SW": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"SWBI": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"SWK": {
+"date": "2027-02-04",
+"time": "BMO"
+},
+"SWKS": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"SWX": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"SXC": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"SXI": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"SXT": {
+"date": "2027-02-12",
+"time": null,
+"est": true
+},
+"SYBT": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"SYF": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"SYK": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"SYM": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"SYNA": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"SYRE": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"SYY": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"T": {
+"date": "2027-01-27",
+"time": "BMO"
+},
+"TAC": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"TAK": {
+"date": "2027-01-28",
+"time": "BMO"
+},
+"TAL": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"TALO": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"TAP": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"TARS": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"TATT": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"TBBB": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"TBBK": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"TBCH": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"TCBK": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"TCMD": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"TCOM": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"TD": {
+"date": "2027-02-25",
+"time": "BMO"
+},
+"TDC": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"TDG": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"TDS": {
+"date": "2027-02-19",
+"time": null,
+"est": true
+},
+"TDW": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"TDY": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"TEAM": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"TECK": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"TEL": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"TEM": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"TEN": {
+"date": "2027-03-05",
+"time": null,
+"est": true
+},
+"TENB": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"TER": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"TEVA": {
+"date": "2027-01-27",
+"time": "BMO"
+},
+"TEX": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"TFC": {
+"date": "2027-01-20",
+"time": "BMO"
+},
+"TFII": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"TFIN": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"TFPM": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"TFSL": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"TFX": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"TGLS": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"TGS": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"TGT": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"TGTX": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"TH": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"THC": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"THFF": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"THG": {
+"date": "2027-02-02",
+"time": "AMC"
+},
+"THO": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"THRM": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"TIC": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"TIGO": {
+"date": "2027-02-26",
+"time": "BMO"
+},
+"TILE": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"TIMB": {
+"date": "2027-02-22",
+"time": "BMO"
+},
+"TIPT": {
+"date": "2027-03-05",
+"time": null,
+"est": true
+},
+"TJX": {
+"date": "2027-02-24",
+"time": "BMO"
+},
+"TK": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"TKO": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"TKR": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"TLK": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"TLN": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"TLS": {
+"date": "2027-03-15",
+"time": null,
+"est": true
+},
+"TM": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"TMDX": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"TME": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"TMO": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"TMUS": {
+"date": "2027-01-28",
+"time": "AMC"
+},
+"TNC": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"TNDM": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"TNET": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"TNGX": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"TNK": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"TNL": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"TOL": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"TOST": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"TOWN": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"TPB": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"TPC": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"TPG": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"TPL": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"TPR": {
+"date": "2027-02-04",
+"time": "BMO"
+},
+"TR": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"TRAX": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"TREE": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"TREX": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"TRGP": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"TRI": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"TRIN": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"TRLV": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"TRMB": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"TRMD": {
+"date": "2027-02-25",
+"time": "BMO"
+},
+"TRMK": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"TRN": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"TRNO": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"TRNS": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"TROW": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"TRP": {
+"date": "2027-02-12",
+"time": null,
+"est": true
+},
+"TRS": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"TRST": {
+"date": "2027-01-20",
+"time": null,
+"est": true
+},
+"TRU": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"TRUP": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"TRV": {
+"date": "2027-01-21",
+"time": "BMO"
+},
+"TRVI": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"TS": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"TSAT": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"TSCO": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"TSEM": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"TSLA": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"TSLX": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"TSM": {
+"date": "2027-01-14",
+"time": null,
+"est": true
+},
+"TSN": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"TT": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"TTAN": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"TTC": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"TTD": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"TTE": {
+"date": "2027-02-10",
+"time": "BMO"
+},
+"TTEK": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"TTMI": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"TTWO": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"TU": {
+"date": "2027-02-12",
+"time": null,
+"est": true
+},
+"TVTX": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"TW": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"TWLO": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"TWST": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"TX": {
+"date": "2027-02-16",
+"time": "AMC"
+},
+"TXG": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"TXN": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"TXNM": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"TXRH": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"TXT": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"TYL": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"TYRA": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"U": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"UAL": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"UBER": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"UBS": {
+"date": "2027-02-03",
+"time": "BMO"
+},
+"UBSI": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"UCB": {
+"date": "2027-01-13",
+"time": null,
+"est": true
+},
+"UCTT": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"UDR": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"UE": {
+"date": "2027-02-17",
+"time": "BMO"
+},
+"UFCS": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"UFPI": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"UFPT": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"UGI": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"UHAL": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"UHAL.B": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"UHS": {
+"date": "2027-02-24",
+"time": "AMC"
+},
+"UI": {
+"date": "2027-02-05",
+"time": null,
+"est": true
+},
+"UL": {
+"date": "2027-02-11",
+"time": "BMO"
+},
+"ULS": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"ULTA": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"UMBF": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"UMC": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"UMH": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"UNF": {
+"date": "2027-01-06",
+"time": "BMO"
+},
+"UNFI": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"UNH": {
+"date": "2027-01-15",
+"time": "BMO"
+},
+"UNM": {
+"date": "2027-02-02",
+"time": "AMC"
+},
+"UNP": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"UPBD": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"UPS": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"UPST": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"URBN": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"URGN": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"URI": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"USB": {
+"date": "2027-01-15",
+"time": "BMO"
+},
+"USFD": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"USLM": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"USPH": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"UTHR": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"UTI": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"UTL": {
+"date": "2027-02-08",
+"time": null,
+"est": true
+},
+"UVE": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"UVSP": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"UVV": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"V": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"VAC": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"VALE": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"VC": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"VCEL": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"VCTR": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"VCYT": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"VECO": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"VEEV": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"VEON": {
+"date": "2027-03-12",
+"time": null,
+"est": true
+},
+"VERA": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"VERX": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"VET": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"VFC": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"VG": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"VGNT": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"VIA": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"VIAV": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"VICI": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"VICR": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"VIK": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"VIPS": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"VIRT": {
+"date": "2027-01-28",
+"time": "BMO"
+},
+"VIST": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"VITL": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"VIV": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"VKTX": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"VLO": {
+"date": "2027-01-28",
+"time": "BMO"
+},
+"VLTO": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"VLY": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"VMC": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"VMI": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"VMRK": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"VNO": {
+"date": "2027-02-08",
+"time": "AMC"
+},
+"VNOM": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"VNT": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"VOD": {
+"date": "2027-05-18",
+"time": "BMO"
+},
+"VOR": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"VOYA": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"VOYG": {
+"date": "2027-03-08",
+"time": null,
+"est": true
+},
+"VPG": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"VRDN": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"VREX": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"VRNS": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"VRSK": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"VRSN": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"VRT": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"VRTS": {
+"date": "2027-02-05",
+"time": null,
+"est": true
+},
+"VRTX": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"VSAT": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"VSEC": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"VSH": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"VSNT": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
+"VST": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"VSTS": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"VSXY": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"VTOL": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"VTR": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"VTRS": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"VTS": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"VVV": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"VVX": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"VYLR": {
+"date": "2027-02-03",
+"time": "AMC"
+},
+"VZ": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"W": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"WAB": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"WABC": {
+"date": "2027-01-21",
+"time": null
+},
+"WAFD": {
+"date": "2027-01-14",
+"time": "AMC"
+},
+"WAL": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"WAT": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"WAY": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"WBI": {
+"date": "2027-03-15",
+"time": null,
+"est": true
+},
+"WCC": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"WCN": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"WD": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"WDAY": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"WDC": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"WDFC": {
+"date": "2027-01-11",
+"time": "AMC"
+},
+"WDS": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"WEC": {
+"date": "2027-02-02",
+"time": "BMO"
+},
+"WELL": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"WEN": {
+"date": "2027-02-12",
+"time": null,
+"est": true
+},
+"WERN": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"WES": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"WEX": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"WFC": {
+"date": "2027-01-14",
+"time": "BMO"
+},
+"WFG": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"WFRD": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"WGO": {
+"date": "2027-03-24",
+"time": null,
+"est": true
+},
+"WGS": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"WH": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"WHD": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"WHR": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"WINA": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"WING": {
+"date": "2027-02-17",
+"time": null,
+"est": true
+},
+"WIX": {
+"date": "2027-03-03",
+"time": null,
+"est": true
+},
+"WK": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"WKC": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"WLDN": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"WLFC": {
+"date": "2027-03-09",
+"time": null,
+"est": true
+},
+"WLK": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"WLTH": {
+"date": "2027-03-10",
+"time": null,
+"est": true
+},
+"WLY": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"WM": {
+"date": "2027-02-03",
+"time": "AMC"
+},
+"WMB": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"WMG": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"WMK": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"WMS": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"WMT": {
+"date": "2027-02-18",
+"time": "BMO"
+},
+"WNC": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"WOLF": {
+"date": "2027-02-03",
+"time": null,
+"est": true
+},
+"WOR": {
+"date": "2027-03-23",
+"time": "AMC"
+},
+"WPC": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"WPM": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"WPP": {
+"date": "2027-02-26",
+"time": null,
+"est": true
+},
+"WRB": {
+"date": "2027-01-25",
+"time": null,
+"est": true
+},
+"WRBY": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"WRLD": {
+"date": "2027-01-27",
+"time": null,
+"est": true
+},
+"WS": {
+"date": "2027-01-06",
+"time": "AMC"
+},
+"WSBC": {
+"date": "2027-01-26",
+"time": null,
+"est": true
+},
+"WSC": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"WSE": {
+"date": "2027-06-03",
+"time": null,
+"est": true
+},
+"WSFS": {
+"date": "2027-01-28",
+"time": null,
+"est": true
+},
+"WSM": {
+"date": "2027-03-17",
+"time": null,
+"est": true
+},
+"WSO": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"WST": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"WT": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"WTFC": {
+"date": "2027-01-21",
+"time": null,
+"est": true
+},
+"WTM": {
+"date": "2027-02-05",
+"time": null,
+"est": true
+},
+"WTRG": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"WTS": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"WTTR": {
+"date": "2027-02-16",
+"time": null,
+"est": true
+},
+"WTW": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"WULF": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"WWD": {
+"date": "2027-02-01",
+"time": null,
+"est": true
+},
+"WWW": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"WY": {
+"date": "2027-01-28",
+"time": "AMC"
+},
+"WYNN": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"XE": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"XEL": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"XENE": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"XERS": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+},
+"XHR": {
+"date": "2027-02-23",
+"time": "AMC"
+},
+"XMTR": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"XNCR": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"XOM": {
+"date": "2027-01-29",
+"time": null,
+"est": true
+},
+"XP": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"XPEL": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"XPEV": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"XPO": {
+"date": "2027-02-04",
+"time": "BMO"
+},
+"XPRO": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"XRN": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"XYL": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"XYZ": {
+"date": "2027-03-01",
+"time": null,
+"est": true
+},
+"YELP": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"YETI": {
+"date": "2027-02-18",
+"time": null,
+"est": true
+},
+"YMM": {
+"date": "2027-03-11",
+"time": null,
+"est": true
+},
+"YOU": {
+"date": "2027-02-24",
+"time": null,
+"est": true
+},
+"YPF": {
+"date": "2027-02-11",
+"time": "AMC"
+},
+"YSWY": {
+"date": "2027-03-18",
+"time": null,
+"est": true
+},
+"YUM": {
+"date": "2027-02-03",
+"time": "BMO"
+},
+"YUMC": {
+"date": "2027-02-04",
+"time": null,
+"est": true
+},
+"Z": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"ZBH": {
+"date": "2027-02-10",
+"time": null,
+"est": true
+},
+"ZBIO": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"ZBRA": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"ZD": {
+"date": "2027-02-22",
+"time": null,
+"est": true
+},
+"ZETA": {
+"date": "2027-02-23",
+"time": null,
+"est": true
+},
+"ZG": {
+"date": "2027-02-09",
+"time": null,
+"est": true
+},
+"ZGN": {
+"date": "2027-03-15",
+"time": "BMO"
+},
+"ZIM": {
+"date": "2027-03-08",
+"time": null,
+"est": true
+},
+"ZION": {
+"date": "2027-01-19",
+"time": "AMC"
+},
+"ZLAB": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ZM": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ZS": {
+"date": "2027-02-25",
+"time": null,
+"est": true
+},
+"ZTO": {
+"date": "2027-03-16",
+"time": null,
+"est": true
+},
+"ZTS": {
+"date": "2027-02-11",
+"time": null,
+"est": true
+},
+"ZVRA": {
+"date": "2027-03-08",
+"time": null,
+"est": true
+},
+"ZWS": {
+"date": "2027-02-02",
+"time": null,
+"est": true
+},
+"ZYME": {
+"date": "2027-03-04",
+"time": null,
+"est": true
+}
+}
+}

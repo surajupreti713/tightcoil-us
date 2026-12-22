@@ -798,6 +798,13 @@ def _fetch_nasdaq_earnings_calendar(
 YAHOO_QUOTE_URL = "https://query1.finance.yahoo.com/v7/finance/quote"
 
 
+def fetch_yahoo_quotes(tickers: List[str]) -> List[Dict[str, Any]]:
+    from yfinance.data import YfData
+
+    resp = YfData().get(YAHOO_QUOTE_URL, params={"symbols": ",".join(tickers)})
+    return resp.json()["quoteResponse"]["result"]
+
+
 def _fetch_yahoo_earnings_calendar(
     symbols: Iterable[str],
     now_date: dt.date,
@@ -810,13 +817,7 @@ def _fetch_yahoo_earnings_calendar(
     company has not confirmed; those get no BMO/AMC time. A symbol that is missing has no known date (Yahoo gave
     none, or only an old one), which is not the same as "no earnings soon".
     """
-    if fetch_quotes is None:
-        def fetch_quotes(tickers: List[str]) -> List[Dict[str, Any]]:
-            from yfinance.data import YfData
-
-            resp = YfData().get(YAHOO_QUOTE_URL, params={"symbols": ",".join(tickers)})
-            return resp.json()["quoteResponse"]["result"]
-
+    fetch_quotes = fetch_quotes or fetch_yahoo_quotes
     by_ticker = {format_yf_ticker(s): s for s in sorted(set(symbols))}
     tickers = list(by_ticker)
     calendar: Dict[str, Dict[str, Any]] = {}
@@ -844,9 +845,28 @@ def _fetch_yahoo_earnings_calendar(
                 label = "BMO" if when.time() < dt.time(9, 30) else "AMC" if when.hour >= 16 else None
                 calendar[sym] = {"date": when.date().isoformat(), "time": label}
     if not calendar or fails > ok:
-        log.warning("Yahoo earnings dates unavailable; trying Nasdaq's calendar.")
+        log.warning("Yahoo earnings dates unavailable; using the stored dates or Nasdaq's calendar.")
         return None
     log.info("Earnings dates from Yahoo: %d of %d stocks.", len(calendar), len(tickers))
+    return calendar
+
+
+EARNINGS_FILE = Path(__file__).resolve().parent / "universe" / "earnings_dates.json"
+EARNINGS_FILE_MAX_AGE_DAYS = 14
+
+
+def _load_stored_earnings(now_date: dt.date, path: Path = EARNINGS_FILE) -> Optional[Dict[str, Dict[str, Any]]]:
+    """Upcoming dates saved by ``scripts/refresh_market_info.py``; None when missing or older than two weeks."""
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        age = (now_date - dt.date.fromisoformat(saved["updated"])).days
+        calendar = {s: v for s, v in saved["calendar"].items() if v["date"] >= now_date.isoformat()}
+    except Exception:
+        return None
+    if age > EARNINGS_FILE_MAX_AGE_DAYS or not calendar:
+        log.warning("Stored earnings dates are %d days old; run scripts/refresh_market_info.py.", age)
+        return None
+    log.info("Earnings dates: using %d stored on %s.", len(calendar), saved["updated"])
     return calendar
 
 
@@ -1605,6 +1625,8 @@ def run_export(
     earnings_source = "yfinance"
     if isinstance(provider, (YFinanceProvider, AlpacaProvider)):
         earnings_calendar, earnings_source = _fetch_yahoo_earnings_calendar(set(universe_tags) | chart_targets, now.date()), "yahoo"
+        if earnings_calendar is None:  # Yahoo turns away GitHub's servers
+            earnings_calendar, earnings_source = _load_stored_earnings(now.date()), "stored"
         if earnings_calendar is None:
             earnings_calendar = _fetch_nasdaq_earnings_calendar(now.date(), cache_dir)
             earnings_source = "nasdaq" if earnings_calendar is not None else "yfinance"

@@ -17,6 +17,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import logging
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Optional
@@ -37,7 +38,7 @@ MIN_OPEN_INTEREST = 1000
 LOOKAHEAD_DAYS = 35
 MAX_LOOKUPS = 300
 NEAR_MONEY_PCT = 10.0  # Yahoo returns every strike; count only those this close to the price
-GIVE_UP_AFTER = 20  # stop a run when this many lookups fail before any succeeds (source is down)
+GIVE_UP_AFTER = 20  # stop a run when this many lookups in a row fail (source is down or limiting requests)
 WORKERS = 6
 
 
@@ -156,7 +157,7 @@ def fetch_nasdaq(symbol: str, today: dt.date, timeout: float = 8.0) -> Optional[
 
 def resolve_options_map(symbols: Iterable[str], cache_path: Path, today: dt.date,
                         fetch: Callable[[str, dt.date], Optional[Dict[str, Any]]] = fetch_chain,
-                        max_lookups: int = MAX_LOOKUPS, workers: int = WORKERS) -> Dict[str, Dict[str, Any]]:
+                        max_lookups: int = MAX_LOOKUPS, workers: int = WORKERS, pause: float = 0.0) -> Dict[str, Dict[str, Any]]:
     """Options rating for ``symbols``: cached entries checked today are reused; the rest (oldest first, up to
     ``max_lookups``) are fetched. Returns only the requested symbols that have a rating."""
     cache: Dict[str, Dict[str, Any]] = {}
@@ -178,14 +179,18 @@ def resolve_options_map(symbols: Iterable[str], cache_path: Path, today: dt.date
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
             for i in range(0, len(todo), GIVE_UP_AFTER):
                 batch = todo[i:i + GIVE_UP_AFTER]
+                ok_before = ok
                 for sym, res in zip(batch, pool.map(lambda s: fetch(s, today), batch)):
                     tried += 1
                     if res is not None:
                         cache[sym] = dict(res, checked=today_s)
                         ok += 1
-                if not ok and tried >= GIVE_UP_AFTER:
-                    log.warning("Options check: first %d lookups all failed; keeping the stored ratings.", tried)
+                if ok == ok_before and len(batch) == GIVE_UP_AFTER:
+                    log.warning("Options check: stopped after %d lookups, the last %d all failed; keeping the stored "
+                                "ratings.", tried, len(batch))
                     break
+                if pause and i + GIVE_UP_AFTER < len(todo):
+                    time.sleep(pause)
         log.info("Options check: %d of %d stocks refreshed (%d still stale)", ok, len(todo), len(stale) - ok)
     if todo and ok:
         # Keep the file small: drop entries not checked for 30 days.

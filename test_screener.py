@@ -2151,6 +2151,20 @@ def test_yahoo_earnings_calendar():
     assert es._fetch_yahoo_earnings_calendar(["KBH"], today, fetch_quotes=lambda t: 1 / 0) is None
 
 
+def test_stored_earnings_dates_expire(tmp_path):
+    import datetime as dt
+    import json
+    import export_site as es
+
+    path = tmp_path / "earnings.json"
+    path.write_text(json.dumps({"updated": "2026-12-22", "calendar": {
+        "KBH": {"date": "2026-12-22", "time": "AMC"}, "CAG": {"date": "2027-01-06", "time": "BMO"}}}))
+    assert set(es._load_stored_earnings(dt.date(2026, 12, 22), path)) == {"KBH", "CAG"}
+    assert set(es._load_stored_earnings(dt.date(2026, 12, 23), path)) == {"CAG"}  # already reported: unknown again
+    assert es._load_stored_earnings(dt.date(2027, 1, 6), path) is None  # too old to trust
+    assert es._load_stored_earnings(dt.date(2026, 12, 22), tmp_path / "missing.json") is None
+
+
 def test_nasdaq_earnings_calendar_returns_none_when_unreachable():
     import datetime as dt
     import export_site as es
@@ -2600,6 +2614,7 @@ def test_options_map_is_cached_per_day(tmp_path):
 
 def test_yahoo_options_rating_and_outages(tmp_path):
     import datetime as dt
+    import json
     from types import SimpleNamespace
     import pandas as pd
     import options_check as oc
@@ -2626,6 +2641,11 @@ def test_yahoo_options_rating_and_outages(tmp_path):
     calls = []
     m = oc.resolve_options_map([f"S{i:02d}" for i in range(90)], path, today, fetch=lambda s, d: calls.append(s))
     assert len(calls) == oc.GIVE_UP_AFTER and m == {"S00": {"rating": "good", "checked": "2026-12-17"}}
+    # Also when the source starts refusing part-way: what was read is kept.
+    calls.clear()
+    oc.resolve_options_map([f"T{i:02d}" for i in range(90)], path, today, workers=1,
+                           fetch=lambda s, d: calls.append(s) or ({"rating": "monthly"} if len(calls) <= 25 else None))
+    assert len(calls) == 60 and len(json.loads(path.read_text())) == 26
 
 
 def _volev_frame(closes, event_bar, after):
