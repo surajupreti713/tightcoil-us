@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261217us13" />
+  <link rel="stylesheet" href="style.css?v=20261221us14" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -92,6 +92,10 @@
           <button type="button" class="nav-item" data-nav="pullbacks">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
             <span>Pullbacks</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="momentum">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>Momentum Watchlist</span>
           </button>
           <button type="button" class="nav-item" data-nav="positions">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
@@ -329,6 +333,7 @@
             <button type="button" class="press view-tab" data-view="signals" role="tab" aria-selected="false">Triggered Signals Log</button>
             <button type="button" class="press view-tab" data-view="outcomes" role="tab" aria-selected="false">Track Record</button>
             <button type="button" class="press view-tab" data-view="pullbacks" role="tab" aria-selected="false">Pullbacks <span class="view-tab-count" id="pullbacksTabCount"></span></button>
+            <button type="button" class="press view-tab" data-view="momentum" role="tab" aria-selected="false">Momentum Watchlist</button>
             <button type="button" class="press view-tab" data-view="positions" role="tab" aria-selected="false">My Positions <span class="view-tab-count" id="positionsTabCount"></span></button>
           </div>
 
@@ -723,6 +728,35 @@
             </section>
           </div>
 
+          <!-- MOMENTUM WATCHLIST (charts to review; no buy signals) -->
+          <div id="momentumView" class="sections-stack hidden">
+            <section class="sec-block" id="momentumCard">
+              <header class="sec-head">
+                <div class="sec-title-col">
+                  <p class="sec-eyebrow"><span class="idx-chip bg-yellow">WATCH ONLY</span>Big Movers Going Quiet</p>
+                  <h2>Momentum Watchlist</h2>
+                  <p class="sec-sub">Charts to review by eye, <strong>not buy signals</strong>. Each stock is strong (up <strong>30%+ in 1 month, 50%+ in 3 months or 100%+ in 1 year</strong>, or a relative-strength rank of 90+), made a big move in recent weeks, and is now resting near its 21 EMA with the 21 EMA above the 50. Only liquid, volatile stocks: $10+, $10M+ traded a day, ATR 4%+. <strong>Tight</strong> passes three checks: ATR is falling, the last 3 daily ranges are smaller than the 10 before, and the last 2 closes are within half an ATR. <strong>Tightening</strong> passes two. Uses finished daily bars only.</p>
+                </div>
+                <span class="sec-rule" aria-hidden="true"></span>
+                <div class="sec-meta-right">
+                  <div class="sec-big-count">
+                    <span class="mono-num" id="momentumCount">0</span>
+                    <span class="label-mono">stocks</span>
+                  </div>
+                </div>
+              </header>
+
+              <div class="forward-sub-head"><span class="label-mono" id="momentumSummary"></span></div>
+              <div class="card-frame">
+                <div class="table-scroll">
+                  <table class="data-table" id="momentumTable"></table>
+                </div>
+                <div class="mobile-cards" id="momentumCards"></div>
+              </div>
+              <p class="sec-sub pb-note"><strong>Why there are no buy signals:</strong> we backtested buying the breakout from these setups (1,648 stocks, 2017-2026). It won only 26% of 2,229 trades, averaging +1.1% with a typical trade of -3.6%, and did no better than similar stocks that were not tight. Almost all the profit came from 2020 and 2025. Based on the process Oliver Wiedmaier publishes in the Voyage Trading Report; the exact cutoffs are ours. Not advice.</p>
+            </section>
+          </div>
+
           <!-- MY POSITIONS (saved in this browser only) -->
           <div id="positionsView" class="sections-stack hidden">
             <section class="sec-block" id="positionsCard">
@@ -929,6 +963,6 @@
     <div id="drawerBody" class="drawer-body"></div>
   </aside>
 
-  <script src="app.js?v=20261217us13"></script>
+  <script src="app.js?v=20261221us14"></script>
 </body>
 </html>

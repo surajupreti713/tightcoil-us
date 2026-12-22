@@ -279,6 +279,23 @@ These are the v2 rules from the Dec 2026 research (three tracks: entry, cup shap
   +14.2%. Quiet-before-breakout cups: about 65% winners on 60 trades. Of the cup trades, almost all the profit came
   from 21 EMA touch days that closed back above the EMA.
 
+### Momentum watchlist (its own tab, no buy signals)
+
+`momentum_watchlist.py` lists strong stocks that made a big move and are now going quiet near their 21 EMA, based on
+the process Oliver Wiedmaier publishes in the Voyage Trading Report (the exact cutoffs are ours). It is a list of charts
+to review: no entries, stops, alerts, Buy buttons or ledger. It uses closed daily bars only.
+
+- **Liquid and volatile:** $10+, $10M+ average daily dollar volume, ATR(14) of 4%+.
+- **Strong:** up 30%+ in 1 month, 50%+ in 3 months or 100%+ in 1 year, or a relative-strength rank of 90+.
+- **Big move:** a 10%+ day on 2x volume (last 10 sessions), 20%+ in 5 days (last 40), or three 2%+ up days in a row on
+  above-average volume (last 20).
+- **Resting:** 21 EMA above the 50 EMA, and the close from 1 ATR below to 1.5 ATR above the 21 EMA.
+- **Tightness:** ATR lower than 5 sessions ago; the last 3 daily ranges smaller than the 10 before; the last 2 closes
+  within half an ATR. *Tight* passes all three, *Tightening* two.
+- **Why no buy signals:** buying the range-expansion breakout from *Tight* setups (1,648 stocks, 2017-2026) won 26% of
+  2,229 trades, +1.1% average and -3.6% median, profit factor 1.29, no better than similar stocks that were not tight.
+  Almost all the profit came from 2020 and 2025.
+
 ### Weekly options filter
 
 `options_check.py` rates the option chain of every stock that appears on a list, from Nasdaq's public option-chain

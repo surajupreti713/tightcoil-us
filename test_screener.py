@@ -2811,3 +2811,73 @@ def test_base_pullback_v2_options_grade_and_call_plan():
     assert exp.weekday() == 4 and 15 <= exp.day <= 21 and plan["call_dte"] >= 50
     assert 0.62 <= plan["call_delta"] <= 0.78 and plan["call_strike"] < 100 and plan["call_premium_est"] > 0
     assert plan["call_sell_by"] == (exp - dt.timedelta(days=21)).isoformat()
+
+
+def _momentum_daily(tail_range=0.012, tail_step=0.0005, base=100_000.0):
+    """A steady stock that jumps 35% in five days, pulls back, then goes quiet above its 21 EMA."""
+    closes = list(np.linspace(40, 60, 230)) + [64, 68, 73, 78, 81] + [80, 82, 79, 81, 78, 80, 77, 79, 78, 79]
+    rng = [0.05] * len(closes)
+    for _ in range(4):
+        closes.append(closes[-1] * (1 + tail_step))
+        rng.append(tail_range)
+    rows = [dict(open=c, high=c * (1 + r / 2), low=c * (1 - r / 2), close=c, volume=base * 10) for c, r in zip(closes, rng)]
+    return pd.DataFrame(rows, index=pd.bdate_range("2026-01-02", periods=len(rows), tz=ET))
+
+
+def test_momentum_watchlist_rules():
+    import momentum_watchlist as mw
+
+    df = _momentum_daily()
+    now = dt.datetime.combine(df.index[-1].date() + dt.timedelta(days=1), dt.time(8, 0), tzinfo=ET)
+    r = mw.scan_symbol(df, "ABC", now)
+    assert r["status"] == "TIGHT" and r["atr_falling"] and r["ranges_shrinking"] and r["tight_closes"]
+    assert r["move"] == "LEG" and r["move_pct"] >= 20 and r["perf_1m"] >= 30 and r["range_x"] < 1
+    # A list to review only: nothing that reads as an order.
+    assert not {"buy_level", "entry", "stop", "target_2r"} & set(r)
+
+    # Wide last bars fail the ATR and range checks, so the stock is not listed.
+    assert mw.scan_symbol(_momentum_daily(tail_range=0.12), "ABC", now) is None
+    # Two of the three checks: the last close drops 3%, more than half an ATR.
+    gap = df.copy()
+    gap.iloc[-1, gap.columns.get_indexer(["open", "high", "low", "close"])] *= 0.97
+    t = mw.scan_symbol(gap, "ABC", now, rs_rank=95.0)
+    assert t["status"] == "TIGHTENING" and not t["tight_closes"] and t["atr_falling"] and t["ranges_shrinking"]
+    # Illiquid, or no big move: not listed.
+    assert mw.scan_symbol(_momentum_daily(base=1000.0), "ABC", now) is None
+    flat = df.copy()
+    flat[["open", "high", "low", "close"]] = flat[["open", "high", "low", "close"]].to_numpy() / flat[["close"]].to_numpy() * 50
+    assert mw.scan_symbol(flat, "ABC", now, rs_rank=99) is None
+
+    # The bar still forming today is ignored.
+    live = pd.concat([df, pd.DataFrame([dict(open=79, high=99, low=60, close=61, volume=9e6)],
+                                       index=[df.index[-1] + pd.offsets.BDay()])])
+    mid = live.index[-1].to_pydatetime().replace(hour=11)
+    assert mw.scan_symbol(live, "ABC", mid) == mw.scan_symbol(df, "ABC", mid)
+
+
+def test_momentum_watchlist_is_exported_without_trades(tmp_path, monkeypatch):
+    import json
+    import export_site
+
+    df = _momentum_daily()
+
+    class _Stub:
+        def reset_scan_stats(self):
+            pass
+
+        def get_scan_stats(self):
+            return {}
+
+        def prepare(self, symbols, refresh_cache=False):
+            return list(symbols), []
+
+        def fetch_ohlcv(self, symbol, timeframe, lookback_days=300, refresh_cache=False, asof=None):
+            return df.copy() if timeframe == "1d" and symbol == "MOMO" else pd.DataFrame()
+
+    monkeypatch.setattr(export_site, "now_et", lambda: df.index[-1].to_pydatetime().replace(hour=16, minute=30))
+    export_site.run_export(output_dir=tmp_path / "out", base_dir=tmp_path, timeframes=("1d",),
+                           explicit_symbols=("MOMO",), provider=_Stub(), bars_to_show=60)
+    s = json.loads((tmp_path / "out" / "summary.json").read_text(encoding="utf-8"))
+    assert [(r["symbol"], r["status"]) for r in s["momentum_watchlist"]] == [("MOMO", "TIGHT")]
+    assert s["momentum_watchlist"][0]["sector"] and (tmp_path / "out" / "charts" / "MOMO.json").exists()
+    assert not list(tmp_path.glob("*momentum*"))  # no ledger

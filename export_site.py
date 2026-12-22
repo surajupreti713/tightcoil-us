@@ -68,6 +68,7 @@ from screener import (
 )
 from trade_ledger import update_ledger
 import options_check
+import momentum_watchlist
 import pullback_scan
 
 log = logging.getLogger("export_site")
@@ -1505,6 +1506,7 @@ def run_export(
     except Exception as exc:
         log.warning("Base pullback v2 scan failed: %s", exc)
     cup_setups: List[Dict[str, Any]] = []
+    ranks: Dict[str, float] = {}
     try:
         # The cup scan needs about two years of daily bars: top the cache up in batches first.
         if isinstance(provider, (YFinanceProvider, AlpacaProvider)):
@@ -1526,6 +1528,17 @@ def run_export(
                  sum(1 for r in cup_setups if r["status"] == "TRIGGERED"))
     except Exception as exc:
         log.warning("Base cup scan failed: %s", exc)
+    # Momentum watchlist: charts to review only (no entries, ledger or alerts). Reuses the cup scan's RS ranks.
+    momentum_rows: List[Dict[str, Any]] = []
+    try:
+        momentum_rows = momentum_watchlist.scan(
+            provider, sorted({ev.symbol for ev in results_by_tf.get("1d", [])}), now,
+            int(lookback_map.get("1d", 500)), cfg, rs_ranks=ranks)
+        chart_targets.update(r["symbol"] for r in momentum_rows)
+        log.info("Momentum watchlist: %d stocks (%d tight)", len(momentum_rows),
+                 sum(1 for r in momentum_rows if r["status"] == "TIGHT"))
+    except Exception as exc:
+        log.warning("Momentum watchlist scan failed: %s", exc)
 
     sector_map = _resolve_sectors(sorted(chart_targets), cache_dir, provider)
     high_52w_map = _resolve_high52w_map(provider, sorted(chart_targets), lookback_days=int(lookback_map.get("1d", 365)))
@@ -1828,6 +1841,12 @@ def run_export(
         )
     except Exception as exc:
         log.warning("Base pullback v2 ledger update failed: %s", exc)
+    for r in momentum_rows:
+        r["sector"] = sector_map.get(r["symbol"], "Other")
+        r["universe"] = universe_tags.get(r["symbol"], "US")
+        info = earnings_map.get(r["symbol"]) or {}
+        if info.get("days") is not None:
+            r["earnings_next"] = {k: info.get(k) for k in ("date", "days", "time")}
     sector_counts = [
         {"sector": sec, "count": cnt}
         for sec, cnt in sorted(sector_counter.items(), key=lambda x: (-x[1], x[0]))
@@ -1864,6 +1883,7 @@ def run_export(
         "signal_outcomes": signal_outcomes,
         "trades": trades_view,
         "pullbacks": pullbacks_view,
+        "momentum_watchlist": momentum_rows,
         "market_check": market_check,
         "earnings_source": "nasdaq" if earnings_calendar is not None else "yfinance",
         "options": {sym: {k: v.get(k) for k in ("rating", "weekly", "expirations_28d", "open_interest", "volume",

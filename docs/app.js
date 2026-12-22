@@ -981,6 +981,7 @@
     renderMarketCheck();
     renderPositions();
     renderPullbacks();
+    renderMomentum();
     renderEarlyEntryStrip();
     renderKpis(breakouts, watchlist, tfData.evaluated ?? 0);
     syncUrlState();
@@ -2392,6 +2393,79 @@
   }
 
 
+  // ---- Momentum watchlist (summary.momentum_watchlist): charts to review, no buy signals ----
+  function renderMomentum() {
+    if (!document.getElementById("momentumTable")) return;
+    const q = state.search.trim().toUpperCase();
+    const all = ((state.summary && state.summary.momentum_watchlist) || [])
+      .filter((r) => universeMatch(r.universe, state.univ) && (!q || String(r.symbol).toUpperCase().includes(q))
+        && (!state.starredOnly || state.starred.has(String(r.symbol).toUpperCase())));
+    const rows = all.filter((r) => passesOptions(r.symbol)).map((r) => Object.assign({ timeframe: "1d" }, r));
+    const tight = rows.filter((r) => r.status === "TIGHT").length;
+    const hidden = all.length - rows.length;
+    document.getElementById("momentumCount").textContent = String(rows.length);
+    document.getElementById("momentumSummary").textContent =
+      `${tight} tight · ${rows.length - tight} tightening${hidden ? ` · ${hidden} hidden by the Weekly options filter` : ""}`;
+
+    const dash = '<span class="muted-dash">&ndash;</span>';
+    const num = (k) => (r) => (r[k] == null ? null : Number(r[k]));
+    const pct = (k) => (r) => (r[k] == null ? dash : fmtPct(r[k]));
+    const symHtml = (r) => {
+      const s = esc(r.symbol);
+      const on = state.starred.has(String(r.symbol).toUpperCase());
+      return `<span class="sym-cell"><button type="button" class="star-btn${on ? " starred" : ""}" data-star="${s}" aria-pressed="${on ? "true" : "false"}" aria-label="Star ${s}">${on ? "&#9733;" : "&#9734;"}</button><strong>${s}</strong>${earningsBadgeHtml(r.earnings_next)}${optionsBadgeHtml(r.symbol)}</span>`;
+    };
+    const statusHtml = (r) => {
+      const mark = (ok, text) => `${ok ? "Yes" : "No"}: ${text}`;
+      const title = [mark(r.atr_falling, "ATR is lower than 5 sessions ago"), mark(r.ranges_shrinking, "last 3 daily ranges are smaller than the 10 before"),
+        mark(r.tight_closes, "last 2 closes are within half an ATR")].join("; ");
+      return r.status === "TIGHT"
+        ? `<span class="tag tag-tight" title="${esc(title)}">Tight</span>`
+        : `<span class="tag tag-tracking" title="${esc(title)}">Tightening</span>`;
+    };
+    const missing = (r) => (r.status === "TIGHT" ? "" : `<div class="cell-sub">${!r.atr_falling ? "ATR not falling" : !r.ranges_shrinking ? "ranges not shrinking" : "closes not tight"}</div>`);
+    const MOVES = { GAP: "gap-up day", LEG: "in 5 days", DEMAND: "in 3 strong days" };
+    const moveHtml = (r) => `+${esc(fmtNum(r.move_pct, 0))}% ${esc(MOVES[r.move] || "")}<div class="cell-sub">${esc(fmtSignalTime(`${r.move_date} 00:00`))}</div>`;
+    const rangeHtml = (r) => (r.range_x == null ? dash : `<span title="Average range of the last 3 days compared with the 10 days before">${esc(fmtNum(r.range_x))}x</span>`);
+    const title = hidden && !rows.length ? "All matches are hidden by the Weekly options filter" : "No stocks on the momentum watchlist right now";
+    const hint = hidden && !rows.length ? "Turn off Weekly options to see them." : "Stocks appear when a strong mover goes quiet near its 21 EMA.";
+    renderTable("momentumTable", "momentum", rows, [
+      { label: "Stock Name", render: (r) => `${symHtml(r)}<div class="cell-sub">${esc(r.sector || "")}</div>`, sort: (r) => String(r.symbol) },
+      { label: "Tightness", render: (r) => statusHtml(r) + missing(r), sort: (r) => (r.status === "TIGHT" ? 0 : 1) },
+      { label: "Big Move", render: moveHtml, sort: num("move_pct") },
+      { label: "Last", render: (r) => fmtNum(r.last_close), sort: num("last_close") },
+      { label: "vs 21 EMA", render: pct("dist_ema21_pct"), sort: num("dist_ema21_pct") },
+      { label: "Range vs Before", render: rangeHtml, sort: num("range_x") },
+      { label: "Off High", render: pct("off_high_pct"), sort: num("off_high_pct") },
+      { label: "1M", render: pct("perf_1m"), sort: num("perf_1m") },
+      { label: "3M", render: pct("perf_3m"), sort: num("perf_3m") },
+      { label: "1Y", render: pct("perf_1y"), sort: num("perf_1y") },
+      { label: "RS Rank", render: (r) => (r.rs_rank == null ? dash : esc(fmtNum(r.rs_rank, 0))), sort: num("rs_rank") },
+      { label: "ATR%", render: (r) => `${esc(fmtNum(r.atr_pct, 1))}%`, sort: num("atr_pct") },
+    ], title, hint);
+
+    const host = document.getElementById("momentumCards");
+    host.innerHTML = rows.length
+      ? (state.renderedRows.momentum || rows).map((r) => `
+        <div class="m-card" data-symbol="${esc(r.symbol)}" data-tf="1d">
+          <div class="m-card-top"><div>${symHtml(r)}</div><div>${statusHtml(r)}</div></div>
+          <div class="m-card-grid">
+            <div class="m-kv"><span>Big move</span>+${esc(fmtNum(r.move_pct, 0))}% ${esc(MOVES[r.move] || "")}</div>
+            <div class="m-kv"><span>Last / vs 21 EMA</span>${fmtNum(r.last_close)} / ${pct("dist_ema21_pct")(r)}</div>
+            <div class="m-kv"><span>Range vs before</span>${rangeHtml(r)}</div>
+            <div class="m-kv"><span>Off high</span>${pct("off_high_pct")(r)}</div>
+            <div class="m-kv"><span>1M / 3M</span>${pct("perf_1m")(r)} / ${pct("perf_3m")(r)}</div>
+            <div class="m-kv"><span>RS / ATR</span>${r.rs_rank == null ? dash : esc(fmtNum(r.rs_rank, 0))} / ${esc(fmtNum(r.atr_pct, 1))}%</div>
+          </div>
+        </div>`).join("")
+      : `<div class="empty-state-box"><strong>${esc(title)}</strong><div>${esc(hint)}</div></div>`;
+    wireStarButtons(host);
+    host.querySelectorAll(".m-card[data-symbol]").forEach((el) => el.addEventListener("click", () => {
+      state.activeTableKey = "momentum";
+      selectSymbol(el.getAttribute("data-symbol"), "1d", true);
+    }));
+  }
+
   // ---- Earnings ----
   const EARNINGS_TIME_WORDS = { BMO: "before the open", AMC: "after the close" };
 
@@ -2968,7 +3042,7 @@
   }
 
   function switchView(viewName, scrollTargetId) {
-    const view = ["signals", "outcomes", "positions", "pullbacks"].includes(viewName) ? viewName : "scanner";
+    const view = ["signals", "outcomes", "positions", "pullbacks", "momentum"].includes(viewName) ? viewName : "scanner";
     document.querySelectorAll("#viewTabs .view-tab").forEach((b) => {
       const active = b.getAttribute("data-view") === view;
       b.classList.toggle("active", active);
@@ -2979,12 +3053,13 @@
     document.getElementById("outcomesView")?.classList.toggle("hidden", view !== "outcomes");
     document.getElementById("positionsView")?.classList.toggle("hidden", view !== "positions");
     document.getElementById("pullbacksView")?.classList.toggle("hidden", view !== "pullbacks");
+    document.getElementById("momentumView")?.classList.toggle("hidden", view !== "momentum");
     if (view === "positions") renderPositions();
     if (view === "pullbacks") renderPullbacks();
 
     const crumbSection = document.getElementById("breadcrumbSection");
     if (crumbSection) {
-      const labelMap = { scanner: "Scanner", signals: "Signals Log", outcomes: "Track Record", positions: "My Positions", pullbacks: "Pullbacks", watchlist: "Watchlist", nearmisses: "Near Misses" };
+      const labelMap = { scanner: "Scanner", signals: "Signals Log", outcomes: "Track Record", positions: "My Positions", pullbacks: "Pullbacks", momentum: "Momentum Watchlist", watchlist: "Watchlist", nearmisses: "Near Misses" };
       crumbSection.textContent = labelMap[scrollTargetId || view] || "Scanner";
     }
 
@@ -3010,11 +3085,12 @@
     else if (nav === "outcomes") switchView("outcomes");
     else if (nav === "positions") switchView("positions");
     else if (nav === "pullbacks") switchView("pullbacks");
+    else if (nav === "momentum") switchView("momentum");
     else switchView("scanner", nav === "scanner" ? null : nav);
   }
 
   function enhanceTabs() {
-    const panels = { scanner: "scannerView", signals: "signalsView", outcomes: "outcomesView", positions: "positionsView", pullbacks: "pullbacksView" };
+    const panels = { scanner: "scannerView", signals: "signalsView", outcomes: "outcomesView", positions: "positionsView", pullbacks: "pullbacksView", momentum: "momentumView" };
     document.querySelectorAll("#viewTabs .view-tab").forEach((b) => {
       const v = b.getAttribute("data-view");
       const panel = document.getElementById(panels[v]);
@@ -3388,7 +3464,7 @@
       const sym = p.get("sym");
       if (sym) state.selectedSymbol = sym.trim().toUpperCase();
       const view = p.get("view");
-      if (view === "signals" || view === "outcomes" || view === "positions" || view === "pullbacks") {
+      if (view === "signals" || view === "outcomes" || view === "positions" || view === "pullbacks" || view === "momentum") {
         setNavActive(view);
         switchView(view);
       }
