@@ -298,16 +298,16 @@ to review: no entries, stops, alerts, Buy buttons or ledger. It uses closed dail
 
 ### Weekly options filter
 
-`options_check.py` rates the option chain of every stock that appears on a list, from Nasdaq's public option-chain
-data (one request per stock, cached in `options_quality.json`, refreshed once a day):
+`options_check.py` rates the option chain of every stock that appears on a list, from Yahoo's option data with
+Nasdaq's public data as backup (cached in `options_quality.json`, refreshed once a day):
 
 - **good:** weekly expirations (3+ expirations in the next 28 days) and at least 1,000 contracts open across the
   near-the-money strikes of the two nearest expirations;
 - **thin:** weeklies, but less open interest; **monthly:** no weeklies; **none:** no listed options.
 
 The site's **Weekly options** switch (on by default; `?opts=0` turns it off) hides every stock that is not rated
-*good* from the scanner lists and the pullback setups. Stocks not yet rated stay listed. Each listed stock shows a
-small badge with its rating. Trade records are not filtered, so their statistics stay complete. Bid/ask spreads are
+*good*, including stocks not rated yet, from the scanner lists, the pullback setups and the momentum watchlist. If a
+run cannot reach either source it keeps the stored ratings. Each rated stock shows a small badge with its rating. Trade records are not filtered, so their statistics stay complete. Bid/ask spreads are
 not used, because outside market hours they are stale.
 
 The site logs its breakouts to `site_signals_log.csv`. The local dashboard and `screener.py` write `signals_log.csv`,

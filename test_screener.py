@@ -2574,6 +2574,36 @@ def test_options_map_is_cached_per_day(tmp_path):
     assert len(calls) == 1  # refresh is capped per run
 
 
+def test_yahoo_options_rating_and_outages(tmp_path):
+    import datetime as dt
+    from types import SimpleNamespace
+    import pandas as pd
+    import options_check as oc
+
+    today = dt.date(2026, 12, 21)
+
+    def ticker(days, quote):
+        side = pd.DataFrame({"strike": [50.0, 95.0, 105.0, 200.0], "openInterest": [9999, 200, 100, 9999],
+                             "volume": [1.0, 2.0, None, 1.0]})
+        return lambda sym: SimpleNamespace(
+            options=tuple((today + dt.timedelta(days=d)).isoformat() for d in days), _underlying=quote,
+            option_chain=lambda e: SimpleNamespace(calls=side, puts=side))
+
+    q = {"regularMarketPrice": 100.0}
+    good = oc.fetch_yahoo("ABC", today, ticker((3, 10, 18, 25), q))
+    assert good["rating"] == "good" and good["open_interest"] == 1200  # far strikes are not counted
+    assert oc.fetch_yahoo("ABC", today, ticker((25, 60), q))["rating"] == "monthly"
+    assert oc.fetch_yahoo("ABC", today, ticker((), q))["rating"] == "none"
+    assert oc.fetch_yahoo("ABC", today, ticker((), {})) is None  # an error answer is not "no options"
+
+    # When the source is down the run stops early and keeps the stored ratings.
+    path = tmp_path / "opts.json"
+    path.write_text('{"S00": {"rating": "good", "checked": "2026-12-17"}}')
+    calls = []
+    m = oc.resolve_options_map([f"S{i:02d}" for i in range(90)], path, today, fetch=lambda s, d: calls.append(s))
+    assert len(calls) == oc.GIVE_UP_AFTER and m == {"S00": {"rating": "good", "checked": "2026-12-17"}}
+
+
 def _volev_frame(closes, event_bar, after):
     """Daily bars: quiet bars from ``closes``, a 5x-volume event bar (open, high, low, close), then ``after`` bars."""
     import pandas as pd

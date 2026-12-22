@@ -2388,6 +2388,14 @@ th.sortable:hover {
   margin-top: 6px;
 }
 
+.forward-sub-head:has(.toggle-chip) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
 .tag-hit-target {
   background: var(--mint);
   color: #111111;

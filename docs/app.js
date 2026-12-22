@@ -434,7 +434,8 @@
   function passesOptions(sym) {
     if (!state.weeklyOptsOnly) return true;
     const o = optionsFor(sym);
-    return !o || o.rating === "good";
+    if (!o) return !Object.keys((state.summary && state.summary.options) || {}).length; // no ratings at all: don't empty every list
+    return o.rating === "good";
   }
 
   function optionsBadgeHtml(sym) {
@@ -2403,6 +2404,8 @@
     const rows = all.filter((r) => passesOptions(r.symbol)).map((r) => Object.assign({ timeframe: "1d" }, r));
     const tight = rows.filter((r) => r.status === "TIGHT").length;
     const hidden = all.length - rows.length;
+    const localToggle = document.getElementById("momentumOptsToggle");
+    if (localToggle) localToggle.checked = state.weeklyOptsOnly;
     document.getElementById("momentumCount").textContent = String(rows.length);
     document.getElementById("momentumSummary").textContent =
       `${tight} tight · ${rows.length - tight} tightening${hidden ? ` · ${hidden} hidden by the Weekly options filter` : ""}`;
@@ -3242,10 +3245,11 @@
       state.dryVolOnly = e.target.checked;
       renderTables();
     });
-    document.getElementById("weeklyOptsToggle")?.addEventListener("change", (e) => {
+    ["weeklyOptsToggle", "momentumOptsToggle"].forEach((id) => document.getElementById(id)?.addEventListener("change", (e) => {
       state.weeklyOptsOnly = e.target.checked;
+      document.getElementById("weeklyOptsToggle").checked = e.target.checked;
       renderTables();
-    });
+    }));
     document.getElementById("starredOnlyToggle")?.addEventListener("change", (e) => {
       state.starredOnly = e.target.checked;
       renderTables();

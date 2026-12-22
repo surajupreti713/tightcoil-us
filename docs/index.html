@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261221us15" />
+  <link rel="stylesheet" href="style.css?v=20261221us16" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -263,7 +263,7 @@
                       <input type="checkbox" id="dryVolOnlyToggle" />
                       <span>DryVol</span>
                     </label>
-                    <label class="toggle-chip" for="weeklyOptsToggle" title="Only stocks with weekly option expirations and an active chain (open interest near the price). Checked daily from Nasdaq; stocks not yet checked stay listed.">
+                    <label class="toggle-chip" for="weeklyOptsToggle" title="Only stocks with weekly option expirations and an active chain (open interest near the price). Checked daily. Stocks without a rating are hidden too.">
                       <input type="checkbox" id="weeklyOptsToggle" checked />
                       <span>Weekly options</span>
                     </label>
@@ -746,7 +746,13 @@
                 </div>
               </header>
 
-              <div class="forward-sub-head"><span class="label-mono" id="momentumSummary"></span></div>
+              <div class="forward-sub-head">
+                <span class="label-mono" id="momentumSummary"></span>
+                <label class="toggle-chip" for="momentumOptsToggle" title="Same switch as the one at the top of the page: only stocks with weekly option expirations and an active chain.">
+                  <input type="checkbox" id="momentumOptsToggle" checked />
+                  <span>Weekly options</span>
+                </label>
+              </div>
               <div class="card-frame">
                 <div class="table-scroll">
                   <table class="data-table" id="momentumTable"></table>
@@ -963,6 +969,6 @@
     <div id="drawerBody" class="drawer-body"></div>
   </aside>
 
-  <script src="app.js?v=20261221us15"></script>
+  <script src="app.js?v=20261221us16"></script>
 </body>
 </html>

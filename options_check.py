@@ -1,4 +1,4 @@
-"""Option-chain quality per stock, from Nasdaq's public option-chain data (one request per stock).
+"""Option-chain quality per stock, from Yahoo's option data (via yfinance), with Nasdaq's public data as backup.
 
 A stock's chain is rated:
 
@@ -36,6 +36,8 @@ WEEKLY_MIN_EXPIRATIONS = 3
 MIN_OPEN_INTEREST = 1000
 LOOKAHEAD_DAYS = 35
 MAX_LOOKUPS = 300
+NEAR_MONEY_PCT = 10.0  # Yahoo returns every strike; count only those this close to the price
+GIVE_UP_AFTER = 20  # stop a run when this many lookups fail before any succeeds (source is down)
 WORKERS = 6
 
 
@@ -44,6 +46,22 @@ def _num(x: Any) -> float:
         return float(str(x).replace(",", ""))
     except (TypeError, ValueError):
         return 0.0
+
+
+def _count_window(exps: Iterable[dt.date], today: dt.date) -> int:
+    return sum(1 for e in exps if today <= e <= today + dt.timedelta(days=WEEKLY_WINDOW_DAYS))
+
+
+def _rate(has_options: bool, exp_window: int, oi: float, vol: float) -> Dict[str, Any]:
+    weekly = exp_window >= WEEKLY_MIN_EXPIRATIONS
+    if not has_options:
+        rating = "none"
+    elif not weekly:
+        rating = "monthly"
+    else:
+        rating = "good" if oi >= MIN_OPEN_INTEREST else "thin"
+    return {"rating": rating, "weekly": weekly, "expirations_28d": exp_window, "open_interest": int(oi),
+            "volume": int(vol)}
 
 
 def parse_chain(rows: Iterable[Dict[str, Any]], today: dt.date) -> Dict[str, Any]:
@@ -63,25 +81,53 @@ def parse_chain(rows: Iterable[Dict[str, Any]], today: dt.date) -> Dict[str, Any
         if cur is not None and r.get("strike"):
             per[cur].append(r)
     exps = sorted(per)
-    exp_window = sum(1 for e in exps if today <= e <= today + dt.timedelta(days=WEEKLY_WINDOW_DAYS))
     oi = vol = 0.0
     for e in exps[:2]:
         for r in per[e]:
             oi += _num(r.get("c_Openinterest")) + _num(r.get("p_Openinterest"))
             vol += _num(r.get("c_Volume")) + _num(r.get("p_Volume"))
-    weekly = exp_window >= WEEKLY_MIN_EXPIRATIONS
-    if not exps:
-        rating = "none"
-    elif not weekly:
-        rating = "monthly"
-    else:
-        rating = "good" if oi >= MIN_OPEN_INTEREST else "thin"
-    return {"rating": rating, "weekly": weekly, "expirations_28d": exp_window, "open_interest": int(oi),
-            "volume": int(vol)}
+    return _rate(bool(exps), _count_window(exps, today), oi, vol)
 
 
-def fetch_chain(symbol: str, today: dt.date, timeout: float = 20.0) -> Optional[Dict[str, Any]]:
-    """Rate one stock's chain; None if the request failed (so a stale cache entry is kept)."""
+def fetch_yahoo(symbol: str, today: dt.date, ticker_factory: Optional[Callable[[str], Any]] = None
+                ) -> Optional[Dict[str, Any]]:
+    """Rate one stock's chain from Yahoo; None if the request failed.
+
+    yfinance returns an empty expiry list both for a stock without options and for some error answers. Only a real
+    answer carries the stock's quote, so an empty list without a quote is a failure, not "none"."""
+    try:
+        if ticker_factory is None:
+            import yfinance as yf
+
+            ticker_factory = yf.Ticker
+        t = ticker_factory(symbol.replace(".", "-").upper())
+        exps = sorted(e for e in (dt.date.fromisoformat(x) for x in t.options) if e >= today)
+        quote = getattr(t, "_underlying", None) or {}
+        price = _num(quote.get("regularMarketPrice"))
+        if not quote or (exps and price <= 0):
+            return None
+        oi = vol = 0.0
+        for e in exps[:2]:
+            chain = t.option_chain(e.isoformat())
+            if chain.calls is None or chain.puts is None:
+                return None
+            for side in (chain.calls, chain.puts):
+                near = side[(side["strike"] / price - 1).abs() * 100 <= NEAR_MONEY_PCT]
+                oi += float(near["openInterest"].fillna(0).sum())
+                vol += float(near["volume"].fillna(0).sum())
+        return _rate(bool(exps), _count_window(exps, today), oi, vol)
+    except Exception as exc:  # network, rate limit, changed answer
+        log.debug("Yahoo options check failed for %s: %s", symbol, exc)
+        return None
+
+
+def fetch_chain(symbol: str, today: dt.date) -> Optional[Dict[str, Any]]:
+    """Rate one stock's chain: Yahoo first, then Nasdaq. None if both failed (so a stale cache entry is kept)."""
+    return fetch_yahoo(symbol, today) or fetch_nasdaq(symbol, today)
+
+
+def fetch_nasdaq(symbol: str, today: dt.date, timeout: float = 8.0) -> Optional[Dict[str, Any]]:
+    """Rate one stock's chain from Nasdaq; None if the request failed."""
     import requests
 
     params = {"assetclass": "stocks", "limit": 1000, "fromdate": today.isoformat(),
@@ -128,12 +174,18 @@ def resolve_options_map(symbols: Iterable[str], cache_path: Path, today: dt.date
     todo = stale[:max_lookups]
     ok = 0
     if todo:
+        tried = 0
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-            results = list(pool.map(lambda s: (s, fetch(s, today)), todo))
-        for sym, res in results:
-            if res is not None:
-                cache[sym] = dict(res, checked=today_s)
-                ok += 1
+            for i in range(0, len(todo), GIVE_UP_AFTER):
+                batch = todo[i:i + GIVE_UP_AFTER]
+                for sym, res in zip(batch, pool.map(lambda s: fetch(s, today), batch)):
+                    tried += 1
+                    if res is not None:
+                        cache[sym] = dict(res, checked=today_s)
+                        ok += 1
+                if not ok and tried >= GIVE_UP_AFTER:
+                    log.warning("Options check: first %d lookups all failed; keeping the stored ratings.", tried)
+                    break
         log.info("Options check: %d of %d stocks refreshed (%d still stale)", ok, len(todo), len(stale) - ok)
     if todo and ok:
         # Keep the file small: drop entries not checked for 30 days.
