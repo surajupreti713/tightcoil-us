@@ -2127,6 +2127,30 @@ def test_nasdaq_earnings_calendar_parses_and_caches(tmp_path):
     assert within == {"MU": {"date": "2026-12-15", "days": 1, "time": "AMC"}}
 
 
+def test_yahoo_earnings_calendar():
+    import datetime as dt
+    import export_site as es
+
+    def ts(*a):
+        return dt.datetime(*a, tzinfo=ET).timestamp()
+
+    quotes = {
+        "KBH": {"earningsTimestampStart": ts(2026, 12, 22, 16, 0), "isEarningsDateEstimate": False},
+        "CAG": {"earningsTimestampStart": ts(2027, 1, 6, 8, 30), "isEarningsDateEstimate": False},
+        "BRK-B": {"earningsTimestampStart": ts(2026, 12, 28, 8, 30), "isEarningsDateEstimate": True},
+        "OLD": {"earningsTimestampStart": ts(2025, 5, 9, 8, 30)},  # stale date: unknown, not "no earnings"
+        "NONE": {},
+    }
+    today = dt.date(2026, 12, 22)
+    cal = es._fetch_yahoo_earnings_calendar(["KBH", "CAG", "BRK.B", "OLD", "NONE"], today, batch=2,
+                                            fetch_quotes=lambda t: [dict(quotes[x], symbol=x) for x in t])
+    assert cal == {"KBH": {"date": "2026-12-22", "time": "AMC"}, "CAG": {"date": "2027-01-06", "time": "BMO"},
+                   "BRK.B": {"date": "2026-12-28", "time": None, "est": True}}
+    within = es._earnings_within(cal, cal, today)
+    assert set(within) == {"KBH", "BRK.B"} and within["KBH"]["days"] == 0 and within["BRK.B"]["est"]
+    assert es._fetch_yahoo_earnings_calendar(["KBH"], today, fetch_quotes=lambda t: 1 / 0) is None
+
+
 def test_nasdaq_earnings_calendar_returns_none_when_unreachable():
     import datetime as dt
     import export_site as es

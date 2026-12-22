@@ -870,7 +870,7 @@
           univBadge(r.universe),
           coilBadge(r),
           r.readiness_score != null ? `<span class="tag tag-fno">Ready ${esc(r.readiness_score)}/4</span>` : "",
-          earningsBadgeHtml(r.earnings_days != null ? { date: r.earnings_date, days: r.earnings_days, time: r.earnings_time } : null),
+          earningsBadgeHtml(r.earnings_days != null ? { date: r.earnings_date, days: r.earnings_days, time: r.earnings_time, est: r.earnings_est } : null),
         ].join(" ");
         const detailsHtml = `
           <div><span>2R Target:</span> ${fmtNum(r.target_2r)}</div>
@@ -990,7 +990,7 @@
     const n = (k) => (r) => (r[k] == null || r[k] === "" ? null : Number(r[k]));
     const flag = (k) => (r) => (r[k] ? 1 : 0);
     const str = (k) => (r) => String(r[k] ?? "");
-    const earningsBadge = (r) => earningsBadgeHtml(r.earnings_days != null ? { date: r.earnings_date, days: r.earnings_days, time: r.earnings_time } : null);
+    const earningsBadge = (r) => earningsBadgeHtml(r.earnings_days != null ? { date: r.earnings_date, days: r.earnings_days, time: r.earnings_time, est: r.earnings_est } : null);
     const fmt52w = (v) => {
       const val = Number(v);
       if (!Number.isFinite(val)) return "-";
@@ -2204,8 +2204,8 @@
       if (r.options_grade) {
         const why = r.strong_reclaim ? "strong reclaim day" : "2 of 3: recent earnings gap / 25%+ base / 7%+ above 50 EMA";
         const earn = r.earnings_before_exit
-          ? ` <span class="tag tag-warn" title="Earnings ${esc(r.earnings_next_date || "")} fall before the planned exit (${esc(r.call_sell_by || "")}). Research rule: don't open a call; if already in before +1R, close before the report">Earnings ${esc(fmtDay(r.earnings_next_date))} before exit</span>`
-          : r.earnings_checked ? "" : ` <span class="tag tag-tracking" title="The earnings calendar could not be read in this update. Check the next earnings date before buying a call: don't open one if earnings fall before the sell-by date.">Check earnings date</span>`;
+          ? ` <span class="tag tag-warn" title="Earnings ${esc(r.earnings_next_date || "")}${r.earnings_next_est ? " (estimated date)" : ""} fall before the planned exit (${esc(r.call_sell_by || "")}). Research rule: don't open a call; if already in before +1R, close before the report">Earnings ${r.earnings_next_est ? "~" : ""}${esc(fmtDay(r.earnings_next_date))} before exit</span>`
+          : r.earnings_checked ? "" : ` <span class="tag tag-tracking" title="No next earnings date was found for this stock. Check the next earnings date before buying a call: don't open one if earnings fall before the sell-by date.">Check earnings date</span>`;
         const plan = r.call_strike != null
           ? `<div class="cell-sub" title="Modelled suggestion, not a quote: a monthly call ~${esc(r.call_dte)} days out near 0.70 delta, priced with an estimated IV of ${esc(fmtNum(r.call_iv_est, 0))}%. Sell half when the stock reaches +1R; sell the rest if the call falls 30% from its best close, at the stock stop, or by ${esc(r.call_sell_by)} (21 days before expiry). Check the real chain for open interest and a tight bid-ask.">Call ~${esc(fmtNum(r.call_strike))} exp ${esc(fmtDay(r.call_expiry))} (&Delta;${esc(fmtNum(r.call_delta, 2))}, est. $${esc(fmtNum(r.call_premium_est))}) · sell by ${esc(fmtDay(r.call_sell_by))}</div>` : "";
         return ` <span class="tag tag-confirmed" title="Options-grade: the stock is calm (20-day volatility rank ${esc(fmtNum(r.rv_rank, 0))} of 100, below 67) and ${esc(why)}. Backtest: ~59-63% winners on modelled 60-day 0.70-delta calls. Not advice.">Options-grade</span>${earn}${plan}`;
@@ -2474,9 +2474,9 @@
 
   function earningsBadgeHtml(info) {
     if (!info || info.days == null || info.days < 0 || info.days > 7) return "";
-    const when = info.days === 0 ? "today" : info.days === 1 ? "1d" : `${info.days}d`;
+    const when = info.days === 0 ? (info.est ? "~today" : "today") : `${info.est ? "~" : ""}${info.days}d`;
     const timeShort = info.time ? ` ${info.time}` : "";
-    const title = `Earnings ${info.date || ""}${info.time ? `, ${EARNINGS_TIME_WORDS[info.time] || info.time}` : ""}. Results can gap the stock past the stop or target.`;
+    const title = `Earnings ${info.est ? "expected around " : ""}${info.date || ""}${info.est ? " (the company has not confirmed the date)" : ""}${info.time ? `, ${EARNINGS_TIME_WORDS[info.time] || info.time}` : ""}. Results can gap the stock past the stop or target.`;
     return `<span class="earn-badge" title="${esc(title)}">${esc(`Earnings ${when}${timeShort}`)}</span>`;
   }
 
@@ -2491,7 +2491,7 @@
       const g = sm.results[tf] || {};
       for (const k of ["breakouts", "watchlist", "near_misses"]) {
         const r = (g[k] || []).find((x) => x.symbol === S && x.earnings_days != null);
-        if (r) return { date: r.earnings_date, days: r.earnings_days, time: r.earnings_time };
+        if (r) return { date: r.earnings_date, days: r.earnings_days, time: r.earnings_time, est: r.earnings_est };
       }
     }
     return null;

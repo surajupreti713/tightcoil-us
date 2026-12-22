@@ -459,6 +459,7 @@ def eval_to_dict(
         "earnings_date": earn.get("date"),
         "earnings_days": earn.get("days"),
         "earnings_time": earn.get("time"),
+        "earnings_est": bool(earn.get("est")),
         "early_entry_tfs": list((early_entry_map or {}).get(ev.symbol, [])) if ev.timeframe == "1d" else [],
         "risk_pct": round(float(ev.risk_pct), 2),
         "dist_to_breakout_pct": round(float(ev.dist_to_breakout_pct), 2),
@@ -794,6 +795,61 @@ def _fetch_nasdaq_earnings_calendar(
     return calendar
 
 
+YAHOO_QUOTE_URL = "https://query1.finance.yahoo.com/v7/finance/quote"
+
+
+def _fetch_yahoo_earnings_calendar(
+    symbols: Iterable[str],
+    now_date: dt.date,
+    fetch_quotes: Optional[Any] = None,
+    batch: int = 150,
+) -> Optional[Dict[str, Dict[str, Any]]]:
+    """Next earnings date per symbol from Yahoo's quote service (150 stocks per request).
+
+    Returns ``{SYMBOL: {"date", "time", "est"?}}``, or ``None`` when most requests failed. ``est`` marks dates the
+    company has not confirmed; those get no BMO/AMC time. A symbol that is missing has no known date (Yahoo gave
+    none, or only an old one), which is not the same as "no earnings soon".
+    """
+    if fetch_quotes is None:
+        def fetch_quotes(tickers: List[str]) -> List[Dict[str, Any]]:
+            from yfinance.data import YfData
+
+            resp = YfData().get(YAHOO_QUOTE_URL, params={"symbols": ",".join(tickers)})
+            return resp.json()["quoteResponse"]["result"]
+
+    by_ticker = {format_yf_ticker(s): s for s in sorted(set(symbols))}
+    tickers = list(by_ticker)
+    calendar: Dict[str, Dict[str, Any]] = {}
+    ok = fails = 0
+    for i in range(0, len(tickers), batch):
+        if fails >= 2 and not ok:
+            break
+        try:
+            quotes = fetch_quotes(tickers[i:i + batch])
+        except Exception as exc:
+            log.debug("Yahoo earnings dates failed: %s", exc)
+            fails += 1
+            continue
+        ok += 1
+        for q in quotes or []:
+            sym, ts = by_ticker.get(str(q.get("symbol") or "").upper()), q.get("earningsTimestampStart")
+            if not sym or not ts:
+                continue
+            when = dt.datetime.fromtimestamp(float(ts), ET)
+            if when.date() < now_date:
+                continue
+            if q.get("isEarningsDateEstimate"):
+                calendar[sym] = {"date": when.date().isoformat(), "time": None, "est": True}
+            else:
+                label = "BMO" if when.time() < dt.time(9, 30) else "AMC" if when.hour >= 16 else None
+                calendar[sym] = {"date": when.date().isoformat(), "time": label}
+    if not calendar or fails > ok:
+        log.warning("Yahoo earnings dates unavailable; trying Nasdaq's calendar.")
+        return None
+    log.info("Earnings dates from Yahoo: %d of %d stocks.", len(calendar), len(tickers))
+    return calendar
+
+
 def _earnings_within(calendar: Dict[str, Dict[str, Any]], symbols: Iterable[str], now_date: dt.date,
                      warn_days: int = 7) -> Dict[str, Dict[str, Any]]:
     out: Dict[str, Dict[str, Any]] = {}
@@ -808,6 +864,8 @@ def _earnings_within(calendar: Dict[str, Dict[str, Any]], symbols: Iterable[str]
         delta = (ed - now_date).days
         if 0 <= delta <= warn_days:
             out[sym] = {"date": ed.isoformat(), "days": delta, "time": info.get("time")}
+            if info.get("est"):
+                out[sym]["est"] = True
     return out
 
 
@@ -822,7 +880,7 @@ def _resolve_earnings_map(
 ) -> Dict[str, Dict[str, Any]]:
     """Flag symbols reporting earnings within ``warn_days``.
 
-    Uses the Nasdaq calendar when it was read; otherwise per-symbol yfinance lookups cached in
+    Uses ``calendar`` (Yahoo or Nasdaq) when one was read; otherwise per-symbol yfinance lookups cached in
     ``cache/earnings.json`` (these fail on GitHub-hosted runners, where Yahoo rejects company-info requests).
     """
     if calendar is not None:
@@ -1543,8 +1601,18 @@ def run_export(
     sector_map = _resolve_sectors(sorted(chart_targets), cache_dir, provider)
     high_52w_map = _resolve_high52w_map(provider, sorted(chart_targets), lookback_days=int(lookback_map.get("1d", 365)))
     # Only with a live data provider (tests use stub providers and must stay offline).
-    earnings_calendar = (_fetch_nasdaq_earnings_calendar(now.date(), cache_dir)
-                         if isinstance(provider, (YFinanceProvider, AlpacaProvider)) else None)
+    earnings_calendar: Optional[Dict[str, Dict[str, Any]]] = None
+    earnings_source = "yfinance"
+    if isinstance(provider, (YFinanceProvider, AlpacaProvider)):
+        earnings_calendar, earnings_source = _fetch_yahoo_earnings_calendar(set(universe_tags) | chart_targets, now.date()), "yahoo"
+        if earnings_calendar is None:
+            earnings_calendar = _fetch_nasdaq_earnings_calendar(now.date(), cache_dir)
+            earnings_source = "nasdaq" if earnings_calendar is not None else "yfinance"
+
+    def earnings_known(sym: str) -> bool:
+        """Nasdaq lists every report by day, so a missing stock has none soon; from Yahoo it means "unknown"."""
+        return earnings_calendar is not None and (earnings_source == "nasdaq" or sym in earnings_calendar)
+
     earnings_map = _resolve_earnings_map(sorted(chart_targets), cache_dir, provider, now.date(),
                                          calendar=earnings_calendar)
     # Option-chain quality (weekly expirations + open interest) for every listed stock; offline in tests.
@@ -1747,7 +1815,7 @@ def run_export(
     # Triggered-trade ledger: one tracked trade per stock, plan frozen at trigger, next-bar entry.
     trades_view: Dict[str, Any] = {}
     try:
-        breakout_rows = [dict(row, market_state=market_check.get("state"), earnings_checked=earnings_calendar is not None)
+        breakout_rows = [dict(row, market_state=market_check.get("state"), earnings_checked=earnings_known(row["symbol"]))
                          for tf in tf_list for row in tf_summary[tf]["breakouts"] if not row.get("is_forming")]
         ledger_meta = {
             sym: {"universe": universe_tags.get(sym), "sector": sector_map.get(sym)}
@@ -1824,10 +1892,11 @@ def run_export(
         r["sector"] = sector_map.get(r["symbol"], "Other")
         r["universe"] = universe_tags.get(r["symbol"], "US")
         # Next earnings (up to 45 days out) so an options-grade call can be checked against its planned exit.
-        r["earnings_checked"] = earnings_calendar is not None
+        r["earnings_checked"] = earnings_known(r["symbol"])
         nxt = (earnings_calendar or {}).get(r["symbol"])
         if nxt and nxt.get("date"):
             r["earnings_next_date"], r["earnings_next_time"] = nxt["date"], nxt.get("time")
+            r["earnings_next_est"] = bool(nxt.get("est"))
             if r.get("call_sell_by"):
                 r["earnings_before_exit"] = nxt["date"] <= r["call_sell_by"]
     pullbacks_view["base2_setups"] = base2_setups
@@ -1846,7 +1915,7 @@ def run_export(
         r["universe"] = universe_tags.get(r["symbol"], "US")
         info = earnings_map.get(r["symbol"]) or {}
         if info.get("days") is not None:
-            r["earnings_next"] = {k: info.get(k) for k in ("date", "days", "time")}
+            r["earnings_next"] = {k: info.get(k) for k in ("date", "days", "time", "est")}
     sector_counts = [
         {"sector": sec, "count": cnt}
         for sec, cnt in sorted(sector_counter.items(), key=lambda x: (-x[1], x[0]))
@@ -1885,7 +1954,7 @@ def run_export(
         "pullbacks": pullbacks_view,
         "momentum_watchlist": momentum_rows,
         "market_check": market_check,
-        "earnings_source": "nasdaq" if earnings_calendar is not None else "yfinance",
+        "earnings_source": earnings_source,
         "options": {sym: {k: v.get(k) for k in ("rating", "weekly", "expirations_28d", "open_interest", "volume",
                                                 "checked")} for sym, v in options_map.items()},
         "options_rules": {"weekly_min_expirations": options_check.WEEKLY_MIN_EXPIRATIONS,

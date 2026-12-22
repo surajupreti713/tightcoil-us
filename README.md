@@ -170,10 +170,10 @@ Every breakout the site reports becomes a tracked trade in `trades_ledger.json` 
   of scanned stocks above their 21-day EMA) and how many breakouts are firing. *Healthy* = SPY above both averages
   and breadth at least 50%; *Weak* = SPY below its 200-day, or below its 50-day with breadth under 40%; otherwise
   *Caution*.
-- **Earnings warning:** upcoming earnings come from Nasdaq's public earnings calendar (one request per weekday for
-  the next ~2 weeks, cached per day in `cache/earnings_calendar.json`). Stocks and open trades reporting within 7
-  days get an *Earnings Nd* badge (BMO = before the open, AMC = after the close). If Nasdaq can't be reached, the
-  exporter falls back to per-symbol Yahoo lookups, which do not work on GitHub-hosted runners.
+- **Earnings warning:** the next earnings date of every scanned stock comes from Yahoo's quote service (150 stocks per
+  request). Stocks and open trades reporting within 7 days get an *Earnings Nd* badge (BMO = before the open, AMC =
+  after the close); `~` marks a date the company has not confirmed. If Yahoo can't be reached, the exporter reads
+  Nasdaq's public earnings calendar (cached per day in `cache/earnings_calendar.json`).
 - **My Positions:** press *I bought* on an open trade, *I bought this* on a chart, or *Add position*, and enter your
   real price, date, shares, stop and target. The site tracks each one against the latest scanned price (Holding,
   Below breakout, At or below stop, Target reached) and moves it to *Sold* when you record the sale. Positions live
@@ -248,7 +248,7 @@ short-hold exits, volatility/earnings/regime). A triggered v2 setup is **Options
 strong (range >= 1 ATR and a close >= 7% above the 50 EMA) or 2 of 3 hold: an earnings-like gap (4%+ on 2x volume) in
 the last 60 sessions, a 25%+ base, an entry >= 7% above the 50 EMA. Each one shows a suggested call (`call_plan`: the
 monthly expiry ~60 days out near 0.70 delta, priced with IV = 1.15 x the average of 20/60-day realized vol; sell by 21
-days before expiry) and warns when the next earnings date (Nasdaq calendar, now read 45 days ahead) falls before that.
+days before expiry) and warns when the next earnings date (or, when no date is known, asks you to check it) falls before that.
 Call rules: sell half when the stock reaches +1R, the rest if the call falls 30% from its best close, at the stock stop,
 or by the sell-by date. Modelled backtest (no real option quotes): ADR 4%+ 68 trades, 63% winners, +16% average on
 premium; ADR 3%+ 145 trades, 59%, +10%; calls on all v2 signals at ADR 3%+ lost money. A stopped trade loses about
