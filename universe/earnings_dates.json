@@ -1696,6 +1696,11 @@
 "time": null,
 "est": true
 },
+"BRSL": {
+"date": "2027-03-02",
+"time": null,
+"est": true
+},
 "BRVE": {
 "date": "2027-03-18",
 "time": null,
@@ -1854,6 +1859,11 @@
 },
 "CAAP": {
 "date": "2027-03-16",
+"time": null,
+"est": true
+},
+"CAC": {
+"date": "2027-01-26",
 "time": null,
 "est": true
 },
@@ -8187,11 +8197,6 @@
 },
 "PBR": {
 "date": "2027-03-04",
-"time": null,
-"est": true
-},
-"PBT": {
-"date": "2027-03-25",
 "time": null,
 "est": true
 },
