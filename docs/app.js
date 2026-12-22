@@ -3064,11 +3064,14 @@
     }
 
     if (scrollTargetId) {
-      const map = { watchlist: "watchlistCard", nearmisses: "nearMissCard" };
-      const el = document.getElementById(map[scrollTargetId]);
+      const map = { watchlist: "watchlistCard", nearmisses: "nearMissCard", signals: "signalsView", outcomes: "outcomesView", positions: "positionsView", pullbacks: "pullbacksView", momentum: "momentumView" };
+      const target = document.getElementById(map[scrollTargetId]);
+      // Views are wrappers; their first section carries the offset for the sticky top bar.
+      const el = target && (target.querySelector(".sec-block") || target);
       if (el) {
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+        // Another view replaces the content, so jump to it; only glide within the scanner page.
+        el.scrollIntoView({ behavior: reduced || view !== "scanner" ? "auto" : "smooth", block: "start" });
       }
     }
   }
@@ -3082,10 +3085,10 @@
   function goTo(nav) {
     setNavActive(nav);
     if (nav === "signals") switchView("signals", "signals");
-    else if (nav === "outcomes") switchView("outcomes");
-    else if (nav === "positions") switchView("positions");
-    else if (nav === "pullbacks") switchView("pullbacks");
-    else if (nav === "momentum") switchView("momentum");
+    else if (nav === "outcomes") switchView("outcomes", "outcomes");
+    else if (nav === "positions") switchView("positions", "positions");
+    else if (nav === "pullbacks") switchView("pullbacks", "pullbacks");
+    else if (nav === "momentum") switchView("momentum", "momentum");
     else switchView("scanner", nav === "scanner" ? null : nav);
   }
 
