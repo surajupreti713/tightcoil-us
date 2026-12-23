@@ -1,4 +1,4 @@
-# S&P 500 constituents refreshed from https://en.wikipedia.org/wiki/List_of_S%26P_500_companies at 2026-12-22 16:33:48 EST
+# S&P 500 constituents refreshed from https://en.wikipedia.org/wiki/List_of_S%26P_500_companies at 2026-12-23 10:35:27 EST
 MMM
 AOS
 ABT
@@ -12,7 +12,6 @@ APD
 ABNB
 AKAM
 ALB
-ARE
 ALGN
 ALLE
 LNT
@@ -96,6 +95,7 @@ CF
 CRL
 SCHW
 CHTR
+LNG
 CVX
 CMG
 CB
@@ -319,7 +319,6 @@ MPWR
 MNST
 MCO
 MS
-MOS
 MSI
 MSCI
 NDAQ
@@ -393,6 +392,7 @@ RVTY
 HOOD
 RKT
 ROK
+ROIV
 ROL
 ROP
 ROST
