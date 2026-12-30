@@ -79,7 +79,7 @@ def export(eng, out):
     (data / 'bars').mkdir(parents=True, exist_ok=True)
     last = eng.latest
     days = eng.dates()[:DATES]
-    names, rules = {}, json.dumps(gates.PARAMS)         # older files made with other rules are written again
+    names, rules = {}, json.dumps({**gates.PARAMS, 'fields': 2})         # older files made with other rules are written again
     rows = lambda r: tidy(x for x in r['rows'] if shown(eng, x))
     for i, d in enumerate(days):
         f = data / f'scan-{d}.json'

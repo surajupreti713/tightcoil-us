@@ -237,6 +237,11 @@ def split_minutes(df):
     return {str(s): {k: v[a:b] for k, v in cols.items()} for s, a, b in zip(syms, start, ends)}
 
 
+def known(v):
+    """A rounded number, or None when there is none yet (a new listing has no 50 EMA)."""
+    return round(float(v), 3) if np.isfinite(v) else None
+
+
 def build(hist, day, names=None, live=None, elapsed=None, traded=None, profiles=None, curve=F.CURVE, red_body_zero=True):
     """All rows for `day`. Universe, gates, setup name, yesterday's bar and every average use completed days BEFORE `day` only.
     live (quotes or replay): {symbol: dict(open, high, low, price, volume)}, elapsed = minutes since the open, None once the day is over.
@@ -249,6 +254,7 @@ def build(hist, day, names=None, live=None, elapsed=None, traded=None, profiles=
     for r in snap.itertuples():
         s = r.Index
         h, _ = hist.bars(s, prev, 130)
+        yr = hist.bars(s, prev, 252)[0]['close']
         row = dict.fromkeys(('grade', 'progress', 'rvol', 'close_pct', 'lod_pct', 'waiting', 'above_pct', 'body_pct', 'range_pct', 'chg_pct',
                              'price', 'open', 'high', 'low', 'volume'))
         if live is not None:
@@ -266,7 +272,9 @@ def build(hist, day, names=None, live=None, elapsed=None, traded=None, profiles=
         setup = bool(r.setup)
         rows.append(dict(symbol=s.replace('-', '.'), name=names.get(s, ''), setup=setup, setup_name=hist.setup_name(s, prev) if setup else '',
                          gates={g: bool(getattr(r, g)) for g in gates.GATES}, gate_notes={g: getattr(r, 'note_' + g) for g in gates.GATES},
-                         **row, prev_high=round(float(h['high'][-1]), 4)))
+                         **row, prev_high=round(float(h['high'][-1]), 4),
+                         # parts of the page's Strength rank, all known before `day` opens
+                         year_high_pct=known(100 * yr[-1] / np.nanmax(yr)), fast_mid=known(r.fast_mid), mid_slow=known(r.mid_slow)))
     rows.sort(key=lambda r: (r['progress'] is None, -(r['progress'] or 0), -(r['rvol'] or 0), r['symbol']))
     return rows
 

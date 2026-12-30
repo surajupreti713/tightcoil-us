@@ -641,6 +641,22 @@ def test_when_scans_repeat():
     assert not s.due()
 
 
+def test_new_listing_has_valid_json():
+    d = walk()
+    new = d.symbol.unique()[0]
+    days = sorted(d.date.unique())
+    d = d[(d.symbol != new) | (d.date >= days[-30])]                # 30 days old: no 50 EMA yet
+    h = E.History(d)
+    rows = E.build(h, h.dates[-1])
+    json.dumps(rows, allow_nan=False)
+    r = {x['symbol']: x for x in rows}
+    assert r[new]['mid_slow'] is None and r[new]['year_high_pct'] is not None
+    old = next(x for s, x in r.items() if s != new)
+    c = h.P['close'][old['symbol']].iloc[:-1]
+    assert abs(old['year_high_pct'] - 100 * c.iloc[-1] / c.iloc[-252:].max()) < 0.01      # days before the shown one only
+    assert old['mid_slow'] is not None
+
+
 if __name__ == '__main__':
     for k, f in list(globals().items()):
         if k.startswith('test_'):

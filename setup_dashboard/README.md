@@ -27,6 +27,7 @@ cd setup_dashboard
 | Universe | price > $3, ATR(14) > 3%, 20-day average volume > 750K and dollar volume > $1M. The page then shows only NYSE and Nasdaq stocks priced above $10 that have weekly options (`wanted` in `app.js`). Weekly options come from Cboe's public list, renewed daily; past dates use today's list. `weeklys.txt` is the fallback |
 | Setup gates | Trend, Momentum, Base, Contraction, using completed days before the shown date |
 | Setup name | the four-setup rules of `tradingview/momentum_breakout.pine`; blank if none fits |
+| Strength | our own rank, setups only: average rank among the day's setups on closeness to the 1-year closing high, 9 EMA above 21 EMA and 21 EMA above 50 EMA (in ATR), all from completed days. In our test (weekly-option stocks, Jul 2025 to Dec 2026) the top third gained about 1 point more than the rest over 10 days; the edge is small and uncertain |
 | Grade | our own formula: 50% volume, 25% trend, 25% progress |
 
 ## Known limits
