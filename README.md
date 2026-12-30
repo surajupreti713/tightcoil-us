@@ -49,6 +49,9 @@ pip install -r requirements.txt
 | `yfinance` (default) | Free | None | 15m history ≈ 60 days, 1h ≈ 730 days, daily/weekly unlimited |
 | `alpaca` | Free Basic plan works | `ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY` | History back to 2016 on every timeframe, 200 req/min. See below. |
 
+Yahoo sometimes counts part of the day's volume twice in its 15m and 1h bars. When a session's bars add up to more than
+that day's official volume, `YFinanceProvider` removes the repeat before any volume is used (the cache keeps Yahoo's numbers).
+
 **Alpaca feeds** (`--feed` or `ALPACA_FEED`):
 - `sip` (default): full consolidated market volume. On the **free** plan the most recent 15 minutes can't be queried,
   so scans run ~15 minutes behind, and any bar that "looks closed" but is missing its last minutes is trimmed.

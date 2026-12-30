@@ -2955,3 +2955,66 @@ def test_momentum_watchlist_is_exported_without_trades(tmp_path, monkeypatch):
     assert [(r["symbol"], r["status"]) for r in s["momentum_watchlist"]] == [("MOMO", "TIGHT")]
     assert s["momentum_watchlist"][0]["sector"] and (tmp_path / "out" / "charts" / "MOMO.json").exists()
     assert not list(tmp_path.glob("*momentum*"))  # no ledger
+
+
+def _session(day: str, vols) -> pd.DataFrame:
+    idx = pd.date_range(f"{day} 09:30", periods=len(vols), freq="15min", tz="America/New_York")
+    return pd.DataFrame({"open": 10.0, "high": 10.5, "low": 9.5, "close": 10.0, "volume": [float(v) for v in vols]}, index=idx)
+
+
+def test_double_counted_yahoo_volume_is_removed() -> None:
+    from providers import remove_double_counted_volume as clean
+
+    day = dt.date(2026, 12, 30)
+    true = [200, 90, 80, 60, 50, 40, 50, 45]
+    # The repeat lands inside bar 3: running total 370 + the 30 already traded in that bar.
+    bad = list(true)
+    bad[3] += 370 + 30
+    out = clean(_session("2026-12-30", bad), {day: sum(true)})
+    assert out["volume"].tolist() == true
+
+    # Two repeats in one session.
+    twice = list(true)
+    twice[2] += 290
+    twice[6] += 520
+    assert clean(_session("2026-12-30", twice), {day: sum(true)})["volume"].tolist() == true
+
+    # A finished day: the official total also has the closing auction, so the excess is smaller than the repeat.
+    late = list(true)
+    late[6] += 520
+    assert clean(_session("2026-12-30", late), {day: sum(true) + 300})["volume"].tolist() == true
+
+    # A repeat inside the first bar (hourly bars).
+    first = [200 + 90] + true[1:]
+    assert clean(_session("2026-12-30", first), {day: sum(true)})["volume"].tolist() == true
+
+    # A genuine burst larger than everything before it stays: the day's total agrees with it.
+    burst = [100, 50, 60, 900, 300, 200]
+    df = _session("2026-12-30", burst)
+    assert clean(df, {day: sum(burst) * 1.1}) is df
+    # No daily total, or a mismatch without the pattern: left alone.
+    assert clean(df, {}) is df
+    flat = _session("2026-12-30", [100] * 8)
+    assert clean(flat, {day: 300.0}) is flat
+
+
+def test_yfinance_provider_cleans_volume_only_with_a_fresh_daily_total(tmp_path: Path) -> None:
+    prov = YFinanceProvider(cache_dir=tmp_path, cache_format="csv")
+    prov._download_batch = lambda *a, **k: {}  # type: ignore[method-assign]
+    now = pd.Timestamp("2026-12-30 13:00", tz="America/New_York").to_pydatetime()
+    bars = pd.concat([_session("2026-12-29", [200, 90, 80, 430, 50]), _session("2026-12-30", [200, 90, 80, 430, 50])])
+    daily = pd.DataFrame({"open": 10.0, "high": 10.5, "low": 9.5, "close": 10.0, "volume": [480.0, 480.0]},
+                         index=pd.to_datetime(["2026-12-29", "2026-12-30"]).tz_localize("America/New_York"))
+    prov.cache.save("WOLF", "15m", bars, mtime=now)
+    prov._prefetched_in_scan.add(("WOLF", "15m"))
+
+    def today_and_yesterday():
+        v = prov.fetch_ohlcv("WOLF", "15m", 5, asof=now)["volume"]
+        return v.iloc[8], v.iloc[3]
+
+    assert today_and_yesterday() == (430, 430)  # no daily bars cached yet
+    prov.cache.save("WOLF", "1d", daily, mtime=now)
+    assert today_and_yesterday() == (60, 60)
+    prov.cache.save("WOLF", "1d", daily, mtime=now - dt.timedelta(minutes=20))
+    assert today_and_yesterday() == (430, 60)  # today's daily total is out of date
+    assert prov.cache.load("WOLF", "15m")["volume"].iloc[8] == 430  # the cache keeps Yahoo's numbers

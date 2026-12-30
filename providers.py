@@ -463,6 +463,54 @@ def resample_daily_to_weekly(daily_df: Optional[pd.DataFrame]) -> pd.DataFrame:
     return weekly.dropna(subset=["open", "high", "low", "close"])
 
 
+def remove_double_counted_volume(
+    df: pd.DataFrame, daily_volume: Dict[dt.date, float], tolerance: float = 1.02
+) -> pd.DataFrame:
+    """Undo Yahoo's double-counted intraday volume.
+
+    Yahoo sometimes adds the day's running total to one intraday bar a second time, so that bar shows at least as
+    much volume as the whole session before it. A session is only touched when its bars add up to more than that
+    day's official volume, which real trading cannot do; the most outsized such bar is then corrected first.
+    """
+    if df is None or df.empty or not daily_volume:
+        return df
+    days = pd.Series(df.index.date, index=range(len(df)))
+    vol = df["volume"].to_numpy(dtype=float, copy=True)
+    totals = pd.Series(vol).groupby(days).sum()
+    changed = False
+    for day, total in totals.items():
+        official = float(daily_volume.get(day) or 0.0)
+        if not official > 0 or total <= official * tolerance:
+            continue
+        pos = np.flatnonzero((days == day).to_numpy())
+        v = vol[pos].copy()
+        # The repeated total also holds the part of its own bar traded before the repeat: at most half of the rest.
+        room: Dict[int, float] = {}
+        while len(room) < 3 and v.sum() - sum(room.values()) > official * tolerance:
+            before = np.cumsum(v) - v
+            suspects = [i for i in range(1, len(v)) if i not in room and 0 < before[i] <= v[i]]
+            if not suspects:
+                break
+            i = max(suspects, key=lambda k: v[k])
+            v[i] -= before[i]
+            room[i] = v[i] / 2.0
+        for i, most in room.items():
+            v[i] -= min(max(v.sum() - official, 0.0), most)
+        excess = v.sum() - official
+        if v.sum() > official * tolerance:
+            # A repeat inside the first bar has no earlier bar to compare with.
+            if excess > v[0] / 2.0:
+                continue  # not this pattern: leave the session as Yahoo sent it
+            v[0] -= excess
+        vol[pos] = np.round(v)
+        changed = True
+    if not changed:
+        return df
+    out = df.copy()
+    out["volume"] = vol
+    return out
+
+
 def merge_candles(existing: Optional[pd.DataFrame], new_df: Optional[pd.DataFrame], timeframe: str) -> pd.DataFrame:
     """Merge cached candles with newly fetched candles, replacing overlapping/forming bars."""
     if existing is None or existing.empty:
@@ -1425,6 +1473,29 @@ class YFinanceProvider(_IncrementalBatchProvider):
         if timeframe == "1h":
             return min(lookback_days, 720)
         return lookback_days
+
+    def fetch_ohlcv(
+        self,
+        symbol: str,
+        timeframe: str,
+        lookback_days: int,
+        refresh_cache: bool = False,
+        asof: Optional[dt.datetime] = None,
+    ) -> pd.DataFrame:
+        df = super().fetch_ohlcv(symbol, timeframe, lookback_days, refresh_cache=refresh_cache, asof=asof)
+        if timeframe not in ("15m", "1h") or df is None or df.empty:
+            return df
+        # Cleaned on the way out: the disk cache keeps Yahoo's own numbers. Uses cached daily bars only (no request).
+        sym = normalize_us_symbol(symbol)
+        daily = self.cache.load(sym, "1d")
+        if daily is None or daily.empty:
+            return df
+        official = {ts.date(): float(v) for ts, v in daily["volume"].items() if pd.notna(v)}
+        daily_at, intraday_at = self.cache.mtime(sym, "1d"), self.cache.mtime(sym, timeframe)
+        if daily_at is None or intraday_at is None or daily_at < intraday_at - dt.timedelta(seconds=30):
+            # The latest daily bar may have been saved mid-session and be too low to compare with.
+            official.pop(daily.index[-1].date(), None)
+        return remove_double_counted_volume(df, official)
 
     @staticmethod
     def _extract_ticker_slice(raw: pd.DataFrame, ticker: str) -> pd.DataFrame:
