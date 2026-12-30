@@ -2,21 +2,23 @@
 // Volume stats box in the style of Deepvue's volume panel: Vol, Avg $, Proj / RVOL, CBody, DRange.
 // Built for a daily chart. The box shows the latest bar; hover any bar to see its values in the status line.
 //
-// Definitions (matched against Deepvue's numbers for XNCR on 2026-12-17):
+// Definitions (checked against eight Deepvue charts from December 2026: WOLF, XNCR twice, ANF, ABNB, REPL, DOCU, CERT):
 //   RVOL   time-of-day relative volume: today's volume so far / the average volume by the same time of day over the
 //          last 20 sessions (from intraday bars). A finished day: its volume / the 20-day average volume.
-//   Proj   RVOL x the 20-day average daily volume.
-//   Avg $  50-day average of volume x close.
-//   CBody  (close - open) / (high - low): the candle body as a % of the day's range, + for green, - for red.
+//          APPROXIMATE while the market is open (shown with ~): Deepvue's exact method is not known, and TradingView's
+//          intraday volume can cover only Cboe's exchanges. After a recent huge-volume day it reads lower than Deepvue.
+//   Proj   RVOL x the 20-day average daily volume, so it is approximate too.
+//   Avg $  20-day average of volume x close, including today.
+//   CBody  today's candle body vs the previous day's body (+ = bigger, "body expansion"). Blank if yesterday had no body.
 //   DRange today's high-low range vs the previous day's range (+ = wider, "range expansion").
 indicator("Volume Stats: RVOL · CBody · DRange", shorttitle = "Vol Stats", overlay = false, format = format.volume)
 
 // ---------- Inputs ----------
 avgLen    = input.int(20, "RVOL: average volume length (days)", minval = 1)
 rvolMode  = input.string("Time of day", "RVOL / projection method", options = ["Time of day", "Linear"],
-     tooltip = "Time of day: compares today's volume so far with past days' volume by the same time (like Deepvue). It needs intraday data; if there is none, it falls back to Linear.\nLinear: assumes volume comes in evenly through the day, which overstates mornings and understates afternoons.")
+     tooltip = "Time of day: compares today's volume so far with past days' volume by the same time. Close to Deepvue, not identical. It needs intraday data; if there is none, it falls back to Linear.\nLinear: assumes volume comes in evenly through the day, which overstates mornings and understates afternoons.")
 ltfIn     = input.timeframe("5", "Intraday bars for time of day")
-dollarLen = input.int(50, "Avg $: length (days)", minval = 1)
+dollarLen = input.int(20, "Avg $: length (days)", minval = 1)
 rngMode   = input.string("vs prior day's range", "DRange measures", options = ["vs prior day's range", "vs average range", "% of prior close"])
 rngLen    = input.int(20, "Average range length (for 'vs average range')", minval = 1)
 showFlag  = input.bool(true, "Flag RVOL + range expansion on the price chart")
@@ -65,7 +67,7 @@ frac   = barMs > 0 ? (timenow - time) / barMs : 1.0
 isLive = barstate.islast and frac < 1.0               // the current bar is still forming
 
 avgVol    = ta.sma(volume, avgLen)[1]                  // excludes the current bar
-avgDollar = ta.sma(volume * close, dollarLen)[1]
+avgDollar = ta.sma(volume * close, dollarLen)          // includes the current bar, like Deepvue
 
 var array<DayVol> hist = array.new<DayVol>()           // the last avgLen finished days with intraday data
 today = buildDay(ltfV, ltfT, time, time_close)
@@ -97,7 +99,8 @@ if not isLive and today.off.size() > 0
     if hist.size() > avgLen
         hist.shift()
 
-cbody = high > low ? (close - open) / (high - low) * 100 : 0.0
+body  = math.abs(close - open)
+cbody = body[1] > 0 ? (body / body[1] - 1) * 100 : na
 rng   = high - low
 avgRng = ta.sma(rng, rngLen)[1]
 drange = switch rngMode
@@ -148,12 +151,13 @@ var table infoBox = table.new(posVal, 3, 2, bgcolor = chart.bg_color, frame_colo
 
 if barstate.islast
     fg = chart.fg_color
-    projLabel = not isLive ? "Final: " : usedTod ? "Proj: " : "Proj (linear): "
+    projLabel = not isLive ? "Final: " : usedTod ? "Proj: ~" : "Proj (linear): ~"
+    rvolLabel = isLive ? "RVOL: ~" : "RVOL: "
     table.cell(infoBox, 0, 0, "Vol: " + fmtVol(volume), text_color = fg, text_size = txtSize)
     table.cell(infoBox, 1, 0, "Avg $: " + fmtVol(avgDollar), text_color = fg, text_size = txtSize)
     table.cell(infoBox, 2, 0, projLabel + fmtVol(proj),
          text_color = proj >= avgVol ? upCol : fg, text_size = txtSize)
-    table.cell(infoBox, 0, 1, "RVOL: " + (na(rvol) ? "–" : str.tostring(rvol, "0.00") + "x"),
+    table.cell(infoBox, 0, 1, rvolLabel + (na(rvol) ? "–" : str.tostring(rvol, "0.00") + "x"),
          text_color = rvol >= 1 ? upCol : dnCol, text_size = txtSize)
     table.cell(infoBox, 1, 1, "CBody: " + signed(cbody, "%"), text_color = cbody >= 0 ? upCol : dnCol, text_size = txtSize)
     table.cell(infoBox, 2, 1, "DRange: " + signed(drange, "%"), text_color = drange >= 0 ? upCol : dnCol, text_size = txtSize)

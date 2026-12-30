@@ -1,0 +1,415 @@
+//@version=6
+// Oliver Wiedmaier's four setups: paints the breakout bar dark purple and names the setup.
+// Rules from his video (youtube hlfyWOPcYtc). Built for a daily chart and for the Pine Screener.
+//
+// In the setting tooltips, "Oliver" marks a number he gives and "Our assumption" marks one he does not give.
+//
+// How it is judged:
+//   Setup     prior momentum + a quiet pullback, using bars up to YESTERDAY only.
+//   Trigger   the high of the last 2-3 bars when their closes are tight, otherwise yesterday's high.
+//   Breakout  TODAY's bar against yesterday's bar and against the trigger.
+//   Name      first match wins: Delayed entry, Springboard, In base, Pullback. No match = "Other", which is not painted.
+//   Every setup value is worked out as of its own bar, then read one bar back with [1], so there is no lookahead.
+//
+// Live bars: while the market is open, today's bar can turn purple and lose it again until the close.
+// Once the bar has closed, its color does not change.
+indicator("Momentum Breakout: tight range + purple breakout bar", shorttitle = "Breakout", overlay = true, max_bars_back = 300, max_lines_count = 300, max_labels_count = 300)
+
+G_UNI = "Universe"
+G_MOM = "Prior momentum and gap day"
+G_PB  = "Pullback and trigger"
+G_SET = "The four setups"
+G_BO  = "Breakout"
+G_DIS = "Display"
+
+// ---------- Universe: inputs and checks, all in this one block ----------
+// Deepvue's AS and RS are 0-99 ranks against the whole market, which Pine cannot see. The stand-ins below are NOT ranks:
+//   AS (absolute strength) -> the stock's own % change.
+//   RS (relative strength) -> the stock's % change minus SPY's % change, in points.
+//   RS Phase               -> the stock / SPY line is above its own moving average.
+uniSel      = input.string("Off", "Universe screen", options = ["Off", "Any of the four", "High Performance", "Momentum", "RS", "Super Liquids"], group = G_UNI, tooltip = "Off: the bar color depends on the setup and breakout alone.\nOtherwise the stock must also have passed the chosen screen as of the day before the breakout.\nSuper Liquids here is only the liquidity filter. Oliver then takes the top 10 or so by RS 3M, 6M and 12M: sort the screener by the 'vs SPY' columns for that.")
+uniTypeOn   = input.bool(true, "Stocks and ADRs only", group = G_UNI, tooltip = "Oliver. Leaves out ETFs and funds.")
+uniLen      = input.int(20, "Average volume length (days)", minval = 1, maxval = 250, group = G_UNI, tooltip = "Oliver: 20 days. Used for both average volume and average $ volume.")
+uniAtrMin   = input.float(4.0, "ATR % above", step = 0.5, group = G_UNI, tooltip = "Oliver: 4%. The 14-day average of each day's range in %, worked out like Deepvue's 'ATR % - 14d'. All four screens.")
+uniDolMin   = input.float(1.0, "Avg $ volume above ($M)", step = 1.0, group = G_UNI, tooltip = "Oliver: $1M. High Performance, Momentum and RS.")
+uniVolMin   = input.float(750, "Avg volume above (thousand shares)", step = 50, group = G_UNI, tooltip = "Oliver: 750K. High Performance, Momentum and RS.")
+phaseOn     = input.bool(true, "RS Phase stand-in: stock / SPY line above its average", group = G_UNI, tooltip = "Our assumption. Oliver uses Deepvue's own 'RS Phase: Yes', which Pine does not have.")
+phaseLen    = input.int(21, "RS Phase stand-in: average length (days)", minval = 2, maxval = 250, group = G_UNI, tooltip = "Our assumption.")
+hpPrice     = input.float(10.0, "High Performance: price above", step = 1.0, group = G_UNI, tooltip = "Oliver: $10.")
+hpChg20     = input.float(30.0, "High Performance: 20-day change above (%)", step = 5.0, group = G_UNI, tooltip = "Oliver: 30%. Any one of the three changes is enough.")
+hpChg63     = input.float(50.0, "High Performance: 63-day change above (%)", step = 5.0, group = G_UNI, tooltip = "Oliver: 50%.")
+hpChg126    = input.float(100.0, "High Performance: 126-day change above (%)", step = 5.0, group = G_UNI, tooltip = "Oliver: 100%.")
+moPrice     = input.float(3.0, "Momentum: price above", step = 1.0, group = G_UNI, tooltip = "Oliver: $3.")
+moPerf1M    = input.float(20.0, "Momentum: 1-month change above (%)", step = 5.0, group = G_UNI, tooltip = "Our assumption, in place of Oliver's 'AS 1M above 90'. Either month figure is enough.")
+moPerf3M    = input.float(40.0, "Momentum: 3-month change above (%)", step = 5.0, group = G_UNI, tooltip = "Our assumption, in place of Oliver's 'AS 3M above 90'.")
+rsPrice     = input.float(7.0, "RS: price above", step = 1.0, group = G_UNI, tooltip = "Oliver: $7.")
+rsPerf3M    = input.float(25.0, "RS: 3-month change above (%), required", step = 5.0, group = G_UNI, tooltip = "Our assumption, in place of Oliver's 'AS 3M above 80'.")
+rsVsSpy1M   = input.float(10.0, "RS: 1-month change vs SPY above (points)", step = 5.0, group = G_UNI, tooltip = "Our assumption, in place of Oliver's 'RS 1M above 80'. Any one of the three is enough.")
+rsVsSpy3M   = input.float(20.0, "RS: 3-month change vs SPY above (points)", step = 5.0, group = G_UNI, tooltip = "Our assumption, in place of Oliver's 'RS 3M above 80'.")
+rsVsSpy12M  = input.float(40.0, "RS: 12-month change vs SPY above (points)", step = 5.0, group = G_UNI, tooltip = "Our assumption, in place of Oliver's 'RS 12M above 80'.")
+slPrice     = input.float(10.0, "Super Liquids: price above", step = 1.0, group = G_UNI, tooltip = "Oliver: $10.")
+slDolMin    = input.float(100.0, "Super Liquids: avg $ volume above ($M)", step = 10.0, group = G_UNI, tooltip = "Oliver: $100M.")
+benchSym    = input.symbol("AMEX:SPY", "Benchmark", group = G_UNI, tooltip = "Our assumption: SPY.")
+atrLen      = input.int(14, "ATR length (used everywhere)", minval = 2, maxval = 100, group = G_UNI, tooltip = "Oliver: 14.")
+
+pctChange(float src, int len) =>
+    float past = src[len]
+    past > 0 ? (src / past - 1) * 100 : na
+
+atrMain     = ta.atr(atrLen)
+// ATR % the way Deepvue shows it: each day's true range as a % first, then a plain average (seven charts match to 0.01).
+// Every rule below that says "x ATR" still uses the dollar ATR above.
+dayRangePct = na(close[1]) ? (high / low - 1) * 100 : math.max(high / low - 1, math.abs(high - close[1]) / close[1], math.abs(low - close[1]) / close[1]) * 100
+atrPct      = ta.sma(dayRangePct, atrLen)
+avgVolume   = ta.sma(volume, uniLen)
+avgDollar   = ta.sma(volume * close, uniLen)
+
+benchClose  = request.security(benchSym, timeframe.period, close, ignore_invalid_symbol = true)   // the only outside data request
+rsLine      = benchClose > 0 ? close / benchClose : na
+rsLineAvg   = ta.ema(rsLine, phaseLen)
+
+chg20       = pctChange(close, 20)
+chg1M       = pctChange(close, 21)
+chg3M       = pctChange(close, 63)      // 63 days is both Oliver's 63-day change and the 3-month stand-in
+chg6M       = pctChange(close, 126)
+chg12M      = pctChange(close, 252)
+vsSpy1M     = chg1M - pctChange(benchClose, 21)
+vsSpy3M     = chg3M - pctChange(benchClose, 63)
+vsSpy6M     = chg6M - pctChange(benchClose, 126)
+vsSpy12M    = chg12M - pctChange(benchClose, 252)
+
+bool uTypeOk   = not uniTypeOn or syminfo.type == "stock" or syminfo.type == "dr"
+bool uAtrOk    = atrPct > uniAtrMin
+bool uDollarOk = avgDollar > uniDolMin * 1e6
+bool uVolumeOk = avgVolume > uniVolMin * 1e3
+bool uPhaseOk  = not phaseOn or rsLine > rsLineAvg
+bool uCommonOk = uTypeOk and uAtrOk and uDollarOk and uVolumeOk and uPhaseOk
+
+bool uHighPerf = uCommonOk and close > hpPrice and (chg20 > hpChg20 or chg3M > hpChg63 or chg6M > hpChg126)
+bool uMomentum = uCommonOk and close > moPrice and (chg1M > moPerf1M or chg3M > moPerf3M)
+bool uRelStr   = uCommonOk and close > rsPrice and chg3M > rsPerf3M and (vsSpy1M > rsVsSpy1M or vsSpy3M > rsVsSpy3M or vsSpy12M > rsVsSpy12M)
+bool uSuperLiq = uTypeOk and uAtrOk and close > slPrice and avgDollar > slDolMin * 1e6
+
+bool universeAsOf = switch uniSel
+    "Any of the four"  => uHighPerf or uMomentum or uRelStr or uSuperLiq
+    "High Performance" => uHighPerf
+    "Momentum"         => uMomentum
+    "RS"               => uRelStr
+    "Super Liquids"    => uSuperLiq
+    => true
+
+// ---------- Other inputs ----------
+momMin      = input.float(20.0, "Prior move at least (%)", minval = 0, step = 5.0, group = G_MOM, tooltip = "Oliver: 20%. Measured from a low to a later high.")
+momLook     = input.int(40, "Prior move: look back (days)", minval = 2, maxval = 250, group = G_MOM, tooltip = "Our assumption. The low and the later high must both be inside this window.")
+gapLook     = input.int(40, "Or a gap day in the last (days)", minval = 1, maxval = 250, group = G_MOM, tooltip = "Our assumption. Oliver accepts a high-volume gap up instead of the 20% move.")
+gapMin      = input.float(10.0, "Gap day, kind 1: opens up at least (%)", minval = 0, step = 1.0, group = G_MOM, tooltip = "Our assumption. Oliver says 'high-volume gap up' without a size. Either kind counts as a gap day.")
+gapVolMult  = input.float(2.0, "Gap day, kind 1: volume at least (x average)", minval = 0, step = 0.25, group = G_MOM, tooltip = "Our assumption.")
+gap2Open    = input.float(3.0, "Gap day, kind 2: opens up at least (%)", minval = 0, step = 0.5, group = G_MOM, tooltip = "Our assumption. A smaller gap that keeps running. His TEM example (Sep 2026) needs this kind.")
+gap2Day     = input.float(10.0, "Gap day, kind 2: closes up at least (%)", minval = 0, step = 1.0, group = G_MOM, tooltip = "Our assumption. Close vs the previous close.")
+gap2Vol     = input.float(1.5, "Gap day, kind 2: volume at least (x average)", minval = 0, step = 0.25, group = G_MOM, tooltip = "Our assumption.")
+gapVolLen   = input.int(20, "Gap day: average volume length (days)", minval = 1, maxval = 250, group = G_MOM, tooltip = "Our assumption. The average leaves out the gap day itself.")
+
+boxMin      = input.int(3, "Tight range: fewest days", minval = 1, maxval = 50, group = G_PB, tooltip = "Oliver says a pullback of 3 to 10 days with tight closes. Using that as the length of the tight range is our assumption.")
+boxMax      = input.int(10, "Tight range: most days", minval = 1, maxval = 50, group = G_PB, tooltip = "See above.")
+tightMult   = input.float(0.6, "Tight range: closes within (x ATR)", minval = 0, step = 0.1, group = G_PB, tooltip = "Our assumption. Oliver says tight closes without a number.")
+pullMult    = input.float(0.6, "Or a pullback of at least (x ATR)", minval = 0, step = 0.1, group = G_PB, tooltip = "Our assumption. Without a tight range, yesterday's close must be this far below the recent high.")
+pullLook    = input.int(10, "Pullback: recent high over (days)", minval = 2, maxval = 250, group = G_PB, tooltip = "Our assumption.")
+pullAge     = input.int(2, "Pullback: high at least this many days before yesterday", minval = 1, maxval = 50, group = G_PB, tooltip = "Our assumption.")
+trigMult    = input.float(0.4, "Trigger: last closes within (x ATR)", minval = 0, step = 0.1, group = G_PB, tooltip = "Our assumption. Oliver buys above the high of a tight range, or above yesterday's high on a sharp reversal. On his charts that range is the last few bars. If the last 2 or 3 closes are this tight, the trigger is their highest high. Otherwise it is yesterday's high. This can be lower than the high of the whole 3 to 10 day range, as in his PLTR example.")
+trigMax     = input.int(3, "Trigger: most days", minval = 2, maxval = 10, group = G_PB, tooltip = "Our assumption, read from the entry lines on his charts.")
+quietMin    = input.int(2, "Quiet rules needed (of 3)", minval = 0, maxval = 3, group = G_PB, tooltip = "Oliver lists all three: 3-day average range below ATR(14), yesterday's range below ATR(14), and ATR(3) falling. Three of his own nine examples miss at least one, so the default is 2, our assumption. 2 still misses his MXL example (Apr 2026); 1 lets it in. 3 = strict: fewer signals.")
+avgRngDays  = input.int(3, "Quiet 1: average range over (days)", minval = 1, maxval = 50, group = G_PB, tooltip = "Oliver: 3 days.")
+avgRngMult  = input.float(1.0, "Quiet 1: average range below (x ATR)", minval = 0, step = 0.1, group = G_PB, tooltip = "Oliver: below ATR(14), so 1.0.")
+lastRngMult = input.float(1.0, "Quiet 2: yesterday's range below (x ATR)", minval = 0, step = 0.1, group = G_PB, tooltip = "Oliver: below ATR(14), so 1.0.")
+atrFastLen  = input.int(3, "Quiet 3: falling ATR length", minval = 1, maxval = 50, group = G_PB, tooltip = "Oliver: ATR(3).")
+atrFastBack = input.int(1, "Quiet 3: lower than this many days earlier", minval = 1, maxval = 50, group = G_PB, tooltip = "Our assumption. Oliver says declining without saying since when.")
+
+deDays      = input.int(7, "Delayed entry: within this many days of the gap", minval = 1, maxval = 60, group = G_SET, tooltip = "Oliver: 7 days, above or below the gap day high. We count trading days. For both gap setups, no close since the gap may be back at or below the price before it (our assumption).")
+spDays      = input.int(40, "Springboard: within this many days of the gap", minval = 1, maxval = 250, group = G_SET, tooltip = "Our assumption. A tight range below the gap day high, after the delayed entry days are over.")
+spFlat      = input.float(1.0, "Springboard: 9 and 21 EMA within (x ATR)", minval = 0, step = 0.25, group = G_SET, tooltip = "Oliver says the two averages flatten. The number is our assumption.")
+cloud       = input.float(0.5, "Momentum trend: 21 EMA above 50 EMA by (x ATR)", minval = 0, step = 0.1, group = G_SET, tooltip = "Oliver: 0.5. This, or the next rule, starts a momentum trend. He gives it for pullbacks; also using it for In base is our assumption.")
+tiMin       = input.float(1.05, "Momentum trend: or 7 SMA / 65 SMA at least", minval = 0, step = 0.01, group = G_SET, tooltip = "Oliver: 1.05.")
+baseMult    = input.float(2.5, "In base: base closes within (x ATR)", minval = 0, step = 0.25, group = G_SET, tooltip = "Our assumption, and the most sensitive one here. A larger number turns more Pullback bars into In base.")
+baseMin     = input.int(10, "In base: base at least (days)", minval = 3, maxval = 100, group = G_SET, tooltip = "Our assumption. Oliver gives no size.")
+baseMax     = input.int(60, "In base: base at most (days)", minval = 10, maxval = 120, group = G_SET, tooltip = "Our assumption.")
+baseExtra   = input.int(3, "In base: days longer than the tight range", minval = 0, maxval = 50, group = G_SET, tooltip = "Our assumption. Keeps a plain tight range from counting as its own base.")
+maxPull     = input.int(2, "Pullback: number in the trend at most", minval = 1, maxval = 20, group = G_SET, tooltip = "Oliver: first or second. We count one when the low touches the 21 EMA; the next needs a new trend high first (our assumption).")
+emaDeep     = input.float(1.0, "Pullback: close below 21 EMA by at most (x ATR)", minval = 0, step = 0.25, group = G_SET, tooltip = "Our assumption.")
+
+dcrMin      = input.float(70.0, "Close in the day's range at least (DCR %)", minval = 0, maxval = 100, step = 5.0, group = G_BO, tooltip = "Oliver: 70%. 100 = closed at the high.")
+bodyMult    = input.float(1.0, "Body at least (x yesterday's body)", minval = 0, step = 0.1, group = G_BO, tooltip = "Oliver: at least yesterday's body, so 1.0.")
+rangeMult   = input.float(0.7, "Range at least (x yesterday's range)", minval = 0, step = 0.1, group = G_BO, tooltip = "Oliver: 70% of yesterday's range, so 0.7.")
+gapMaxMult  = input.float(1.0, "Opening gap up at most (x ATR)", minval = 0, step = 0.1, group = G_BO, tooltip = "Oliver: one ATR(14), as of yesterday.")
+greenOn     = input.bool(true, "Candle must be green", group = G_BO, tooltip = "Our assumption. Close above open.")
+
+breakoutCol = input.color(#4A148C, "Breakout bar", group = G_DIS)
+closedOnly  = input.bool(false, "Only mark finished bars", group = G_DIS, tooltip = "Off: today's bar can turn purple during the day and lose it again before the close.\nOn: a breakout is painted, reported and alerted only once the bar has closed. With delayed prices, the last bar can still change for a while after 4 pm.")
+showLabel   = input.bool(true, "Setup name below the bar", group = G_DIS)
+labelCol    = input.color(#7E57C2, "Setup name color", group = G_DIS)
+showOther   = input.bool(true, "Gray 'Other' tag on breakouts that fit no setup", group = G_DIS, tooltip = "These pass every breakout rule but match none of the four setups. They are never painted purple and never count in the screener.")
+showEntry   = input.bool(true, "Entry line (dashed green)", group = G_DIS, tooltip = "The trigger price. Usually close to the line Oliver draws, not always the same.")
+showGapHigh = input.bool(true, "Gap day high (dotted), for the two gap setups", group = G_DIS)
+showMa      = input.bool(true, "9 EMA, 21 EMA and 50 SMA", group = G_DIS, tooltip = "As on Oliver's slides. He gives no rule that price must be above them to buy.")
+showTable   = input.bool(true, "Checklist for the latest bar", group = G_DIS)
+tablePos    = input.string("Bottom left", "Checklist position", options = ["Top left", "Top right", "Bottom left", "Bottom right"], group = G_DIS)
+tableSize   = input.string("Small", "Checklist text size", options = ["Tiny", "Small", "Normal"], group = G_DIS)
+
+// ---------- Helpers ----------
+// Biggest % move from a low to a high on a LATER bar, inside the last len bars.
+biggestMove(int len) =>
+    float lowSoFar = na
+    float best = na
+    for i = len - 1 to 0
+        float h = high[i]
+        float l = low[i]
+        if not na(h) and not na(l)   // bars before the first trading day are na
+            if lowSoFar > 0
+                best := math.max(nz(best, 0.0), (h / lowSoFar - 1) * 100)
+            lowSoFar := na(lowSoFar) ? l : math.min(lowSoFar, l)
+    best
+
+// Longest run of bars, ending on this bar, whose closes stay within maxSpread. Gives its days and high (0 days = none).
+closeRun(int minDays, int maxDays, float maxSpread) =>
+    int days = 0
+    float topClose = close
+    float botClose = close
+    float topHigh = high
+    if not na(maxSpread)
+        for i = 0 to maxDays - 1
+            float c = close[i]
+            if na(c)
+                break
+            topClose := math.max(topClose, c)
+            botClose := math.min(botClose, c)
+            if topClose - botClose > maxSpread
+                break
+            days := i + 1
+            topHigh := math.max(topHigh, high[i])
+    bool found = days >= minDays
+    [found ? days : 0, found ? topHigh : na]
+
+toNum(bool b) => b ? 1 : 0
+
+setupName(int id) =>
+    switch id
+        1 => "Delayed entry"
+        2 => "Springboard"
+        3 => "In base"
+        4 => "Pullback"
+        => "Other"
+
+// ---------- Moving averages ----------
+ema9        = ta.ema(close, 9)
+ema21       = ta.ema(close, 21)
+ema50       = ta.ema(close, 50)
+sma50       = ta.sma(close, 50)
+trendRatio  = ta.sma(close, 7) / ta.sma(close, 65)
+
+// ---------- Latest gap day ----------
+rng         = high - low
+body        = math.abs(close - open)
+gapPct      = close[1] > 0 ? (open / close[1] - 1) * 100 : na
+dayPct      = close[1] > 0 ? (close / close[1] - 1) * 100 : na
+gapVolAvg   = ta.sma(volume, gapVolLen)[1]
+bool gapBig = gapPct >= gapMin and volume >= gapVolMult * gapVolAvg
+bool gapRun = gapPct >= gap2Open and dayPct >= gap2Day and volume >= gap2Vol * gapVolAvg
+
+var int   gapAge   = na    // bars since the gap day
+var float gapHigh  = na
+var float gapPrev  = na    // close before the gap
+var float gapLowC  = na    // lowest close since, gap day included
+if gapBig or gapRun
+    gapAge  := 0
+    gapHigh := high
+    gapPrev := close[1]
+    gapLowC := close
+else
+    gapAge  := gapAge + 1
+    gapLowC := math.min(gapLowC, close)
+
+// ---------- Momentum trend and its pullbacks to the 21 EMA ----------
+bool trendStart = ema21 > ema50 + cloud * atrMain or trendRatio >= tiMin
+bool trendStay  = ema21 >= ema50 or trendRatio >= tiMin
+var bool  trendOn   = false
+var float trendHigh = na
+var int   pullCount = 0
+var bool  inPull    = false
+bool startsNow = not trendOn and trendStart
+trendOn := startsNow or (trendOn and trendStay)
+bool newHigh = trendOn and (startsNow or high > trendHigh)
+trendHigh := newHigh ? high : trendOn ? trendHigh : na
+if startsNow or not trendOn
+    pullCount := 0
+    inPull := false
+if newHigh
+    inPull := false
+else if trendOn and not inPull and low <= ema21
+    pullCount += 1
+    inPull := true
+
+// ---------- Setup, as of each bar's own close ----------
+moveBest    = biggestMove(momLook)
+atrFast     = ta.atr(atrFastLen)
+avgRng      = ta.sma(rng, avgRngDays)
+recentHigh  = ta.highest(high, pullLook)
+freshHigh   = ta.highest(high, pullAge)
+[boxDays, boxHigh] = closeRun(boxMin, boxMax, tightMult * atrMain)
+[runDays, runHigh] = closeRun(2, trigMax, trigMult * atrMain)
+[baseDays, baseHigh] = closeRun(baseMin, baseMax, baseMult * atrMain)
+
+bool momentumAsOf   = moveBest >= momMin or gapAge < gapLook
+bool tightAsOf      = boxDays > 0
+bool pullAsOf       = not tightAsOf and recentHigh - close >= pullMult * atrMain and recentHigh > freshHigh
+bool patternAsOf    = tightAsOf or pullAsOf
+bool avgRangeAsOf   = avgRng < avgRngMult * atrMain
+bool lastRangeAsOf  = rng < lastRngMult * atrMain
+bool atrFallingAsOf = atrFast < atrFast[atrFastBack]
+quietAsOf           = toNum(avgRangeAsOf) + toNum(lastRangeAsOf) + toNum(atrFallingAsOf)
+bool rulesAsOf      = momentumAsOf and patternAsOf and quietAsOf >= quietMin
+triggerAsOf         = not patternAsOf ? na : runDays > 0 ? runHigh : high
+trigDaysAsOf        = math.max(runDays, 1)
+
+// Which of the four, for an entry on the NEXT bar (so the gap is one day older by then).
+bool gapHeld    = gapLowC > gapPrev
+bool isDelayed  = gapHeld and gapAge + 1 <= deDays
+bool isSpring   = gapHeld and gapAge + 1 <= spDays and tightAsOf and triggerAsOf < gapHigh and math.abs(ema9 - ema21) <= spFlat * atrMain
+bool isInBase   = trendOn and tightAsOf and baseDays >= baseMin and baseDays >= boxDays + baseExtra and triggerAsOf < baseHigh
+bool isPullback = trendOn and inPull and pullCount <= maxPull and close >= ema21 - emaDeep * atrMain
+int setupAsOf   = isDelayed ? 1 : isSpring ? 2 : isInBase ? 3 : isPullback ? 4 : 0
+
+// ---------- Setup as today's bar sees it: everything one bar back ----------
+bool universeOk = universeAsOf[1]
+bool momentumOk = momentumAsOf[1]
+bool tightOk    = tightAsOf[1]
+bool patternOk  = patternAsOf[1]
+bool rulesOk    = rulesAsOf[1]
+quietCount  = nz(quietAsOf[1])
+bool quietOk    = quietCount >= quietMin
+int setupId     = nz(setupAsOf[1])
+prevTrigger = triggerAsOf[1]
+prevTrigDays = trigDaysAsOf[1]
+prevAtr     = atrMain[1]
+
+// ---------- Breakout rules, today's bar ----------
+dcr         = rng > 0 ? (close - low) / rng * 100 : na               // no range = no DCR, so the rule fails
+bodyExp     = body[1] > 0 ? (body / body[1] - 1) * 100 : na          // blank when yesterday closed exactly at its open
+rangeExp    = rng[1] > 0 ? (rng / rng[1] - 1) * 100 : na
+gapInAtr    = prevAtr > 0 ? (open - close[1]) / prevAtr : na
+
+bool aboveHighOk = close > high[1]
+bool dcrOk       = dcr >= dcrMin
+bool bodyOk      = body >= bodyMult * body[1]
+bool rangeOk     = rng >= rangeMult * rng[1]
+bool gapOk       = open - close[1] <= gapMaxMult * prevAtr
+bool aboveTrigOk = close > prevTrigger
+bool greenOk     = not greenOn or close > open
+
+bool barRulesOk = aboveHighOk and dcrOk and bodyOk and rangeOk and gapOk and greenOk
+bool isDaily    = timeframe.isdaily and timeframe.multiplier == 1     // the rules mean nothing on other bar sizes
+bool canMark    = isDaily and (not closedOnly or barstate.isconfirmed or timenow >= time_close)
+
+bool anyBreakout = canMark and universeOk and rulesOk and barRulesOk and aboveTrigOk
+bool signal      = anyBreakout and setupId > 0        // one of the four setups
+bool other       = anyBreakout and setupId == 0
+
+rulesTotal  = 11
+rulesPassed = toNum(momentumOk) + toNum(patternOk) + toNum(quietOk) + toNum(setupId > 0) + toNum(aboveHighOk) + toNum(dcrOk) + toNum(bodyOk) + toNum(rangeOk) + toNum(gapOk) + toNum(aboveTrigOk) + toNum(greenOk)
+
+// ---------- What to watch next ----------
+// "Setup ready" uses the latest FINISHED bar. During the day that is yesterday (a breakout could come today); after the
+// close it is today (a breakout could come tomorrow). A half-done bar has a small range and would look quiet when it is not.
+// The trigger and setup follow the same bar, except on a breakout day, where they stay those of the breakout.
+bool finished   = barstate.isconfirmed or timenow >= time_close   // the clock check covers a closed day still held open
+bool readyNow   = finished ? rulesAsOf and universeAsOf and setupAsOf > 0 : rulesOk and universeOk and setupId > 0
+bool setupReady = isDaily and readyNow and not (finished and signal)   // buy day one only
+bool usePrev    = signal or not finished
+trigger     = usePrev ? prevTrigger : triggerAsOf
+watchId     = usePrev ? setupId : setupAsOf
+toTrigger   = close > 0 ? (trigger / close - 1) * 100 : na           // + = still below the trigger, - = already above
+
+// ---------- Painting ----------
+entryCol = #26A69A
+barcolor(signal ? breakoutCol : na, title = "Breakout bar color")
+plot(showMa ? ema9 : na, "9 EMA", color = #9598A1, display = display.pane)
+plot(showMa ? ema21 : na, "21 EMA", color = #3A78C2, display = display.pane)
+plot(showMa ? sma50 : na, "50 SMA", color = #A86DB5, display = display.pane)
+
+if (showLabel and signal) or (showOther and other)
+    label.new(bar_index, low, setupName(setupId), yloc = yloc.belowbar, style = signal ? label.style_label_up : label.style_none, color = labelCol, textcolor = signal ? color.white : #787B86, size = size.small)
+if showEntry and signal
+    line.new(bar_index - prevTrigDays, prevTrigger, bar_index + 1, prevTrigger, color = entryCol, style = line.style_dashed, width = 2)
+if showGapHigh and signal and setupId <= 2
+    line.new(bar_index - gapAge[1] - 1, gapHigh[1], bar_index, gapHigh[1], color = #787B86, style = line.style_dotted)
+
+// The trigger to watch, while a setup is ready.
+var line watchLine = na
+if barstate.islast
+    line.delete(watchLine)
+    watchLine := na
+    if showEntry and setupReady and not signal
+        watchLine := line.new(bar_index - 2, trigger, bar_index + 3, trigger, color = entryCol, style = line.style_dashed)
+
+// ---------- Screener columns (also in the data window; yes/no values are 1/0) ----------
+hover = display.status_line + display.data_window + display.pine_screener
+extra = display.data_window + display.pine_screener
+quiet = display.data_window
+// The first 10 are the screener's default columns. Add the others there with "Manage columns"; all can be filters.
+plot(toNum(signal), "Breakout today", color = labelCol, display = hover, format = format.price, precision = 0)
+plot(toNum(setupReady), "Setup ready", color = labelCol, display = hover, format = format.price, precision = 0)
+plot(watchId, "Setup: 1 Delayed 2 Springboard 3 In base 4 Pullback", color = labelCol, display = extra, format = format.price, precision = 0)
+plot(trigger, "Trigger price", color = labelCol, display = hover, format = format.price, precision = 2)
+plot(toTrigger, "Distance to trigger %", color = chart.fg_color, display = hover, format = format.price, precision = 1)
+plot(rulesPassed, "Rules passed (of 11)", color = chart.fg_color, display = hover, format = format.price, precision = 0)
+plot(rangeExp, "Range expansion %", color = chart.fg_color, display = hover, format = format.price, precision = 0)
+plot(bodyExp, "Body expansion %", color = chart.fg_color, display = hover, format = format.price, precision = 0)
+plot(dcr, "DCR %", color = chart.fg_color, display = hover, format = format.price, precision = 0)
+plot(low, "Stop (low of day)", color = chart.fg_color, display = extra, format = format.price, precision = 2)
+plot(atrPct, "ATR %", color = chart.fg_color, display = quiet, format = format.price, precision = 2)
+plot(avgDollar, "Avg $ volume", color = chart.fg_color, display = quiet, format = format.volume)
+plot(vsSpy3M, "3M change vs SPY (points)", color = chart.fg_color, display = quiet, format = format.price, precision = 1)
+plot(vsSpy6M, "6M change vs SPY (points)", color = chart.fg_color, display = quiet, format = format.price, precision = 1)
+plot(vsSpy12M, "12M change vs SPY (points)", color = chart.fg_color, display = quiet, format = format.price, precision = 1)
+
+// ---------- Alerts ----------
+// Pick "Once per bar close" when creating the alert to avoid signals that fade before the close.
+alertcondition(signal, "Breakout (any of the four setups)", "{{ticker}}: momentum breakout at {{close}}. Stop = low of day {{low}}")
+alertcondition(setupReady, "Setup ready", "{{ticker}}: pulled back and quiet, watch the trigger price")
+
+posVal = switch tablePos
+    "Top left"     => position.top_left
+    "Bottom left"  => position.bottom_left
+    "Bottom right" => position.bottom_right
+    => position.top_right
+txtSize = switch tableSize
+    "Tiny"   => size.tiny
+    "Normal" => size.normal
+    => size.small
+
+show(float x, string pattern, string suffix) => na(x) ? "–" : str.tostring(x, pattern) + suffix
+showSigned(float x) => na(x) ? "–" : (x >= 0 ? "+" : "") + str.tostring(x, "#") + "%"
+
+var table checklist = table.new(posVal, 2, 15, bgcolor = chart.bg_color, frame_color = color.new(chart.fg_color, 80), frame_width = 1, border_color = color.new(chart.fg_color, 85), border_width = 1)
+
+checkRow(int r, string name, string val, bool ok) =>
+    table.cell(checklist, 0, r, name, text_color = chart.fg_color, text_size = txtSize, text_halign = text.align_left)
+    table.cell(checklist, 1, r, val, text_color = ok ? #26a69a : #ef5350, text_size = txtSize, text_halign = text.align_right)
+
+if showTable and barstate.islast
+    if not isDaily
+        checkRow(0, "Momentum breakout", "Use a daily chart", false)
+    else
+        checkRow(0, "Breakout today", signal ? "Yes" : other ? "Other" : "No", signal)
+        checkRow(1, finished ? "Ready for next day" : "Ready for today", setupReady ? setupName(watchId) : "No", setupReady)
+        checkRow(2, "Rules passed", str.tostring(rulesPassed) + " of " + str.tostring(rulesTotal), rulesPassed == rulesTotal)
+        checkRow(3, "Universe", uniSel == "Off" ? "Off" : universeOk ? "Pass" : "Fail", universeOk)
+        checkRow(4, "Setup before today", setupId > 0 ? setupName(setupId) : "None of the four", setupId > 0)
+        checkRow(5, "Prior move or gap up", momentumOk and not (moveBest[1] >= momMin) ? "Gap up" : show(moveBest[1], "#", "%"), momentumOk)
+        checkRow(6, "Pullback", tightOk ? "Tight, " + str.tostring(boxDays[1]) + " days" : patternOk ? "Below recent high" : "Neither", patternOk)
+        checkRow(7, "Quiet rules", str.tostring(quietCount) + " of 3", quietOk)
+        checkRow(8, "Close > yesterday's high", aboveHighOk ? "Yes" : "No", aboveHighOk)
+        checkRow(9, "Close > trigger", show(prevTrigger, "0.00", ""), aboveTrigOk)
+        checkRow(10, "Close in range (DCR)", show(dcr, "#", "%"), dcrOk)
+        checkRow(11, "Body vs yesterday", showSigned(bodyExp), bodyOk)
+        checkRow(12, "Range vs yesterday", showSigned(rangeExp), rangeOk)
+        checkRow(13, "Opening gap", show(gapInAtr, "0.00", "x ATR"), gapOk)
+        checkRow(14, "Green candle", close > open ? "Yes" : "No", greenOk)
