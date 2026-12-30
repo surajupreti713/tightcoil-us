@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" data-static="data/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Setup Screener: Tight-Coil US</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=1798667689">
+</head>
+<body>
+<header class="top">
+  <div class="title-row">
+    <h1>Setup Screener</h1>
+    <a class="home" href="../">Tight-Coil US</a>
+    <div class="status" id="status">
+      <span class="live" id="live"></span>
+      <span id="asof">As of: no data yet</span>
+      <span class="stale" id="stale" hidden></span>
+      <span class="dim" id="source"></span>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="tabs" role="group" aria-label="View">
+      <button type="button" data-tab="all">All <span id="n-all"></span></button>
+      <button type="button" data-tab="setups">Setups <span id="n-setups"></span></button>
+      <button type="button" data-tab="map">Signal Map <span id="n-map"></span></button>
+    </div>
+    <label class="datepick"><span class="sr">Date</span>
+      <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 3.5h12v10.5H2zM2 6.5h12M5 1.5v3M11 1.5v3" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+      <select id="date" disabled><option>Loading</option></select>
+    </label>
+    <button type="button" class="pill" id="refresh">Refresh</button>
+    <span class="grow"></span>
+    <label class="search"><span class="sr">Search symbol or name</span><input id="search" type="search" placeholder="Symbol" autocomplete="off" spellcheck="false"></label>
+    <button type="button" class="pill" id="copy">Copy tickers</button>
+  </div>
+  <div class="banner" id="banner" role="alert" hidden><span id="banner-text"></span><button type="button" id="retry">Retry</button></div>
+  <div class="note" id="note" hidden></div>
+</header>
+
+<main id="main">
+  <section class="left" aria-label="Stocks">
+    <div class="left-bar" id="table-bar">
+      <div class="cols"><button type="button" class="link" id="cols-btn" aria-expanded="false" aria-controls="cols-pop">Columns</button>
+        <div class="pop" id="cols-pop" hidden></div></div>
+      <span class="dim" id="rowinfo"></span>
+    </div>
+    <div class="grid" id="grid" role="grid" tabindex="0" aria-label="Screener results. Use up and down arrows to change the selected stock.">
+      <table role="presentation"><colgroup id="cg"></colgroup><thead id="thead" role="rowgroup"></thead><tbody id="tbody" role="rowgroup"></tbody></table>
+    </div>
+    <div class="map" id="map" hidden>
+      <div class="map-bar">
+        <div class="ranges" id="scope" role="group" aria-label="Stocks on the map"><button type="button" data-scope="setups">Setups</button><button type="button" data-scope="all">All</button></div>
+        <span class="legend">Grade <b>0%</b><i></i><b>100%</b></span>
+        <span class="dim" id="mapinfo"></span>
+      </div>
+      <div class="map-wrap" id="map-wrap"><canvas id="map-cv" role="img"></canvas><div class="tip" id="map-tip" hidden></div></div>
+    </div>
+    <div class="state" id="state" role="status" hidden><p id="state-text"></p><button type="button" class="pill" id="state-btn" hidden></button></div>
+  </section>
+
+  <section class="detail" id="detail" aria-label="Selected stock">
+    <p class="state-inline" id="d-empty">Select a stock to see its setup.</p>
+    <div id="d-body" hidden>
+      <button type="button" class="link back" id="back">Back to list</button>
+      <div class="d-head"><h2 id="d-sym"></h2><span class="dim ell" id="d-name"></span><span class="setup-name" id="d-setup"></span></div>
+      <div class="d-sub"><span id="d-live"></span><span id="d-price"></span><span class="req"><i></i>Required</span></div>
+      <div class="msg" id="d-msg" hidden></div>
+      <div class="lane"><span class="lab">Setup</span><div class="gates" id="gates"></div></div>
+      <div class="notes" id="gate-notes"></div>
+      <div class="lane trig"><span class="lab">Trigger</span><div class="tbar" id="tbar" role="meter" aria-label="Trigger progress" aria-valuemin="0" aria-valuemax="100"><span id="tpct"></span><div class="ttrack"><div class="tfill" id="tfill"></div></div></div></div>
+      <div class="gauges" id="gauges"></div>
+      <div class="bars">
+        <div class="lane"><span class="lab">RVOL</span><div class="hbar"><div id="rv-fill"></div><i style="left:50%"></i></div><span class="val" id="rv-val"></span></div>
+        <div class="lane"><span class="lab">% from LoD</span><div class="hbar"><div id="lod-fill"></div></div><span class="val" id="lod-val"></span></div>
+      </div>
+      <div class="chart">
+        <div class="chart-bar"><div class="ranges" id="ranges" role="group" aria-label="Chart candles"></div></div>
+        <div class="ohlc" id="ohlc"></div>
+        <div class="chart-wrap" id="chart-wrap" tabindex="0" role="group" aria-label="Price chart. Left and right arrows move the crosshair.">
+          <canvas id="cv" aria-hidden="true"></canvas><canvas id="cv2" aria-hidden="true"></canvas>
+          <div class="chart-state" id="chart-state" hidden><p id="chart-text"></p><button type="button" class="pill" id="chart-retry" hidden>Retry</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<noscript>This page needs JavaScript.</noscript>
+<script src="app.js?v=1798667689"></script>
+</body>
+</html>

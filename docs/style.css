@@ -1117,6 +1117,8 @@ a {
   font-weight: 800;
 }
 
+.view-tab-link, .nav-link { text-decoration: none; }
+
 .view-tab.active {
   background: var(--ink);
   color: var(--paper);

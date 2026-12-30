@@ -3046,7 +3046,7 @@
 
   function switchView(viewName, scrollTargetId) {
     const view = ["signals", "outcomes", "positions", "pullbacks", "momentum"].includes(viewName) ? viewName : "scanner";
-    document.querySelectorAll("#viewTabs .view-tab").forEach((b) => {
+    document.querySelectorAll("#viewTabs .view-tab[data-view]").forEach((b) => {
       const active = b.getAttribute("data-view") === view;
       b.classList.toggle("active", active);
       b.setAttribute("aria-selected", active ? "true" : "false");
@@ -3080,7 +3080,7 @@
   }
 
   function setNavActive(nav) {
-    document.querySelectorAll("#sidebarNav .nav-item, #mobileBottomNav .mnav-item[data-nav]").forEach((n) => {
+    document.querySelectorAll("#sidebarNav .nav-item[data-nav], #mobileBottomNav .mnav-item[data-nav]").forEach((n) => {
       n.classList.toggle("active", n.getAttribute("data-nav") === nav);
     });
   }
@@ -3097,7 +3097,7 @@
 
   function enhanceTabs() {
     const panels = { scanner: "scannerView", signals: "signalsView", outcomes: "outcomesView", positions: "positionsView", pullbacks: "pullbacksView", momentum: "momentumView" };
-    document.querySelectorAll("#viewTabs .view-tab").forEach((b) => {
+    document.querySelectorAll("#viewTabs .view-tab[data-view]").forEach((b) => {
       const v = b.getAttribute("data-view");
       const panel = document.getElementById(panels[v]);
       b.id = `tab-${v}`;
@@ -3269,7 +3269,7 @@
     document.getElementById("searchInput").addEventListener("input", (e) => setSearchQuery(e.target.value));
     document.getElementById("mobileSearchInput")?.addEventListener("input", (e) => setSearchQuery(e.target.value));
 
-    document.querySelectorAll("#viewTabs .view-tab").forEach((btn) => {
+    document.querySelectorAll("#viewTabs .view-tab[data-view]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const v = btn.getAttribute("data-view");
         setNavActive(v);
@@ -3277,7 +3277,7 @@
       });
     });
 
-    document.querySelectorAll("#sidebarNav .nav-item, #mobileBottomNav .mnav-item[data-nav]").forEach((btn) => {
+    document.querySelectorAll("#sidebarNav .nav-item[data-nav], #mobileBottomNav .mnav-item[data-nav]").forEach((btn) => {
       btn.addEventListener("click", () => goTo(btn.getAttribute("data-nav")));
     });
 

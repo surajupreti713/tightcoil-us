@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261222us17" />
+  <link rel="stylesheet" href="style.css?v=20261230us18" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -101,6 +101,10 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
             <span>My Positions</span>
           </button>
+          <a class="nav-item nav-link" href="setups/" target="_blank" rel="noopener">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M4 14a8 8 0 0 1 16 0"/><path d="m12 14 4-4"/></svg>
+            <span>Setup Screener <span aria-hidden="true">&#8599;</span><span class="sr-only"> (opens in a new tab)</span></span>
+          </a>
         </div>
 
         <p class="side-section-label">Universes</p>
@@ -335,6 +339,7 @@
             <button type="button" class="press view-tab" data-view="pullbacks" role="tab" aria-selected="false">Pullbacks <span class="view-tab-count" id="pullbacksTabCount"></span></button>
             <button type="button" class="press view-tab" data-view="momentum" role="tab" aria-selected="false">Momentum Watchlist</button>
             <button type="button" class="press view-tab" data-view="positions" role="tab" aria-selected="false">My Positions <span class="view-tab-count" id="positionsTabCount"></span></button>
+            <a class="press view-tab view-tab-link" href="setups/" target="_blank" rel="noopener">Setup Screener <span aria-hidden="true">&#8599;</span><span class="sr-only"> (opens in a new tab)</span></a>
           </div>
 
           <div id="scannerView" class="sections-stack">
@@ -969,6 +974,6 @@
     <div id="drawerBody" class="drawer-body"></div>
   </aside>
 
-  <script src="app.js?v=20261222us17"></script>
+  <script src="app.js?v=20261230us18"></script>
 </body>
 </html>
