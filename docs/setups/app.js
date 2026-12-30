@@ -14,6 +14,7 @@ const DASH = '\u2014', MINUS = '\u2212';
 const ROW_H = 32, SCAN_MS = 2e3, IDLE_MS = 300e3;
 const STATIC = document.documentElement.dataset.static || '';   // folder with the published files, empty when served by server.py
 const LIVE_MS = STATIC ? 300e3 : 60e3, STALE_MIN = STATIC ? 75 : 10;
+const MIN_PRICE = 10;      // only stocks priced above this are shown, by the price on the shown date
 const RVOL_TICK = 1.5, RVOL_MAX = 3;
 const GATES = [['trend', 'Trend'], ['momentum', 'Momentum'], ['base', 'Base'], ['contraction', 'Contraction']];
 
@@ -153,8 +154,9 @@ async function load(date = S.date) {
     if (!Array.isArray(d.rows)) throw new Error('the scan has no rows field');
     S.date = date; S.error = null; S.data = d;
     S.bySym = new Map();
-    for (const o of d.rows) { const r = cleanRow(o); if (r && !S.bySym.has(r.symbol)) S.bySym.set(r.symbol, r); }
+    for (const o of d.rows) { const r = cleanRow(o); if (r && (r.price == null || r.price > MIN_PRICE) && !S.bySym.has(r.symbol)) S.bySym.set(r.symbol, r); }
     S.rows = [...S.bySym.values()];
+    if (S.sel != null && !S.bySym.has(S.sel)) S.sel = null;
     if (!d.scanning) S.scanStart = 0; else if (!S.scanStart) S.scanStart = Date.now();
   } catch (e) {
     if (seq !== S.seq) return;
@@ -358,8 +360,7 @@ function renderTable(force) {
   g.setAttribute('aria-rowcount', n + 1);
   const si = selIndex();
   if (si >= a && si < b) g.setAttribute('aria-activedescendant', 'row-' + si); else g.removeAttribute('aria-activedescendant');
-  const uni = S.data && num(S.data.universe);
-  setText('rowinfo', S.data ? `${n} shown` + (uni && uni !== S.rows.length ? `, ${S.rows.length} of ${uni} stocks have data` : '') : '');
+  setText('rowinfo', S.data ? `${n} shown, price over $${MIN_PRICE}` : '');
 }
 const selIndex = () => S.view.findIndex(r => r.symbol === S.sel);
 let raf = 0;
@@ -680,7 +681,7 @@ function drawMap() {
   }
   for (const [p, c] of [[sel, '#c9a25b'], [hot, '#fff']]) if (p) { x.strokeStyle = c; x.lineWidth = 2; x.beginPath(); x.arc(p.x, p.y, rad + 3, 0, 7); x.stroke(); x.lineWidth = 1; }
   const miss = S.view.length - ok.length;
-  setText('mapinfo', `${ok.length} plotted` + (miss ? `, ${miss} without progress or RVOL` : ''));
+  setText('mapinfo', `${ok.length} plotted, price over $${MIN_PRICE}` + (miss ? `, ${miss} without progress or RVOL` : ''));
   $('map-cv').setAttribute('aria-label', `Scatter of trigger progress against RVOL for ${ok.length} stocks. The same values are in the All and Setups tables.`);
 }
 function nearest(e) {

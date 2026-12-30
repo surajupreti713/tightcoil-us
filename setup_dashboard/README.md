@@ -24,7 +24,7 @@ cd setup_dashboard
 | % from LoD | (price - low) / 10-day simple average true range, today included |
 | RVOL | volume so far / 20-day average volume by the same minute |
 | Body, Range | today's size as % of yesterday's; a red candle counts as 0% body |
-| Universe | price > $3, ATR(14) > 4%, 20-day average volume > 750K and dollar volume > $1M |
+| Universe | price > $3, ATR(14) > 4%, 20-day average volume > 750K and dollar volume > $1M. The page then shows only stocks priced above $10 (`MIN_PRICE` in `app.js`) |
 | Setup gates | Trend, Momentum, Base, Contraction, using completed days before the shown date |
 | Setup name | the four-setup rules of `tradingview/momentum_breakout.pine`; blank if none fits |
 | Grade | our own formula: 50% volume, 25% trend, 25% progress |
