@@ -18,6 +18,7 @@ import server
 import setups
 import yahoo
 
+E.download_weeklys = lambda: ['BRKB', *(f'W{i}' for i in range(5))]      # no network in tests
 DAY = date(2026, 12, 30)
 PREV = date(2026, 12, 29)
 NOW = datetime(2026, 12, 30, 10, 25, tzinfo=market.ET)
@@ -101,7 +102,7 @@ def make(table=None, cached=None, **kw):
     if cached is not None:
         cached.to_parquet(folder / 'daily.parquet', index=False)
     names = sorted(table.symbol.unique())
-    pd.DataFrame(dict(symbol=names, name=names, yf=names)).to_csv(folder / 'pool.csv', index=False)
+    pd.DataFrame(dict(symbol=names, name=names, yf=names, exch='NYSE')).to_csv(folder / 'pool.csv', index=False)
     return E.Engine(folder, FakeYahoo(table, **kw))
 
 
@@ -246,6 +247,36 @@ def test_published_files():
     assert X.nothing_new(s, evening + timedelta(hours=14)) and not X.nothing_new(s, evening + timedelta(hours=17, minutes=30))
     assert (out / 'index.html').read_text() == page                                       # no commit when the page itself is unchanged
     assert live['universe'] == len(s['rows'])
+
+
+def test_weekly_options_and_exchange():
+    text = 'List\n"VIX","01/06/27"\nAvailable Weeklys - Exchange Traded Products (ETFs and ETNs)\n"SPY","x"\n\nAvailable Weeklys - Equity\n'
+    names = [a + b for a in 'ABCDEFGHIJKLMNOPQRST' for b in 'ABCDEFGHIJKLMNOPQRST']
+    got = E.parse_weeklys(text + ''.join(f'"{s}","Some Inc"\n' for s in names))
+    assert got == sorted(names) and 'SPY' not in got and 'VIX' not in got
+    try:
+        E.parse_weeklys(text + '"AA","Alcoa"\n')
+        assert False, 'a short list must not replace a good one'
+    except ValueError:
+        pass
+    e = make(walk(last=DAY))
+    some = sorted(e.pool())[0]
+    keep, E.download_weeklys = E.download_weeklys, lambda: [some]
+    try:
+        r = {x['symbol']: x for x in e.scan(NOW)['rows']}
+        assert r and all(x['exchange'] == 'NYSE' and x['weekly'] == (s == some) for s, x in r.items())
+        def down():
+            raise OSError
+        E.download_weeklys = down
+        (e.dir / 'weeklys.json').write_text(json.dumps(dict(at=0, symbols=['OLD'])))
+        e.load_weeklys()
+        assert e.weeklys == {'OLD'}                       # an old list is better than none
+        (e.dir / 'weeklys.json').write_text('{')
+        e.weeklys = set()
+        e.load_weeklys()
+        assert len(e.weeklys) > 300                       # the list in the repository
+    finally:
+        E.download_weeklys = keep
 
 
 def test_market_without_trades():

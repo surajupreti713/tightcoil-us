@@ -80,7 +80,7 @@ def export(eng, out):
         if d == last['date']:
             continue
         # finished days do not change, except the newest ones, whose closing bars Yahoo may still correct
-        if i <= 2 or not f.exists():
+        if i <= 2 or not f.exists() or '"weekly":' not in f.read_text():
             r = eng.result(d)
             dump(f, {**r, 'live': False, 'dates': days, 'rows': tidy(r['rows'])})
         names.update({r['symbol']: 1 for r in json.loads(f.read_text())['rows']})

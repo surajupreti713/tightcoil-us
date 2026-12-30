@@ -2,8 +2,9 @@
 
     python engine.py          one scan from the command line, prints timings
 
-Files in data/ (all rebuilt from Yahoo if deleted): daily.parquet, volume5m.parquet, pool.csv, meta.json, last_scan.json.
+Files in data/ (all rebuilt from Yahoo if deleted): daily.parquet, volume5m.parquet, pool.csv, weeklys.json, meta.json, last_scan.json.
 """
+import csv
 import fcntl
 import io
 import json
@@ -87,6 +88,9 @@ BAD_NAME = re.compile(r'(?:%|\bwarrants?\b|\brights?\b|\bpreferred\b|\bpreferenc
                       r'\bsubordinated\b|each representing (?:a )?1/|\bfund\b|\bmunicipal\b|\bETNs?\b|\bETF\b)', re.I)
 
 
+EXCHANGE = dict(Q='Nasdaq', N='NYSE', A='NYSE American')
+
+
 def parse_pool(nasdaq, other):
     """US common stocks and ADRs from the two public exchange files."""
     a, b = (pd.read_csv(io.StringIO(x), sep='|', keep_default_na=False)[:-1] for x in (nasdaq, other))
@@ -98,7 +102,22 @@ def parse_pool(nasdaq, other):
     ok &= ~((x.exch == 'Q') & x.symbol.str.fullmatch(r'[A-Z]{4}[WURPZ]'))
     ok &= ~x.name.str.replace(r'common units?', 'common', case=False, regex=True).str.contains(BAD_NAME)
     x = x[ok].drop_duplicates('symbol')
-    return x.assign(yf=x.symbol.str.replace('.', '-', regex=False))[['symbol', 'name', 'yf']]
+    return x.assign(yf=x.symbol.str.replace('.', '-', regex=False), exch=x.exch.map(EXCHANGE))[['symbol', 'name', 'yf', 'exch']]
+
+
+def parse_weeklys(text):
+    """Stocks in the equity section of Cboe's list of weekly options, without dots (BRKB)."""
+    rows = list(csv.reader(io.StringIO(text)))
+    first = next(i for i, r in enumerate(rows) if r and r[0].strip().lower().endswith('weeklys - equity'))
+    got = sorted({r[0].strip() for r in rows[first + 1:] if len(r) > 1 and re.fullmatch('[A-Z]{1,6}', r[0].strip())})
+    if len(got) < 300:
+        raise ValueError('list too short')
+    return got
+
+
+def download_weeklys():
+    q = urllib.request.Request('https://www.cboe.com/available_weeklys/get_csv_download/', headers={'User-Agent': 'Mozilla/5.0'})
+    return parse_weeklys(urllib.request.urlopen(q, timeout=30).read().decode('latin-1'))
 
 
 def download_pool():
@@ -271,6 +290,7 @@ class Engine:
         self.loaded = threading.Event()
         self.hist = self.latest = self.vol5 = self.live_hist = None
         self.names, self.log, self.missing = {}, {}, 0
+        self.exchange, self.weeklys = {}, set()
         self.verdicts, self.fetched = {}, {}             # today's split checks; dates seen in the last daily download
         try:
             self.meta = json.loads((self.dir / 'meta.json').read_text())
@@ -310,10 +330,11 @@ class Engine:
         """Symbols in Yahoo spelling. The list is renewed weekly; an old one is better than none."""
         f, p = self.dir / 'pool.csv', None
         try:
-            p = pd.read_csv(f, keep_default_na=False)[['symbol', 'name', 'yf']]
+            p = pd.read_csv(f, keep_default_na=False)
+            p = p[['symbol', 'name', 'yf', *(['exch'] if 'exch' in p else [])]]
         except Exception:                               # missing or damaged
             pass
-        if p is None or not len(p) or time.time() - f.stat().st_mtime > 7 * 86400:
+        if p is None or not len(p) or 'exch' not in p or time.time() - f.stat().st_mtime > 7 * 86400:
             try:
                 new = self.fetch_pool()
                 if len(new) < 1000:
@@ -324,8 +345,27 @@ class Engine:
                 if p is None or not len(p):
                     raise ScanError(f'could not get the list of stocks ({type(e).__name__})')
                 os.utime(f)
+        self.exchange = dict(zip(p.symbol, p.exch)) if 'exch' in p else {}
         self.names = {**{y: short_name(n) for y, n in zip(p.yf, p['name'])}, **self.meta['names']}
         return list(p.yf)
+
+    def load_weeklys(self):
+        """Stocks with weekly options, renewed daily from Cboe. If that fails the last list is kept, at worst the one in weeklys.txt."""
+        f, old = self.dir / 'weeklys.json', {}
+        try:
+            old = json.loads(f.read_text())
+            self.weeklys = set(old['symbols'])
+        except (OSError, ValueError, KeyError, TypeError):
+            old = {}
+        if time.time() - old.get('at', 0) > 20 * 3600:
+            try:
+                got = download_weeklys()
+                self.weeklys = set(got)
+                write(f, lambda p: p.write_text(json.dumps(dict(at=time.time(), symbols=got))))
+            except Exception as e:
+                print(f'weekly options list not renewed ({type(e).__name__})', file=sys.stderr)
+        if not self.weeklys:
+            self.weeklys = set((HERE / 'weeklys.txt').read_text().split())
 
     # daily history
     def load_history(self):
@@ -653,6 +693,8 @@ class Engine:
         return ' '.join([NOTE, *(p for p in parts if p)])
 
     def finish(self, day, phase, asof, rows, note):
+        for r in rows:                                  # today's lists, also for past dates
+            r['exchange'], r['weekly'] = self.exchange.get(r['symbol'], ''), r['symbol'].replace('.', '') in self.weeklys
         return dict(asof=asof.isoformat(timespec='seconds'), date=day.isoformat(), live=phase == 'open', phase=phase, source='Yahoo',
                     universe=len(rows), setups=sum(r['setup'] for r in rows), note=note, rows=rows)
 
@@ -661,6 +703,8 @@ class Engine:
         fixed, now = now, now or datetime.now(market.ET)
         t0, self.log = time.time(), {}
         self.load_history()
+        self.load_weeklys()
+        self.pool()
         for _ in range(5):                              # again if the expected session turns out to be a closure
             day, phase = market.phase(now)
             target = day if phase == 'done' else market.previous(day)
