@@ -80,6 +80,7 @@ function waitingFromValues(r) {
 // ---------- columns ----------
 const COLS = [
   { k: 'symbol', t: 'SYMBOL', n: 'Symbol', w: 72, l: 1, on: 1, fixed: 1 },
+  { k: 'strength', t: 'STRENGTH', n: 'Strength', w: 86, on: 1, f: v => v.toFixed(0) },
   { k: 'grade', t: 'GRADE', n: 'Grade', w: 62, on: 1, f: pct },
   { k: 'progress', t: 'PROGRESS', n: 'Progress', w: 118, on: 1 },
   { k: 'rvol', t: 'RVOL', n: 'RVOL', w: 68, on: 1, f: v => v.toFixed(2) },
@@ -99,12 +100,13 @@ let shown = new Set(COLS.filter(c => c.on).map(c => c.k));
 try {
   const s = JSON.parse(localStorage.getItem('screener.cols'));
   if (Array.isArray(s)) shown = new Set(['symbol', ...s.filter(k => colBy[k])]);
+  if (!localStorage.getItem('screener.strength')) { shown.add('strength'); localStorage.setItem('screener.strength', '1'); if (Array.isArray(s)) localStorage.setItem('screener.cols', JSON.stringify([...shown])); }   // new column, shown once to everyone
 } catch { /* storage unavailable: defaults */ }
 
 // ---------- state ----------
 const S = {
   data: null, rows: [], bySym: new Map(), view: [], tab: 'setups', scope: 'setups', q: '',
-  sort: [{ k: 'progress', d: -1 }], sel: null, date: null, seq: 0, loading: false, error: null,
+  sort: [{ k: 'strength', d: -1 }], sel: null, date: null, seq: 0, loading: false, error: null,
   timer: 0, due: 0, scanStart: 0,
 };
 
@@ -137,13 +139,26 @@ async function getBars(sym, date) {
   return { bars, ma: bars.map(b => e = e == null ? b[4] : e + (b[4] - e) * .2), ma_name: '9 EMA' };
 }
 
-const NUMS = ['grade', 'progress', 'rvol', 'close_pct', 'lod_pct', 'price', 'prev_high', 'above_pct', 'body_pct', 'range_pct', 'chg_pct', 'open', 'high', 'low'];
+const NUMS = ['grade', 'progress', 'rvol', 'close_pct', 'lod_pct', 'price', 'prev_high', 'above_pct', 'body_pct', 'range_pct', 'chg_pct', 'open', 'high', 'low', 'year_high_pct', 'fast_mid', 'mid_slow'];
 function cleanRow(o) {
   if (!o || !o.symbol) return null;
   const r = { symbol: str(o.symbol), name: str(o.name), setup: o.setup === true, setup_name: str(o.setup_name), gates: o.gates || {}, gate_notes: o.gate_notes || {} };
   for (const k of NUMS) r[k] = num(o[k]);
   r.waiting = o.waiting == null ? waitingFromValues(r) : str(o.waiting);
   return r;
+}
+
+// Strength 0-100, setups only: the average rank among the day's setups on three things known before the open: closeness to the
+// 1-year closing high, 9 EMA above 21 EMA and 21 EMA above 50 EMA (both in ATR). In our test of past setups these were the
+// only factors that went with better results; volume and Grade did not.
+const STRENGTH = ['year_high_pct', 'fast_mid', 'mid_slow'];
+function rankStrength(rows) {
+  const s = rows.filter(r => r.setup && STRENGTH.every(k => r[k] != null)), n = s.length;
+  for (const r of rows) r.strength = null;
+  for (const r of s) {
+    const share = k => { let below = 0, same = 0; for (const o of s) { if (o[k] < r[k]) below++; else if (o[k] === r[k]) same++; } return n > 1 ? (below + (same - 1) / 2) / (n - 1) : 1; };
+    r.strength = 100 * STRENGTH.reduce((a, k) => a + share(k), 0) / STRENGTH.length;
+  }
 }
 
 async function load(date = S.date) {
@@ -160,6 +175,7 @@ async function load(date = S.date) {
     S.bySym = new Map();
     for (const o of d.rows) { const r = cleanRow(o); if (r && wanted(o, r) && !S.bySym.has(r.symbol)) S.bySym.set(r.symbol, r); }
     S.rows = [...S.bySym.values()];
+    rankStrength(S.rows);
     if (S.sel != null && !S.bySym.has(S.sel)) S.sel = null;
     if (!d.scanning) S.scanStart = 0; else if (!S.scanStart) S.scanStart = Date.now();
   } catch (e) {
@@ -338,6 +354,7 @@ function cell(r, c) {
   else td.textContent = c.f ? c.f(v) : v;
   if (c.k === 'grade') td.classList.add('grade');
   if (c.k === 'symbol' && r.name) td.title = r.name;
+  if (c.k === 'strength' && v != null) td.title = `Rank among this day's setups by trend. Close is ${pct(r.year_high_pct)} of the 1-year closing high, 9 EMA ${r.fast_mid.toFixed(1)} ATR over the 21, 21 EMA ${r.mid_slow.toFixed(1)} ATR over the 50.`;
   return td;
 }
 let drawn = '';
