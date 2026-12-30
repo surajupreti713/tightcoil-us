@@ -41,6 +41,7 @@ LAG_NOTE, LAG_FAIL = 5, 20            # minutes the typical quote may be behind 
 GAP, GAP_SHOWN = 0.005, 0.05          # previous close vs stored close: checked above the first, not shown above the second if unexplained
 PROFILE_LAG = 8                       # calendar days a profile may lag behind while it waits for its turn
 REST_SLICE = 300                      # small names whose daily bars are filled in per scan; the ones that matter come first
+MIN_PRICE = 10                        # the page shows only stocks above this, see app.js
 PRICE = ['open', 'high', 'low', 'close']
 SLOTS = [f'v{i}' for i in range(78)]
 NOTE = 'Grade is our own formula. Body counts as 0% on a red candle.'
@@ -367,6 +368,10 @@ class Engine:
         if not self.weeklys:
             self.weeklys = set((HERE / 'weeklys.txt').read_text().split())
 
+    def eligible(self, sym):
+        """NYSE or Nasdaq, with weekly options. A stock whose exchange is not known counts as listed there. The page applies the same rule."""
+        return sym.replace('.', '') in self.weeklys and self.exchange.get(sym, '') in ('', 'NYSE', 'Nasdaq')
+
     # daily history
     def load_history(self):
         if self.hist is None:
@@ -384,7 +389,7 @@ class Engine:
         near, known, quotes = set(), self.hist.pos if self.hist else {}, quotes or {}
         if self.hist:
             a, v, p = (self.hist.G[k].ffill().iloc[-1] for k in ('atr_pct', 'avg_volume', 'price'))
-            near = set(p.index[(a > 3) & (v > 500e3) & (p > 2.5)])
+            near = set(p.index[(a > 0.75 * gates.PARAMS['atr_pct_min']) & (v > 500e3) & (p > 2.5)])
         big = lambda q: q and (q['price'] or 0) > 2.5 and max(q['avg10'] or 0, q['avg90'] or 0) > 500e3
         return {s for s in syms if s in near or s not in known and big(quotes.get(s))}
 
@@ -740,10 +745,12 @@ class Engine:
         since = lambda: (now().timestamp() - opened) / 60
         prof = traded = None
         if phase == 'open':
-            self.refresh_profiles(uni, prev)
+            # one request per name: only for stocks the page can show, the others use the shared volume curve
+            show = [s for s in uni if self.eligible(s.replace('-', '.')) and hist.G['price'][s].loc[pd.Timestamp(prev)] > 0.8 * MIN_PRICE]
+            self.refresh_profiles(show, prev)
             t = time.time()
             prof = self.profiles(hist, uni, prev)
-            traded = self.traded_shares(uni, day, since())
+            traded = self.traded_shares(show, day, since())
             self.timed('shares', t)
         t = time.time()
         try:

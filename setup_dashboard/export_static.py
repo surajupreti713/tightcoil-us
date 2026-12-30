@@ -14,6 +14,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 import engine as E
+import gates
 import market
 
 DATES = 10
@@ -29,6 +30,10 @@ def dump(path, obj):
 
 def tidy(rows):
     return [{k: round(v, 4) if isinstance(v, float) else v for k, v in r.items()} for r in rows]
+
+
+def shown(eng, r):
+    return eng.eligible(r['symbol']) and (r['price'] is None or r['price'] > E.MIN_PRICE)
 
 
 def published(out):
@@ -74,17 +79,18 @@ def export(eng, out):
     (data / 'bars').mkdir(parents=True, exist_ok=True)
     last = eng.latest
     days = eng.dates()[:DATES]
-    names = {}
+    names, rules = {}, json.dumps(gates.PARAMS)         # older files made with other rules are written again
+    rows = lambda r: tidy(x for x in r['rows'] if shown(eng, x))
     for i, d in enumerate(days):
         f = data / f'scan-{d}.json'
         if d == last['date']:
             continue
         # finished days do not change, except the newest ones, whose closing bars Yahoo may still correct
-        if i <= 2 or not f.exists() or '"weekly":' not in f.read_text():
+        if i <= 2 or not f.exists() or json.loads(f.read_text()).get('rules') != rules:
             r = eng.result(d)
-            dump(f, {**r, 'live': False, 'dates': days, 'rows': tidy(r['rows'])})
+            dump(f, {**r, 'live': False, 'dates': days, 'rules': rules, 'rows': rows(r)})
         names.update({r['symbol']: 1 for r in json.loads(f.read_text())['rows']})
-    names.update({r['symbol']: 1 for r in last['rows']})
+    names.update({r['symbol']: 1 for r in last['rows'] if shown(eng, r)})
     keep = {f'scan-{d}.json' for d in days if d != last['date']}
     for f in data.glob('scan-*.json'):
         if f.name not in keep:
@@ -100,7 +106,7 @@ def export(eng, out):
     for f in (data / 'bars').glob('*.json'):
         if f.stem not in names:
             f.unlink()
-    dump(data / 'scan.json', {**last, 'dates': days, 'rows': tidy(last['rows'])})
+    dump(data / 'scan.json', {**last, 'dates': days, 'rules': rules, 'rows': rows(last)})
     page(out)
 
 

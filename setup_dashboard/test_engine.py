@@ -18,7 +18,7 @@ import server
 import setups
 import yahoo
 
-E.download_weeklys = lambda: ['BRKB', *(f'W{i}' for i in range(5))]      # no network in tests
+E.download_weeklys = lambda: sorted(walk().symbol.unique())      # no network in tests; every made-up stock has weekly options
 DAY = date(2026, 12, 30)
 PREV = date(2026, 12, 29)
 NOW = datetime(2026, 12, 30, 10, 25, tzinfo=market.ET)
@@ -227,8 +227,12 @@ def test_published_files():
     (out / 'data' / 'bars').mkdir(parents=True)
     (out / 'data' / 'bars' / 'GONE.json').write_text('{}')
     (out / 'data' / 'scan-2020-01-02.json').write_text('{}')
+    names = sorted(e.pool())
+    (e.dir / 'weeklys.json').write_text(json.dumps(dict(at=time.time(), symbols=names[1:])))     # all but one have weekly options
     live = e.scan(NOW)
     X.export(e, out)
+    want = {r['symbol'] for r in live['rows'] if r['price'] > E.MIN_PRICE and r['symbol'] != names[0]}
+    assert want and {r['symbol'] for r in read('scan.json')['rows']} == want
     s = read('scan.json')
     r = s['rows'][0]
     b = read(f"bars/{r['symbol']}.json")['bars']
@@ -246,7 +250,6 @@ def test_published_files():
     assert not s['live'] and X.nothing_new(s, evening) and read(f"bars/{r['symbol']}.json")['bars'][-1][0] == '2026-12-30'
     assert X.nothing_new(s, evening + timedelta(hours=14)) and not X.nothing_new(s, evening + timedelta(hours=17, minutes=30))
     assert (out / 'index.html').read_text() == page                                       # no commit when the page itself is unchanged
-    assert live['universe'] == len(s['rows'])
 
 
 def test_weekly_options_and_exchange():

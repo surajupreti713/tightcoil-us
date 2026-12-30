@@ -8,8 +8,8 @@ import numpy as np
 import pandas as pd
 
 PARAMS = dict(
-    # universe: the shared base of the published momentum scan, all STATED
-    price_min=3.0, atr_pct_min=4.0, vol_min=750e3, dollar_min=1e6, vol_len=20, atr_len=14,
+    # universe: the shared base of the published momentum scan, STATED except the ATR minimum (stated: 4%, lowered to 3% by choice)
+    price_min=3.0, atr_pct_min=3.0, vol_min=750e3, dollar_min=1e6, vol_len=20, atr_len=14,
     # trend
     fast=9, mid=21, slow=50,       # 9 EMA above 21 EMA is OURS
     cloud=0.5,                     # STATED cloud = 50 EMA +/- 0.5 ATR. "Not below the cloud" is OURS (stated: above it)
