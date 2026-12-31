@@ -1,7 +1,7 @@
 {
-  "generated_at_et": "2026-12-31 16:17 ET",
-  "generated_at_utc": "2026-12-31T21:17:25Z",
-  "generated_iso": "2026-12-31T16:17:25.187383-05:00",
+  "generated_at_et": "2026-12-31 16:48 ET",
+  "generated_at_utc": "2026-12-31T21:48:45Z",
+  "generated_iso": "2026-12-31T16:48:45.403980-05:00",
   "daily_summary_date": "2026-12-31",
   "market_open": false,
   "is_holiday": false,
@@ -37,7 +37,7 @@
   ],
   "chart_symbols": 248,
   "error_count": 153,
-  "scan_elapsed_s": 709.31,
+  "scan_elapsed_s": 390.32,
   "sector_counts": [
     {
       "sector": "Health Care",
@@ -66676,7 +66676,7 @@
           "coil_bars": 6,
           "contraction_ratio": 0.7,
           "strong_close_ratio": 0.84,
-          "vol_ratio": 1.35,
+          "vol_ratio": 1.39,
           "rvol_ratio": null,
           "rsi14": 70.1,
           "rs_spy_pct": 10.15,
@@ -66695,7 +66695,7 @@
             "fresh_breakout"
           ],
           "rule_details": {
-            "trend": "PASS (C=10.20,EMA50=8.85,EMA200=8.16)",
+            "trend": "PASS (C=10.20,EMA50=8.85,EMA200=8.17)",
             "emas_rising": "PASS (EMA21 9.30->9.52, EMA50 8.63->8.85 (5b))",
             "breakout": "PASS (actual=10.20, need > 60bH=9.94)",
             "fresh_breakout": "FAIL (already broke out on 2026-12-30)",
@@ -66703,7 +66703,7 @@
             "strong_close": "PASS (actual=0.84, need >= 0.70)",
             "coil_range": "PASS (actual=4.31%, need <= 6.0% (6b))",
             "coil_contraction": "PASS (actual=0.70, need < 1.05)",
-            "volume": "WARN (optional) (actual=1.35x, need > 1.5x)"
+            "volume": "WARN (optional) (actual=1.39x, need > 1.5x)"
           },
           "bonuses": {
             "hug_ema": false,
